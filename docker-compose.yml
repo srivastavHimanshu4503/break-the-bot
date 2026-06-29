@@ -1,0 +1,32 @@
+# Docker Compose — Milestone 0.1 (foundation).
+# Only the two services that exist today: backend (FastAPI) and frontend (Next.js).
+# Postgres, Redis, Ollama, and Langfuse are added in the milestones that use them,
+# so that every running container has a purpose right now.
+
+services:
+  backend:
+    build: ./backend
+    container_name: btb-backend
+    env_file: ./backend/.env
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/healthz').status==200 else 1)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: btb-frontend
+    environment:
+      # Inside the compose network the backend is reachable by service name.
+      BACKEND_INTERNAL_URL: http://backend:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

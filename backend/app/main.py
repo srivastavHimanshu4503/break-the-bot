@@ -1,0 +1,56 @@
+"""FastAPI application factory.
+
+The `create_app()` factory pattern keeps app construction explicit and testable:
+tests can build a fresh app with overridden settings, and nothing runs at import
+time as a side effect. This is the composition root — where configuration,
+logging, middleware, and routers are wired together.
+"""
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.health import router as health_router
+from app.core.config import Settings, get_settings
+from app.core.logging import configure_logging
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Startup/shutdown hooks. Connection pools (DB, Redis) will be opened and
+    closed here in future milestones. Today it just logs lifecycle events."""
+    logger = logging.getLogger(__name__)
+    logger.info("Application startup complete")
+    yield
+    logger.info("Application shutdown complete")
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(level=settings.log_level, json_output=settings.log_json)
+
+    app = FastAPI(
+        title=settings.app_name,
+        version="0.1.0",
+        lifespan=lifespan,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    # Health endpoints live at the root (not under /api/v1) so orchestrators
+    # can probe them without knowing the API version.
+    app.include_router(health_router)
+
+    return app
+
+
+# Module-level app for `uvicorn app.main:app`.
+app = create_app()
