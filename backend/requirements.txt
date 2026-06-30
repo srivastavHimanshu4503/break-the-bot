@@ -1,6 +1,16 @@
-# Backend runtime dependencies — Milestone 0.1 (foundation only).
+# Backend runtime dependencies.
 # Pinned to known-good versions. New deps are added in the milestone that needs them.
+
+# --- Milestone 0.1: foundation ---
 fastapi==0.115.5
 uvicorn[standard]==0.32.1
 pydantic==2.10.3
 pydantic-settings==2.6.1
+
+# --- Milestone 0.2: persistence (PostgreSQL) ---
+# SQLAlchemy 2.0 async ORM/core. The [asyncio] extra pulls in greenlet.
+sqlalchemy[asyncio]==2.0.36
+# asyncpg: fast C-based async PostgreSQL driver used by the async engine.
+asyncpg==0.30.0
+# Alembic: versioned, reversible schema migrations (SQLAlchemy 2.0 compatible).
+alembic==1.14.0

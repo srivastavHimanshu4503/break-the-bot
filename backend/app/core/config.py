@@ -41,6 +41,20 @@ class Settings(BaseSettings):
     # --- CORS (frontend origin allow-list) ---
     cors_origins: list[str] = Field(default=["http://localhost:3000"])
 
+    # --- Database (PostgreSQL via SQLAlchemy async) ---
+    # MUST use the async driver scheme: postgresql+asyncpg://
+    # Host is "localhost" for local dev and "postgres" (the compose service name)
+    # inside Docker — set the real value in .env.
+    database_url: str = Field(
+        default="postgresql+asyncpg://btb:btb@localhost:5432/btb"
+    )
+    # Connection pool tuning. The pool keeps warm connections so we don't pay
+    # connection-setup cost on every request.
+    db_pool_size: int = Field(default=5, ge=1)        # steady-state connections kept open
+    db_max_overflow: int = Field(default=10, ge=0)    # extra connections allowed under burst
+    db_pool_pre_ping: bool = Field(default=True)      # check a connection is alive before use
+    db_echo: bool = Field(default=False)              # log all SQL (noisy; dev-only debugging)
+
     @property
     def is_production(self) -> bool:
         return self.environment.lower() == "production"
