@@ -18,9 +18,14 @@ do not yet need.
 For the MVP, authentication uses **stateless JWT access tokens only**.
 
 - A successful login issues a single signed JWT access token with a bounded expiry.
-- The token carries the **user id as its subject** and nothing authorization-critical
-  beyond that; the current user (including role and account status) is loaded from the
-  database on each request.
+- The token carries these claims: `sub` (user id), `username`, `role`, `iat`, `exp`.
+- **The database is the single source of truth for authorization. The `role` claim in the
+  token is informational/convenience only and MUST NOT be used for authorization
+  decisions.** Every authenticated request loads the `User` from the database using `sub`,
+  and all authorization and state checks (participant/admin, DISABLED, LOCKED, etc.) use the
+  current database record — never the token's claims. This means that if an administrator
+  changes a user's role or disables their account, the change takes effect on that user's
+  very next request, even though the previously-issued token is unchanged.
 - **No refresh tokens** and **no server-side session/revocation table** are implemented.
 - **Account status** (see the status model: ACTIVE / DISABLED / LOCKED) gates login, and —
   because every request reloads the user from the database — a DISABLED or LOCKED account is

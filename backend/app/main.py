@@ -13,6 +13,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.health import router as health_router
+from app.api.v1 import api_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.infrastructure.db.engine import close_engine, open_engine
@@ -56,6 +57,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Health endpoints live at the root (not under /api/v1) so orchestrators
     # can probe them without knowing the API version.
     app.include_router(health_router)
+
+    # Versioned API surface (auth, and more in later milestones).
+    app.include_router(api_router, prefix=settings.api_v1_prefix)
 
     return app
 

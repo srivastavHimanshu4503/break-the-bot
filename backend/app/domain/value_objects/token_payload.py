@@ -7,6 +7,10 @@ implementation does not ripple outward.
 
 Mirrors the token's claims (ADR-0007): subject (the user id), username, role, plus the
 issued-at and expiry timestamps.
+
+NOTE (ADR-0007): `role` here is INFORMATIONAL ONLY. Authorization must use the current
+database record loaded via `subject`, never this value — so an admin changing a role or
+disabling an account takes effect immediately on the next request.
 """
 
 from __future__ import annotations

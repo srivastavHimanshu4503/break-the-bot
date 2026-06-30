@@ -32,7 +32,12 @@ class PasswordHasher(Protocol):
 
 
 class TokenService(Protocol):
-    """Issues and verifies stateless access tokens."""
+    """Issues and verifies stateless access tokens.
+
+    The `role` carried in the token (and surfaced on `TokenPayload`) is informational only.
+    Per ADR-0007 the database is the source of truth: callers identify the user via the
+    token's subject, then load and authorize against the current database record.
+    """
 
     def create_access_token(self, *, subject: str, username: str, role: Role) -> str:
         """Issue a signed access token for the given identity."""

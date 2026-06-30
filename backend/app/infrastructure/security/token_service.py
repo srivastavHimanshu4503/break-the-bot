@@ -5,6 +5,11 @@ PyJWT is imported only here. Tokens carry exactly the claims the architecture re
 algorithm, and expiry are injected (sourced from Settings in the composition root) — never
 hardcoded. Verification translates every PyJWT error into the domain's `InvalidTokenError`
 and returns a domain `TokenPayload`, so no library type ever leaves this adapter.
+
+IMPORTANT (ADR-0007): the `role` claim is INFORMATIONAL ONLY. The database is the single
+source of truth for authorization. Callers must load the user from the database using
+`sub` and base every authorization/state decision on that record — never on the token's
+`role` claim — so role changes and account disable/lock take effect on the next request.
 """
 
 from __future__ import annotations
