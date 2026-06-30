@@ -1,42 +1,47 @@
 """Security ports (interfaces): password hashing and access-token issuance/verification.
 
 The application depends on these abstractions; concrete implementations live in
-infrastructure — an **Argon2** password hasher (Phase 3) and a **JWT** token service
-(Phase 4). This is precisely what keeps the hashing and JWT libraries out of business
-logic (recorded decisions: Argon2 behind the port; access-token-only JWT per ADR-0007).
+infrastructure — an **Argon2** password hasher and a **JWT** token service. This keeps the
+hashing and JWT libraries entirely out of business logic (recorded decisions: Argon2 behind
+the port; access-token-only JWT per ADR-0007). Verification returns a domain `TokenPayload`
+value object, never a library type or raw dict.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Protocol
+
+from app.domain.value_objects.role import Role
+from app.domain.value_objects.token_payload import TokenPayload
+
+
+class InvalidTokenError(Exception):
+    """Raised by a TokenService when a token is invalid, expired, tampered, or malformed.
+
+    A domain-level error so callers never need to catch library-specific exceptions.
+    """
 
 
 class PasswordHasher(Protocol):
     """Hashes and verifies passwords. The concrete algorithm (Argon2) is an
     infrastructure detail and never leaks into application logic."""
 
-    def hash(self, plain_password: str) -> str: ...
+    def hash_password(self, plain_password: str) -> str: ...
 
-    def verify(self, plain_password: str, password_hash: str) -> bool: ...
-
-
-@dataclass(frozen=True)
-class AccessTokenPayload:
-    """The decoded access-token claims the application cares about.
-
-    Per ADR-0007 the token carries only the subject (the user id as a string); role and
-    account status are loaded fresh from the database on each request.
-    """
-
-    subject: str
+    def verify_password(self, plain_password: str, password_hash: str) -> bool: ...
 
 
 class TokenService(Protocol):
     """Issues and verifies stateless access tokens."""
 
-    def create_access_token(self, subject: str) -> str: ...
+    def create_access_token(self, *, subject: str, username: str, role: Role) -> str:
+        """Issue a signed access token for the given identity."""
+        ...
 
-    def decode_access_token(self, token: str) -> AccessTokenPayload:
-        """Decode and validate a token. Implementations raise on invalid/expired tokens."""
+    def verify_access_token(self, token: str) -> TokenPayload:
+        """Validate a token and return its payload.
+
+        Raises `InvalidTokenError` if the token is expired, tampered, has a bad signature,
+        or is otherwise invalid.
+        """
         ...

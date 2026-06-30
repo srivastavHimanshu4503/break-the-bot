@@ -14,3 +14,9 @@ sqlalchemy[asyncio]==2.0.36
 asyncpg==0.30.0
 # Alembic: versioned, reversible schema migrations (SQLAlchemy 2.0 compatible).
 alembic==1.14.0
+
+# --- Milestone 0.3: authentication adapters ---
+# Argon2 password hashing (behind the PasswordHasher port).
+argon2-cffi==23.1.0
+# JWT access tokens (behind the TokenService port).
+PyJWT==2.10.1
