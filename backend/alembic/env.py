@@ -32,6 +32,10 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from app.core.config import get_settings  # noqa: E402  (after sys.path setup)
 from app.infrastructure.db.base import Base  # noqa: E402
 
+# Import the models package so every model registers on Base.metadata; without this,
+# autogenerate would see an empty schema and miss our tables.
+import app.infrastructure.db.models  # noqa: E402,F401
+
 # Alembic Config object (reads alembic.ini).
 config = context.config
 

@@ -1,0 +1,10 @@
+"""ORM models package.
+
+Importing this package imports every model module, which registers all tables on
+`Base.metadata`. Alembic's env.py imports this package so autogenerate can discover the
+models; tests can likewise rely on `Base.metadata` being fully populated.
+"""
+
+from app.infrastructure.db.models.user import UserModel
+
+__all__ = ["UserModel"]
