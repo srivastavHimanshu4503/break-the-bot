@@ -6,15 +6,17 @@ Two distinct checks, following Kubernetes conventions:
 - /readyz   (readiness): "can it serve traffic?" -> if this fails, stop routing
   traffic but DON'T restart.
 
-Today readiness has no external dependencies. As we add Postgres, Redis, and
-Ollama in later milestones, each gets a check registered here, and /readyz will
-report per-dependency status. The structure is built for that from day one.
+Readiness now verifies PostgreSQL. As we add more dependencies in later milestones,
+each gets a check registered here, and /readyz reports per-dependency status. When any
+dependency is unavailable, /readyz returns HTTP 503 so orchestrators stop routing traffic
+(without restarting the pod).
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response, status
 from pydantic import BaseModel
 
 from app.core.config import Settings, get_settings
+from app.infrastructure.db.engine import check_database
 
 router = APIRouter(tags=["health"])
 
@@ -42,12 +44,17 @@ def healthz() -> HealthResponse:
 
 
 @router.get("/readyz", response_model=ReadinessResponse, summary="Readiness probe")
-def readyz() -> ReadinessResponse:
+async def readyz(response: Response) -> ReadinessResponse:
     """Readiness: ready to serve traffic.
 
-    `checks` is intentionally empty in this milestone (no external dependencies
-    yet). Later milestones append entries like {"postgres": "ok", "redis": "ok"}.
+    Verifies each external dependency. Currently just PostgreSQL; more are appended as
+    they are introduced. Returns HTTP 503 when any dependency is unavailable so that
+    orchestrators route traffic away until the service is genuinely usable.
     """
-    checks: dict[str, str] = {}
-    status = "ok" if all(v == "ok" for v in checks.values()) else "degraded"
-    return ReadinessResponse(status=status, checks=checks)
+    db_ok = await check_database()
+    checks: dict[str, str] = {"postgres": "ok" if db_ok else "unavailable"}
+
+    all_ok = all(v == "ok" for v in checks.values())
+    if not all_ok:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    return ReadinessResponse(status="ok" if all_ok else "degraded", checks=checks)

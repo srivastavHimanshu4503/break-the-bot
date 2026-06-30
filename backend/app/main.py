@@ -15,15 +15,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.health import router as health_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
+from app.infrastructure.db.engine import close_engine, open_engine
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Startup/shutdown hooks. Connection pools (DB, Redis) will be opened and
-    closed here in future milestones. Today it just logs lifecycle events."""
+    """Startup/shutdown hooks.
+
+    The database engine (and its connection pool) is opened once at startup and disposed
+    once at shutdown — the correct place for resource lifecycle in a composition root.
+    Opening the engine does not require the database to be reachable yet; readiness
+    reflects the real connection state.
+    """
     logger = logging.getLogger(__name__)
+    open_engine()
     logger.info("Application startup complete")
     yield
+    await close_engine()
     logger.info("Application shutdown complete")
 
 
