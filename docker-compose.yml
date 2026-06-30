@@ -1,15 +1,46 @@
-# Docker Compose — Milestone 0.1 (foundation).
-# Only the two services that exist today: backend (FastAPI) and frontend (Next.js).
-# Postgres, Redis, Ollama, and Langfuse are added in the milestones that use them,
-# so that every running container has a purpose right now.
+# Docker Compose.
+# Services that exist today: postgres (DB), backend (FastAPI), frontend (Next.js).
+# Redis, Ollama, and Langfuse are added in the milestones that use them, so that
+# every running container has a current purpose.
 
 services:
+  # --- PostgreSQL (Milestone 0.2) ---
+  postgres:
+    image: postgres:16-alpine
+    container_name: btb-postgres
+    environment:
+      # Non-secret LOCAL dev credentials. Defaults keep the stack runnable with a
+      # single command; in real environments these are supplied via the
+      # environment / a secret manager (never committed).
+      POSTGRES_USER: ${POSTGRES_USER:-btb}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-btb}
+      POSTGRES_DB: ${POSTGRES_DB:-btb}
+    ports:
+      - "5432:5432"   # exposed for local psql; if 5432 is taken, use "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # named volume so data survives restarts
+    healthcheck:
+      # Readiness = the server accepts connections for our user+db, not just "started".
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-btb} -d ${POSTGRES_DB:-btb}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
   backend:
     build: ./backend
     container_name: btb-backend
     env_file: ./backend/.env
+    environment:
+      # Override the .env value so the container reaches Postgres by its compose
+      # service name. The .env default targets localhost for non-Docker dev.
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://btb:btb@postgres:5432/btb}
     ports:
       - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy   # wait for genuine DB readiness, not mere start
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/healthz').status==200 else 1)"]
       interval: 30s
@@ -30,3 +61,6 @@ services:
       backend:
         condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  pgdata:   # persistent PostgreSQL data; survives `docker-compose down` (not `down -v`)
