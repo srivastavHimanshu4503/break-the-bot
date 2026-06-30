@@ -28,6 +28,22 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  # --- One-shot migration runner (Milestone 0.2 Phase 4) ---
+  # Uses the SAME image as the backend, runs `alembic upgrade head` once, then exits.
+  # Running migrations as a discrete step (not inside the app) lets the backend scale to
+  # multiple replicas later without racing to mutate the schema.
+  migrate:
+    build: ./backend
+    container_name: btb-migrate
+    command: ["alembic", "upgrade", "head"]
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://btb:btb@postgres:5432/btb}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"   # one-shot: run once and exit; do not restart
+
   backend:
     build: ./backend
     container_name: btb-backend
@@ -40,7 +56,9 @@ services:
       - "8000:8000"
     depends_on:
       postgres:
-        condition: service_healthy   # wait for genuine DB readiness, not mere start
+        condition: service_healthy             # DB accepts connections
+      migrate:
+        condition: service_completed_successfully   # schema is at head before we serve
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/healthz').status==200 else 1)"]
       interval: 30s

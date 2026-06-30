@@ -17,6 +17,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application code.
 COPY app ./app
 
+# Copy the migration tooling so the one-shot `migrate` service (same image) can run
+# `alembic upgrade head`.
+COPY alembic.ini ./alembic.ini
+COPY alembic ./alembic
+
 # Run as a non-root user for security.
 RUN useradd --create-home --uid 1000 appuser
 USER appuser
