@@ -7,8 +7,11 @@ everyone imports `get_settings()`. This is the single source of truth for config
 
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Sentinel value: acceptable for local dev, rejected in production by the validator below.
+_DEV_JWT_SECRET = "dev-insecure-secret-change-me"
 
 
 class Settings(BaseSettings):
@@ -55,9 +58,28 @@ class Settings(BaseSettings):
     db_pool_pre_ping: bool = Field(default=True)      # check a connection is alive before use
     db_echo: bool = Field(default=False)              # log all SQL (noisy; dev-only debugging)
 
+    # --- Authentication (JWT access tokens — see ADR-0007) ---
+    # Secret used to sign access tokens. The dev default keeps the stack runnable locally
+    # but is REJECTED in production by the validator below (fail fast).
+    jwt_secret_key: str = Field(default=_DEV_JWT_SECRET)
+    jwt_algorithm: str = Field(default="HS256")
+    # Access-token lifetime. 12h comfortably covers an internal event; no refresh tokens
+    # are issued (ADR-0007).
+    access_token_expire_minutes: int = Field(default=720, ge=1)
+
     @property
     def is_production(self) -> bool:
         return self.environment.lower() == "production"
+
+    @model_validator(mode="after")
+    def _reject_insecure_production_secret(self) -> "Settings":
+        """Fail fast at startup if production is left with the dev signing secret."""
+        if self.is_production and self.jwt_secret_key == _DEV_JWT_SECRET:
+            raise ValueError(
+                "JWT_SECRET_KEY must be set to a strong, unique value in production "
+                "(generate one with: openssl rand -hex 32)."
+            )
+        return self
 
 
 @lru_cache

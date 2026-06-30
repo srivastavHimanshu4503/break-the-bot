@@ -16,6 +16,7 @@ wins, and ADRs govern the specific decisions they record.
 | Scoring | `docs/adr/0004-hints-only-scoring-with-time-tiebreak.md` (ADR-0004) |
 | Prompt Retention | `docs/adr/0005-retain-all-prompt-submissions.md` (ADR-0005) |
 | AI Provider Abstraction | `docs/adr/0006-llm-provider-abstraction.md` (ADR-0006) |
+| Authentication / Token Strategy | `docs/adr/0007-jwt-access-token-only.md` (ADR-0007) |
 
 ## Architecture Decision Records
 
@@ -30,6 +31,7 @@ Alternatives Considered · Consequences.
 | 0004 | Hints-only scoring with earliest completion tie-break | Accepted |
 | 0005 | Retain all prompt submissions for auditing and analytics | Accepted |
 | 0006 | LLM provider abstraction (Ollama first, future via adapters) | Accepted |
+| 0007 | JWT access-token-only authentication for the MVP | Accepted |
 
 ## How these documents relate
 
