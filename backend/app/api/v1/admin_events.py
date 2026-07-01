@@ -1,0 +1,84 @@
+"""Admin event-management endpoints (/api/v1/admin). Admin-only."""
+
+from __future__ import annotations
+
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from app.api.dependencies import (
+    get_create_event_use_case,
+    get_event_repository,
+    get_set_event_status_use_case,
+    require_admin,
+)
+from app.api.schemas.events import CreateEventRequest, EventResponse
+from app.application.events.create_event import CreateEvent
+from app.application.events.set_event_status import (
+    AnotherEventAlreadyLiveError,
+    EventNotFoundError,
+    SetEventStatus,
+)
+from app.domain.ports.competition import EventRepository
+from app.domain.value_objects.event_status import EventStatus
+
+router = APIRouter(dependencies=[Depends(require_admin)])
+
+
+@router.post(
+    "/events",
+    response_model=EventResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create an event (draft)",
+)
+async def create_event(
+    payload: CreateEventRequest,
+    use_case: CreateEvent = Depends(get_create_event_use_case),
+) -> EventResponse:
+    event = await use_case.execute(
+        name=payload.name, starts_at=payload.starts_at, ends_at=payload.ends_at
+    )
+    return EventResponse.from_entity(event)
+
+
+@router.get("/events", response_model=list[EventResponse], summary="List all events")
+async def list_events(
+    events: EventRepository = Depends(get_event_repository),
+) -> list[EventResponse]:
+    return [EventResponse.from_entity(e) for e in await events.list_all()]
+
+
+@router.post(
+    "/events/{event_id}/activate",
+    response_model=EventResponse,
+    summary="Activate an event (set it LIVE)",
+)
+async def activate_event(
+    event_id: UUID,
+    use_case: SetEventStatus = Depends(get_set_event_status_use_case),
+) -> EventResponse:
+    try:
+        event = await use_case.execute(event_id=event_id, status=EventStatus.LIVE)
+    except EventNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.") from exc
+    except AnotherEventAlreadyLiveError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Another event is already live."
+        ) from exc
+    return EventResponse.from_entity(event)
+
+
+@router.post(
+    "/events/{event_id}/end",
+    response_model=EventResponse,
+    summary="End an event (set it ENDED)",
+)
+async def end_event(
+    event_id: UUID,
+    use_case: SetEventStatus = Depends(get_set_event_status_use_case),
+) -> EventResponse:
+    try:
+        event = await use_case.execute(event_id=event_id, status=EventStatus.ENDED)
+    except EventNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.") from exc
+    return EventResponse.from_entity(event)

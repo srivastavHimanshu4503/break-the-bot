@@ -14,14 +14,18 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.auth.authenticate import AuthenticateUser
+from app.application.events.create_event import CreateEvent
+from app.application.events.set_event_status import SetEventStatus
 from app.application.users.change_password import ChangePassword
 from app.application.users.create_user import CreateUser
 from app.application.users.update_display_name import UpdateDisplayName
 from app.core.config import Settings, get_settings
 from app.domain.entities.user import User
+from app.domain.ports.competition import EventRepository
 from app.domain.ports.repositories import UserRepository
 from app.domain.ports.security import InvalidTokenError, PasswordHasher, TokenService
 from app.domain.ports.unit_of_work import UnitOfWork
+from app.infrastructure.db.repositories.event_repository import SQLAlchemyEventRepository
 from app.infrastructure.db.repositories.user_repository import SQLAlchemyUserRepository
 from app.infrastructure.db.session import get_db
 from app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
@@ -92,6 +96,26 @@ def get_create_user_use_case(
     uow: UnitOfWork = Depends(get_unit_of_work),
 ) -> CreateUser:
     return CreateUser(users=users, password_hasher=password_hasher, uow=uow)
+
+
+# --- Competition: events ---
+
+def get_event_repository(session: AsyncSession = Depends(get_db)) -> EventRepository:
+    return SQLAlchemyEventRepository(session)
+
+
+def get_create_event_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> CreateEvent:
+    return CreateEvent(events=events, uow=uow)
+
+
+def get_set_event_status_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> SetEventStatus:
+    return SetEventStatus(events=events, uow=uow)
 
 
 # --- Authenticated-user dependency ---
