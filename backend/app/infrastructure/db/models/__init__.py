@@ -6,6 +6,17 @@ models; tests can likewise rely on `Base.metadata` being fully populated.
 """
 
 from app.infrastructure.db.models.event import EventModel
+from app.infrastructure.db.models.hint import HintModel, HintRevealModel
+from app.infrastructure.db.models.participation import ParticipationModel
+from app.infrastructure.db.models.tier import ObjectiveModel, TierModel
 from app.infrastructure.db.models.user import UserModel
 
-__all__ = ["UserModel", "EventModel"]
+__all__ = [
+    "UserModel",
+    "EventModel",
+    "TierModel",
+    "ObjectiveModel",
+    "ParticipationModel",
+    "HintModel",
+    "HintRevealModel",
+]

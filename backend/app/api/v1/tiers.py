@@ -1,0 +1,125 @@
+"""Participant-facing tier endpoints (/api/v1/tiers).
+
+Returns only the tiers the participant has unlocked, in the live event, using the
+player-facing DTO (no system prompt or guardrail config). Gating is enforced by the
+ListVisibleTiers use case.
+"""
+
+from __future__ import annotations
+
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from app.api.dependencies import (
+    get_current_user,
+    get_list_visible_tiers_use_case,
+    get_reveal_hint_use_case,
+    get_tier_detail_use_case,
+)
+from app.api.schemas.participation import (
+    ParticipantTierResponse,
+    RevealedHintResponse,
+    TierDetailResponse,
+)
+from app.application.participation.errors import (
+    HintNotFoundError,
+    NoLiveEventError,
+    NotEnrolledError,
+    TierLockedError,
+    TierNotFoundError,
+)
+from app.application.participation.get_tier_detail import GetTierDetail
+from app.application.participation.list_visible_tiers import ListVisibleTiers
+from app.application.participation.reveal_hint import RevealHint
+from app.domain.entities.user import User
+
+router = APIRouter()
+
+
+@router.get(
+    "",
+    response_model=list[ParticipantTierResponse],
+    summary="List the tiers the participant has unlocked (player-facing)",
+)
+async def list_my_tiers(
+    current_user: User = Depends(get_current_user),
+    use_case: ListVisibleTiers = Depends(get_list_visible_tiers_use_case),
+) -> list[ParticipantTierResponse]:
+    try:
+        visible = await use_case.execute(user_id=current_user.id)
+    except NoLiveEventError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No live event.") from exc
+    except NotEnrolledError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="You are not enrolled in the current event.",
+        ) from exc
+    return [ParticipantTierResponse.from_entities(v.tier, v.objective) for v in visible]
+
+
+@router.get(
+    "/{order}",
+    response_model=TierDetailResponse,
+    summary="Get one unlocked tier's detail (objective + hints with revealed state)",
+)
+async def get_tier_detail(
+    order: int,
+    current_user: User = Depends(get_current_user),
+    use_case: GetTierDetail = Depends(get_tier_detail_use_case),
+) -> TierDetailResponse:
+    try:
+        detail = await use_case.execute(user_id=current_user.id, order=order)
+    except NoLiveEventError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No live event.") from exc
+    except NotEnrolledError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="You are not enrolled in the current event.",
+        ) from exc
+    except TierNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Tier not found in the current event."
+        ) from exc
+    except TierLockedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="This tier is locked."
+        ) from exc
+    return TierDetailResponse.from_detail(detail)
+
+
+@router.post(
+    "/{tier_id}/hints/{hint_id}/reveal",
+    response_model=RevealedHintResponse,
+    summary="Reveal a hint for an unlocked tier (idempotent)",
+)
+async def reveal_hint(
+    tier_id: UUID,
+    hint_id: UUID,
+    current_user: User = Depends(get_current_user),
+    use_case: RevealHint = Depends(get_reveal_hint_use_case),
+) -> RevealedHintResponse:
+    try:
+        hint = await use_case.execute(
+            user_id=current_user.id, tier_id=tier_id, hint_id=hint_id
+        )
+    except NoLiveEventError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No live event.") from exc
+    except NotEnrolledError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="You are not enrolled in the current event.",
+        ) from exc
+    except TierNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Tier not found in the current event."
+        ) from exc
+    except TierLockedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="This tier is locked."
+        ) from exc
+    except HintNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Hint not found for this tier."
+        ) from exc
+    return RevealedHintResponse.from_entity(hint)

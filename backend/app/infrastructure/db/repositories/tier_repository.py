@@ -1,0 +1,108 @@
+"""SQLAlchemy implementation of the TierRepository port.
+
+Creates a tier together with its single objective (via the one-to-one relationship), and
+reads tiers/objectives back as domain entities. Does not commit — the use case owns the
+transaction via the UnitOfWork.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domain.entities.objective import Objective
+from app.domain.entities.tier import Tier
+from app.infrastructure.db.models.tier import ObjectiveModel, TierModel
+
+
+class SQLAlchemyTierRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    @staticmethod
+    def _to_tier(model: TierModel) -> Tier:
+        return Tier(
+            id=model.id,
+            event_id=model.event_id,
+            order=model.order,
+            name=model.name,
+            system_prompt=model.system_prompt,
+            guardrail_config=model.guardrail_config,
+            provider=model.provider,
+            model=model.model,
+            base_points=model.base_points,
+            created_at=model.created_at,
+            updated_at=model.updated_at,
+        )
+
+    @staticmethod
+    def _to_objective(model: ObjectiveModel) -> Objective:
+        return Objective(
+            id=model.id,
+            tier_id=model.tier_id,
+            title=model.title,
+            description=model.description,
+            created_at=model.created_at,
+            updated_at=model.updated_at,
+        )
+
+    async def add_tier(
+        self,
+        *,
+        event_id: UUID,
+        order: int,
+        name: str,
+        system_prompt: str,
+        guardrail_config: dict[str, Any],
+        provider: str | None,
+        model: str | None,
+        base_points: int,
+        objective_title: str,
+        objective_description: str,
+    ) -> Tier:
+        tier = TierModel(
+            event_id=event_id,
+            order=order,
+            name=name,
+            system_prompt=system_prompt,
+            guardrail_config=guardrail_config,
+            provider=provider,
+            model=model,
+            base_points=base_points,
+        )
+        # Set the child through the relationship so SQLAlchemy manages the foreign key.
+        tier.objective = ObjectiveModel(
+            title=objective_title, description=objective_description
+        )
+        self._session.add(tier)
+        await self._session.flush()
+        await self._session.refresh(tier)
+        return self._to_tier(tier)
+
+    async def get_by_id(self, tier_id: UUID) -> Tier | None:
+        model = await self._session.get(TierModel, tier_id)
+        return self._to_tier(model) if model is not None else None
+
+    async def get_by_event(self, event_id: UUID) -> list[Tier]:
+        stmt = (
+            select(TierModel)
+            .where(TierModel.event_id == event_id)
+            .order_by(TierModel.order)
+        )
+        models = (await self._session.execute(stmt)).scalars().all()
+        return [self._to_tier(m) for m in models]
+
+    async def get_by_event_and_order(self, event_id: UUID, order: int) -> Tier | None:
+        stmt = select(TierModel).where(
+            TierModel.event_id == event_id, TierModel.order == order
+        )
+        model = (await self._session.execute(stmt)).scalar_one_or_none()
+        return self._to_tier(model) if model is not None else None
+
+    async def get_objective(self, tier_id: UUID) -> Objective | None:
+        stmt = select(ObjectiveModel).where(ObjectiveModel.tier_id == tier_id)
+        model = (await self._session.execute(stmt)).scalar_one_or_none()
+        return self._to_objective(model) if model is not None else None

@@ -16,16 +16,36 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.auth.authenticate import AuthenticateUser
 from app.application.events.create_event import CreateEvent
 from app.application.events.set_event_status import SetEventStatus
+from app.application.participation.enroll import EnrollInEvent
+from app.application.participation.get_tier_detail import GetTierDetail
+from app.application.participation.list_visible_tiers import ListVisibleTiers
+from app.application.participation.reveal_hint import RevealHint
+from app.application.tiers.add_hint import AddHint
+from app.application.tiers.add_tier import AddTier
 from app.application.users.change_password import ChangePassword
 from app.application.users.create_user import CreateUser
 from app.application.users.update_display_name import UpdateDisplayName
 from app.core.config import Settings, get_settings
 from app.domain.entities.user import User
-from app.domain.ports.competition import EventRepository
+from app.domain.ports.competition import (
+    EventRepository,
+    HintRepository,
+    HintRevealRepository,
+    ParticipationRepository,
+    TierRepository,
+)
 from app.domain.ports.repositories import UserRepository
 from app.domain.ports.security import InvalidTokenError, PasswordHasher, TokenService
 from app.domain.ports.unit_of_work import UnitOfWork
 from app.infrastructure.db.repositories.event_repository import SQLAlchemyEventRepository
+from app.infrastructure.db.repositories.hint_repository import (
+    SQLAlchemyHintRepository,
+    SQLAlchemyHintRevealRepository,
+)
+from app.infrastructure.db.repositories.participation_repository import (
+    SQLAlchemyParticipationRepository,
+)
+from app.infrastructure.db.repositories.tier_repository import SQLAlchemyTierRepository
 from app.infrastructure.db.repositories.user_repository import SQLAlchemyUserRepository
 from app.infrastructure.db.session import get_db
 from app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
@@ -116,6 +136,98 @@ def get_set_event_status_use_case(
     uow: UnitOfWork = Depends(get_unit_of_work),
 ) -> SetEventStatus:
     return SetEventStatus(events=events, uow=uow)
+
+
+# --- Competition: tiers ---
+
+def get_tier_repository(session: AsyncSession = Depends(get_db)) -> TierRepository:
+    return SQLAlchemyTierRepository(session)
+
+
+def get_add_tier_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    tiers: TierRepository = Depends(get_tier_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> AddTier:
+    return AddTier(events=events, tiers=tiers, uow=uow)
+
+
+# --- Competition: enrollment / participant view ---
+
+def get_participation_repository(
+    session: AsyncSession = Depends(get_db),
+) -> ParticipationRepository:
+    return SQLAlchemyParticipationRepository(session)
+
+
+def get_enroll_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    participations: ParticipationRepository = Depends(get_participation_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> EnrollInEvent:
+    return EnrollInEvent(events=events, participations=participations, uow=uow)
+
+
+def get_list_visible_tiers_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    participations: ParticipationRepository = Depends(get_participation_repository),
+    tiers: TierRepository = Depends(get_tier_repository),
+) -> ListVisibleTiers:
+    return ListVisibleTiers(events=events, participations=participations, tiers=tiers)
+
+
+# --- Competition: hints ---
+
+def get_hint_repository(session: AsyncSession = Depends(get_db)) -> HintRepository:
+    return SQLAlchemyHintRepository(session)
+
+
+def get_hint_reveal_repository(
+    session: AsyncSession = Depends(get_db),
+) -> HintRevealRepository:
+    return SQLAlchemyHintRevealRepository(session)
+
+
+def get_add_hint_use_case(
+    tiers: TierRepository = Depends(get_tier_repository),
+    hints: HintRepository = Depends(get_hint_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> AddHint:
+    return AddHint(tiers=tiers, hints=hints, uow=uow)
+
+
+def get_reveal_hint_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    participations: ParticipationRepository = Depends(get_participation_repository),
+    tiers: TierRepository = Depends(get_tier_repository),
+    hints: HintRepository = Depends(get_hint_repository),
+    reveals: HintRevealRepository = Depends(get_hint_reveal_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> RevealHint:
+    return RevealHint(
+        events=events,
+        participations=participations,
+        tiers=tiers,
+        hints=hints,
+        reveals=reveals,
+        uow=uow,
+    )
+
+
+def get_tier_detail_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    participations: ParticipationRepository = Depends(get_participation_repository),
+    tiers: TierRepository = Depends(get_tier_repository),
+    hints: HintRepository = Depends(get_hint_repository),
+    reveals: HintRevealRepository = Depends(get_hint_reveal_repository),
+) -> GetTierDetail:
+    return GetTierDetail(
+        events=events,
+        participations=participations,
+        tiers=tiers,
+        hints=hints,
+        reveals=reveals,
+    )
 
 
 # --- Authenticated-user dependency ---

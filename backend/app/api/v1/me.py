@@ -7,12 +7,19 @@ themselves.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.api.dependencies import get_current_user, get_update_display_name_use_case
+from app.api.dependencies import (
+    get_current_user,
+    get_event_repository,
+    get_participation_repository,
+    get_update_display_name_use_case,
+)
+from app.api.schemas.participation import ProgressResponse
 from app.api.schemas.users import ProfileResponse, UpdateDisplayNameRequest
 from app.application.users.update_display_name import UpdateDisplayName
 from app.domain.entities.user import User
+from app.domain.ports.competition import EventRepository, ParticipationRepository
 
 router = APIRouter()
 
@@ -34,3 +41,25 @@ async def update_my_display_name(
 ) -> ProfileResponse:
     updated = await use_case.execute(user=current_user, display_name=payload.display_name)
     return ProfileResponse.from_entity(updated)
+
+
+@router.get(
+    "/progress",
+    response_model=ProgressResponse,
+    summary="Get the current user's progress in the live event",
+)
+async def get_my_progress(
+    current_user: User = Depends(get_current_user),
+    events: EventRepository = Depends(get_event_repository),
+    participations: ParticipationRepository = Depends(get_participation_repository),
+) -> ProgressResponse:
+    event = await events.get_live()
+    if event is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No live event.")
+    participation = await participations.get_for_user_and_event(current_user.id, event.id)
+    if participation is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="You are not enrolled in the current event.",
+        )
+    return ProgressResponse.from_entity(participation)

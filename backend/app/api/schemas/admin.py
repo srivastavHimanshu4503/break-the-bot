@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from app.api.schemas.events import EventResponse
+from app.api.schemas.tiers import HintAdminResponse, TierAdminResponse
 from app.api.schemas.users import ProfileResponse
 
 
@@ -17,3 +19,17 @@ class CreatedUserResponse(BaseModel):
 
     user: ProfileResponse
     one_time_password: str
+
+
+class AdminTierSummary(BaseModel):
+    """A tier with its full admin config plus all of its hints (authoring verification)."""
+
+    tier: TierAdminResponse
+    hints: list[HintAdminResponse]
+
+
+class AdminEventSummaryResponse(BaseModel):
+    """Full authored picture of an event: the event plus every tier, objective, and hint."""
+
+    event: EventResponse
+    tiers: list[AdminTierSummary]
