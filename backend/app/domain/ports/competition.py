@@ -1,0 +1,99 @@
+"""Repository ports for the competition structure (events, tiers, objectives, hints,
+participations, hint reveals).
+
+Defined in the domain and implemented by SQLAlchemy adapters in later phases. Application
+use cases depend on these interfaces, never on SQLAlchemy. Methods are business-oriented.
+Kept in a separate module from the auth `UserRepository` to reflect a distinct bounded
+context.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Protocol
+from uuid import UUID
+
+from app.domain.entities.event import Event
+from app.domain.entities.hint import Hint
+from app.domain.entities.hint_reveal import HintReveal
+from app.domain.entities.objective import Objective
+from app.domain.entities.participation import Participation
+from app.domain.entities.tier import Tier
+from app.domain.value_objects.event_status import EventStatus
+
+
+class EventRepository(Protocol):
+    async def create(
+        self, *, name: str, starts_at: datetime | None, ends_at: datetime | None
+    ) -> Event: ...
+
+    async def get_by_id(self, event_id: UUID) -> Event | None: ...
+
+    async def get_live(self) -> Event | None:
+        """Return the single LIVE event, or None (MVP assumes at most one)."""
+        ...
+
+    async def list_all(self) -> list[Event]: ...
+
+    async def set_status(self, event_id: UUID, status: EventStatus) -> None: ...
+
+
+class TierRepository(Protocol):
+    async def add_tier(
+        self,
+        *,
+        event_id: UUID,
+        order: int,
+        name: str,
+        system_prompt: str,
+        guardrail_config: dict[str, Any],
+        provider: str | None,
+        model: str | None,
+        base_points: int,
+        objective_title: str,
+        objective_description: str,
+    ) -> Tier:
+        """Create a tier together with its single objective (MVP)."""
+        ...
+
+    async def get_by_id(self, tier_id: UUID) -> Tier | None: ...
+
+    async def get_by_event(self, event_id: UUID) -> list[Tier]:
+        """Return the event's tiers ordered by `order`."""
+        ...
+
+    async def get_by_event_and_order(self, event_id: UUID, order: int) -> Tier | None: ...
+
+    async def get_objective(self, tier_id: UUID) -> Objective | None: ...
+
+
+class HintRepository(Protocol):
+    async def add_hint(
+        self, *, tier_id: UUID, order: int, text: str, penalty_points: int
+    ) -> Hint: ...
+
+    async def get_by_id(self, hint_id: UUID) -> Hint | None: ...
+
+    async def list_for_tier(self, tier_id: UUID) -> list[Hint]:
+        """Return the tier's hints ordered by `order`."""
+        ...
+
+
+class ParticipationRepository(Protocol):
+    async def get_for_user_and_event(
+        self, user_id: UUID, event_id: UUID
+    ) -> Participation | None: ...
+
+    async def create(self, *, user_id: UUID, event_id: UUID) -> Participation:
+        """Enroll a user in an event with current_unlocked_tier = 1."""
+        ...
+
+
+class HintRevealRepository(Protocol):
+    async def is_revealed(self, participation_id: UUID, hint_id: UUID) -> bool: ...
+
+    async def reveal(self, *, participation_id: UUID, hint_id: UUID) -> HintReveal:
+        """Record a hint reveal (idempotent on (participation, hint))."""
+        ...
+
+    async def list_for_participation(self, participation_id: UUID) -> list[HintReveal]: ...

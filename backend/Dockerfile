@@ -22,6 +22,10 @@ COPY app ./app
 COPY alembic.ini ./alembic.ini
 COPY alembic ./alembic
 
+# Copy operational scripts (e.g. the idempotent admin bootstrap) so they can be run via
+# `docker-compose run --rm backend python scripts/create_admin.py ...`.
+COPY scripts ./scripts
+
 # Run as a non-root user for security.
 RUN useradd --create-home --uid 1000 appuser
 USER appuser

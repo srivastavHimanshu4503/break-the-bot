@@ -81,11 +81,17 @@ class SQLAlchemyUserRepository:
         await self._session.refresh(model)
         return self._to_entity(model)
 
-    async def update_password(self, user_id: UUID, new_password_hash: str) -> None:
+    async def update_password(
+        self, user_id: UUID, new_password_hash: str, *, must_change_password: bool
+    ) -> None:
         await self._session.execute(
             update(UserModel)
             .where(UserModel.id == user_id)
-            .values(password_hash=new_password_hash, updated_at=func.now())
+            .values(
+                password_hash=new_password_hash,
+                must_change_password=must_change_password,
+                updated_at=func.now(),
+            )
         )
 
     async def update_display_name(self, user_id: UUID, display_name: str) -> None:

@@ -1,0 +1,1181 @@
+# Break the Bot — Backend Engineering Training Manual
+
+*A beginner's course in building a real production backend, taught through the actual code of the "Break the Bot" platform.*
+
+> **Who this is for:** third-year CS students who can read and write Python but have never
+> built a production backend. You are **not** expected to know FastAPI, SQLAlchemy, JWT,
+> Clean Architecture, or Docker. This manual teaches each of those from zero, in the order
+> we actually used them.
+>
+> **Scope:** this course covers the three milestones we have built so far —
+> **0.1 Project Foundation**, **0.2 Persistence Foundation**, and **0.3 Identity &
+> Authentication**. Nothing beyond that.
+>
+> **How to read it:** go in order. Each milestone explains *why it exists*, *what the code
+> looked like before and after*, *every new concept in plain English*, *the important files*,
+> *how a request flows* (with diagrams), and ends with a **Summary** and an **Interview**
+> section (questions an interviewer might really ask, with model answers).
+
+---
+
+## Part 0 — Background you need first
+
+### 0.1 What is a "backend"?
+
+When you use an app, there are two halves:
+
+- The **frontend** is what you see and click — a web page or mobile screen. It runs on
+  *your* device.
+- The **backend** is a program running on a *server* (a computer somewhere else) that does
+  the real work: checking your password, saving data, enforcing rules. The frontend cannot
+  be trusted (anyone can edit what runs on their own machine), so the backend is where all
+  important decisions and data live.
+
+They talk over the **network** using **HTTP** — a simple request/response protocol. The
+frontend sends an HTTP **request** ("please log me in"), the backend sends back an HTTP
+**response** ("here is your token").
+
+### 0.2 What is an API?
+
+An **API** (Application Programming Interface) is the menu of requests a backend will
+accept. Each menu item is an **endpoint**: a combination of an HTTP **method** and a
+**path**, for example `POST /api/v1/auth/login`.
+
+Common HTTP methods:
+
+- `GET` — read something (no changes).
+- `POST` — create something or perform an action.
+- `PATCH` — partially update something.
+
+Each response carries a **status code** telling you what happened:
+
+- `200 OK` — success.
+- `201 Created` — something was created.
+- `400 Bad Request` / `422 Unprocessable Entity` — your input was wrong.
+- `401 Unauthorized` — you are not logged in / your token is bad.
+- `403 Forbidden` — you are logged in but not allowed.
+- `404 Not Found` — it doesn't exist.
+- `409 Conflict` — it clashes with existing data (e.g. duplicate).
+- `500 Internal Server Error` — the backend crashed.
+
+### 0.3 A script vs. a production backend
+
+You have probably written Python *scripts*: run top-to-bottom, print something, exit. A
+production backend is different. It must:
+
+- run continuously and serve many users at once,
+- never lose data, even if it restarts,
+- fail safely and tell operators when it's unhealthy,
+- be secure against attackers,
+- be understandable and changeable by a *team* over years.
+
+This manual is really about how those requirements shape the way we organize code.
+
+### 0.4 The one big idea: Clean Architecture (preview)
+
+Throughout the project we follow **Clean Architecture** (also called Hexagonal, or "Ports
+and Adapters"). The core idea is simple:
+
+> Keep the important business rules in the middle, and keep all the "outside world" stuff
+> (web framework, database, libraries) at the edges. The middle must not depend on the
+> edges.
+
+Think of it like an onion with layers:
+
+```mermaid
+flowchart TB
+    subgraph Delivery["Delivery layer (edge): FastAPI - HTTP"]
+      subgraph Application["Application layer: use cases - 'what the app does'"]
+        subgraph Domain["Domain layer (core): rules, entities - no frameworks"]
+          D["User, Role, business rules"]
+        end
+      end
+    end
+    subgraph Infra["Infrastructure layer (edge): database, hashing, JWT"]
+      I["SQLAlchemy, Argon2, PyJWT adapters"]
+    end
+    Delivery --> Application --> Domain
+    Infra --> Application
+```
+
+Why bother? Because the *edges* change often (you might swap PostgreSQL for something else,
+or OpenAI for Ollama), but the *core* rules should stay stable. If the core doesn't depend
+on the edges, you can change an edge without breaking the core. We'll see exactly how this
+plays out, milestone by milestone.
+
+Don't worry if this is abstract right now — by the end of Milestone 0.3 it will feel
+natural.
+
+---
+
+# Milestone 0.1 — Project Foundation
+
+## 1. Why this milestone exists
+
+Before you can build features, you need a **skeleton**: a place for code to live, a way to
+run the whole system with one command, and a way to check it's alive. Skipping this and
+diving into features leads to a mess that's painful to reorganize later. So Milestone 0.1
+deliberately builds *nothing interesting* — no login, no database — just a clean, runnable
+shell.
+
+## 2. What problem it solves
+
+"How do I start a serious project so that, six months and five teammates later, it's still
+organized and every new feature has an obvious home?" — that's the problem 0.1 solves.
+
+## 3. What the project looked like BEFORE
+
+Nothing. An empty folder.
+
+## 4. What changed AFTER
+
+We now have:
+
+- a **monorepo** (one repository holding both backend and frontend),
+- a **FastAPI backend** that starts and answers two "health" requests,
+- a **Next.js frontend** that loads and talks to the backend,
+- **Docker** + **Docker Compose** so the whole thing starts with one command,
+- typed **configuration** and structured **logging**,
+- empty, clearly-named folders reserving space for future layers.
+
+## 5. New concepts (in plain English)
+
+**Monorepo.** One Git repository containing multiple projects (here: `backend/` and
+`frontend/`). Benefit: a change that touches both can be made and reviewed together.
+
+**FastAPI.** A Python library ("web framework") for building backends. You write normal
+Python functions and FastAPI turns them into HTTP endpoints. It's fast, and it validates
+input for you automatically.
+
+**Next.js / React.** The frontend framework. For this course we mostly care that it exists
+and calls the backend; we focus on the backend.
+
+**Docker.** A tool that packages your program *plus everything it needs to run* (Python
+version, libraries, OS bits) into an **image**. A running image is a **container**. The
+point: "it works on my machine" becomes "it works the same everywhere," because the
+container is identical on every computer.
+
+**Docker Compose.** A tool to run *several* containers together with one command
+(`docker-compose up`), described in one file (`docker-compose.yml`). Our stack has a backend
+container and a frontend container (and later a database container).
+
+**Environment variables & configuration.** Settings that come from *outside* the code (the
+environment), like which port to use. We never hard-code these. We load them once into a
+**typed settings object** so a wrong value fails immediately and loudly at startup instead
+of deep inside a request. (We use a library called *Pydantic* for this; more on Pydantic in
+0.2.)
+
+**Structured logging.** Instead of `print()`, real backends emit **logs**: timestamped
+records of what happened. We output them as **JSON** (one machine-readable object per line)
+so log-collection tools can search them.
+
+**Liveness vs. readiness (health checks).** Two different questions an operator's tooling
+asks the backend:
+- **Liveness** (`/healthz`): "Is the process alive?" If not, *restart* it.
+- **Readiness** (`/readyz`): "Can it actually serve traffic right now?" (e.g. is the
+  database connected?) If not, *stop sending it traffic* but don't restart.
+Mixing these up causes restart loops, so we keep them separate from day one.
+
+**Composition root / application factory.** One function, `create_app()`, that builds the
+application by wiring together configuration, logging, and routes. Keeping all wiring in one
+place makes the app easy to test and means nothing surprising happens just by importing a
+file.
+
+## 6. Important files & folders
+
+```
+break-the-bot/
+├── docker-compose.yml      # one command runs the whole stack
+├── README.md  .gitignore
+├── backend/
+│   ├── Dockerfile          # recipe to build the backend container image
+│   ├── requirements.txt    # backend's Python dependencies (pinned versions)
+│   ├── .env.example        # sample configuration (copy to .env)
+│   └── app/
+│       ├── main.py         # create_app(): the composition root
+│       ├── core/
+│       │   ├── config.py   # typed Settings (single source of configuration)
+│       │   └── logging.py  # configures JSON logging once
+│       └── api/
+│           └── health.py   # /healthz and /readyz endpoints
+└── frontend/               # Next.js app (loads and shows backend health)
+```
+
+There are also **reserved empty folders** inside `backend/app/` — `domain/`,
+`application/`, `infrastructure/` — each holding a placeholder file. They are empty *on
+purpose*: they mark where the Clean Architecture layers will go, so future code lands in the
+right place without reorganizing.
+
+### Why `Dockerfile`, `requirements.txt`, and `.env.example` matter
+
+- `requirements.txt` pins exact library versions, so everyone (and every server) installs
+  *the same* versions — reproducibility.
+- `Dockerfile` describes, step by step, how to build the image (start from Python, install
+  requirements, copy code, run as a non-root user for safety).
+- `.env.example` documents every setting; you copy it to `.env` and fill in real values.
+  The real `.env` is never committed (it may hold secrets).
+
+## 7. Request flow
+
+What happens when you open the app in 0.1:
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant F as Frontend container (:3000)
+    participant K as Backend container (:8000)
+    B->>F: open the page
+    F->>K: GET /healthz (over the Docker network)
+    K-->>F: 200 {"status":"ok"}
+    F-->>B: page showing "Backend health: ok"
+    Note over K: An operator's tooling can also call<br/>/healthz (liveness) and /readyz (readiness)
+```
+
+The "green ok" on the page proves two things at once: both containers started, *and* they
+can talk to each other. That is the entire success criterion of Milestone 0.1.
+
+## 8. How the architecture evolved
+
+We went from *nothing* to a **two-service, containerized skeleton** with the Clean
+Architecture layers reserved but empty. The delivery layer (FastAPI routes) and core
+(config/logging) exist; the domain, application, and infrastructure layers are placeholders
+waiting for later milestones.
+
+## Summary — Milestone 0.1
+
+We built a runnable, reproducible skeleton: a FastAPI backend and Next.js frontend, started
+together by Docker Compose, with typed configuration, JSON logging, and separate liveness
+and readiness health checks. No business logic yet — just a clean foundation where every
+future feature has an obvious place to live.
+
+## Interview — Milestone 0.1
+
+**Q: What is the difference between liveness and readiness, and why separate them?**
+A: Liveness ("is the process alive?") failing means *restart the container*. Readiness ("can
+it serve traffic, including its dependencies?") failing means *stop routing traffic but
+don't restart*. If you conflate them, a temporary dependency outage (DB down for a few
+seconds) would trigger restarts (restart loops) instead of just pausing traffic.
+
+**Q: Why use Docker at all?**
+A: It packages the app with its exact runtime and dependencies into an image that runs
+identically on every machine, eliminating "works on my machine" problems and making
+deployment reproducible.
+
+**Q: What is a composition root and why is `create_app()` a function?**
+A: The composition root is the single place where the app is assembled (config, logging,
+routes). Making it a function (a factory) means construction is explicit and testable, and
+importing a module doesn't cause side effects.
+
+**Q: Why don't we read environment variables all over the code?**
+A: Scattered `os.getenv` calls are easy to get wrong and hard to validate. We load all
+configuration once into a typed object that validates values at startup, so misconfiguration
+fails fast with a clear message — a single source of truth.
+
+**Q: Why create empty, named folders for layers that have no code yet?**
+A: They encode the intended architecture. When future code arrives, it has a correct home
+immediately, so we never have to stop and reorganize the project.
+
+---
+
+# Milestone 0.2 — Persistence Foundation
+
+## 1. Why this milestone exists
+
+A backend that forgets everything when it restarts is useless. We need to **store data
+durably** in a database. But — following our "introduce technology only when a feature needs
+it" rule — we don't create any tables yet. Milestone 0.2 builds the *plumbing* to talk to a
+database safely, and proves we can evolve the database's structure over time. The first real
+table arrives in 0.3.
+
+## 2. What problem it solves
+
+"How does the backend connect to a database reliably, hand out connections efficiently to
+many simultaneous requests, and change the database's structure safely as the app grows —
+without races or downtime?"
+
+## 3. What the project looked like BEFORE
+
+After 0.1: a running backend with health checks, but **no database** and **no stored data**.
+`/readyz` always said "ok" because it had no dependencies to check.
+
+## 4. What changed AFTER
+
+- A **PostgreSQL** database container in the stack.
+- An **async database engine** + **session** system the backend uses to run queries.
+- A **declarative base** that future tables will build on.
+- A **migration pipeline** (Alembic) with an empty starting point.
+- `/readyz` now *actually* checks the database and returns `503` if it's down.
+
+## 5. New concepts (in plain English)
+
+**Database / PostgreSQL.** A **relational database** stores data in **tables** (like
+spreadsheets: rows and columns) and guarantees important properties — most notably it won't
+lose committed data and won't let two operations corrupt each other. **PostgreSQL** ("Postgres")
+is the specific, battle-tested database we use. It runs in its own container.
+
+**SQL.** The language for talking to relational databases (`SELECT`, `INSERT`, `UPDATE`…).
+You mostly won't write raw SQL here, because of the next concept.
+
+**ORM (Object-Relational Mapper) / SQLAlchemy.** Writing raw SQL strings by hand is
+error-prone. An **ORM** lets you work with Python objects and classes, and it generates the
+SQL for you. **SQLAlchemy** is the ORM we use. A Python class maps to a table; an instance
+maps to a row.
+
+**Async (asynchronous) I/O.** Talking to a database means *waiting* for the network/disk.
+With normal ("synchronous") code, the program sits idle while waiting, serving one request
+at a time. **Async** code lets the backend do useful work for *other* requests during those
+waits, so one process can serve many users efficiently. In Python this uses `async def` and
+`await`. We use SQLAlchemy's **async** engine.
+
+**Connection & connection pool.** Opening a fresh database connection for every request is
+slow (it takes a handshake). Instead the backend keeps a small set of ready-to-use
+connections — a **pool** — and lends one out per request, returning it afterward. We
+configure the pool size and a `pre_ping` option that checks a connection is still alive
+before using it.
+
+**Session.** A **session** is a short-lived workspace for one unit of work: it tracks the
+objects you've changed and the open transaction. In our design, **each HTTP request gets its
+own session**, which is created when the request starts and closed when it ends. This is the
+seam that the *Repository* (introduced in 0.3) will use.
+
+**Engine lifecycle (startup/shutdown).** The connection pool is opened **once** when the app
+starts and disposed **once** when it stops — not per request. This happens in the app's
+**lifespan** hooks (part of the composition root).
+
+**Migrations / Alembic.** Over time, the database's structure (its tables and columns) must
+change. You can't just edit the live database by hand — that's untracked and dangerous.
+A **migration** is a versioned, reviewable script that changes the structure, and can be
+*reversed*. **Alembic** is the migration tool for SQLAlchemy. Migrations form a chain
+(version 1 → version 2 → …); the database remembers which version it's on. Our first
+migration, the **baseline**, is intentionally empty — it just proves the pipeline works
+before any tables exist.
+
+**Migrations run as a separate step, not inside the app.** We run migrations as a one-shot
+job *before* the backend starts. Why? Because in production you run *several* copies of the
+backend for scale; if each tried to change the database structure at startup, they would
+race and corrupt it. A single migration step avoids that.
+
+## 6. Important files & folders
+
+```
+backend/
+├── alembic.ini                      # Alembic configuration
+├── alembic/
+│   ├── env.py                       # how migrations connect & run (async)
+│   └── versions/
+│       └── 0001_baseline.py         # empty starting migration
+└── app/infrastructure/db/
+    ├── base.py                      # Base: the declarative base future tables inherit
+    ├── engine.py                    # async engine + session factory + open/close + DB ping
+    └── session.py                   # get_db(): one session per request
+```
+
+Plus changes to `docker-compose.yml` (adds the `postgres` service and a one-shot `migrate`
+service), `app/core/config.py` (database URL + pool settings), and `app/api/health.py`
+(`/readyz` now checks the DB).
+
+### What each new file is responsible for
+
+- **`base.py`** defines `Base`, the parent class for all future table classes. SQLAlchemy
+  and Alembic look at `Base` to know what tables should exist. (In 0.3 we also attach a
+  *naming convention* to it — see that milestone.)
+- **`engine.py`** is the *only* place that knows how to connect to Postgres. It builds the
+  async engine (and its pool), creates the **session factory**, opens/closes everything at
+  startup/shutdown, and offers a `check_database()` used by readiness.
+- **`session.py`** provides `get_db()` — a dependency that hands each request a fresh
+  session and guarantees it's closed afterward. Application code will ask for `get_db`
+  rather than creating sessions itself.
+
+## 7. Request flow
+
+### Startup ordering (with the database and migrations)
+
+```mermaid
+sequenceDiagram
+    participant DC as docker-compose
+    participant PG as PostgreSQL
+    participant MG as migrate (one-shot)
+    participant BE as Backend
+    DC->>PG: start
+    PG-->>DC: healthy (accepts connections)
+    DC->>MG: run "alembic upgrade head"
+    MG->>PG: apply migrations (baseline = nothing yet)
+    MG-->>DC: done, exit 0
+    DC->>BE: start (only after migrations finished)
+    BE->>BE: lifespan opens the DB engine/pool
+```
+
+### A readiness check now does real work
+
+```mermaid
+sequenceDiagram
+    participant P as Operator probe
+    participant BE as Backend
+    participant PG as PostgreSQL
+    P->>BE: GET /readyz
+    BE->>PG: SELECT 1
+    alt DB answers
+        PG-->>BE: ok
+        BE-->>P: 200 {"status":"ok","checks":{"postgres":"ok"}}
+    else DB down
+        BE-->>P: 503 {"status":"degraded","checks":{"postgres":"unavailable"}}
+    end
+```
+
+## 8. How the architecture evolved
+
+The **infrastructure layer** is now real for the first time: a database adapter
+(`engine.py`, `session.py`, `base.py`) lives at the edge. The composition root learned to
+open/close the pool. Readiness became truthful. We still have **zero tables** — we only
+built the ability to *have* and *evolve* tables. This restraint is deliberate: each piece of
+technology earns its place by a present need.
+
+## Summary — Milestone 0.2
+
+We added durable storage *plumbing*: a PostgreSQL container, an async SQLAlchemy engine with
+a connection pool, per-request sessions via `get_db`, a declarative `Base`, and an Alembic
+migration pipeline starting from an empty baseline. Migrations run as a separate one-shot
+step so the backend can scale safely. `/readyz` now genuinely reflects whether the database
+is usable. No tables yet — that begins in 0.3.
+
+## Interview — Milestone 0.2
+
+**Q: What is an ORM and what problem does it solve?**
+A: An Object-Relational Mapper lets you work with Python classes/objects instead of writing
+raw SQL strings; it generates the SQL. It reduces boilerplate and errors and keeps data
+access type-safe and readable. We use SQLAlchemy.
+
+**Q: Why async, and what does a connection pool do?**
+A: Database calls involve waiting; async lets one process serve other requests during those
+waits, improving concurrency. A connection pool keeps a set of warm connections so we don't
+pay the connection-setup cost on every request.
+
+**Q: Why run migrations as a separate step instead of at app startup?**
+A: In production multiple backend instances start in parallel. If each ran migrations at
+startup they would race to modify the schema and could corrupt it. A single one-shot
+migration step (a job) runs the change exactly once before the app serves traffic.
+
+**Q: What is the baseline migration and why is it empty?**
+A: It's the first link in the migration chain. Keeping it empty proves the whole migration
+pipeline runs end-to-end before we introduce any real tables, so the first real table builds
+on a verified mechanism.
+
+**Q: Why does readiness run `SELECT 1`?**
+A: It's a trivial query that confirms the backend can actually reach and use the database.
+If it fails, the service isn't truly ready, so `/readyz` returns 503 and traffic is routed
+away until the DB is reachable again.
+
+**Q: Why is there exactly one session per request?**
+A: A session represents one unit of work and its transaction. Scoping it to a request gives
+clear boundaries (open at start, close at end), avoids leaking connections, and gives the
+repository and use case a shared transactional context.
+
+---
+
+# Milestone 0.3 — Identity & Authentication
+
+This is the largest milestone, so it has its own concept course before the file tour.
+
+## 1. Why this milestone exists
+
+Almost everything else depends on knowing **who is making a request**. The leaderboard
+ranks *users*; tiers track *each user's* progress; only *admins* may manage accounts. Until
+the backend can identify and authorize callers, no real feature can be built. Milestone 0.3
+adds that foundation: accounts, login, and access control.
+
+## 2. What problem it solves
+
+"How do participants prove who they are, how do we store their passwords safely, how do we
+let them manage their own account but nothing else, and how do admins create accounts —
+all without trusting the frontend?"
+
+## 3. What the project looked like BEFORE
+
+After 0.2: database plumbing, but **no tables and no users**. The backend could not tell one
+caller from another. Every request was anonymous.
+
+## 4. What changed AFTER
+
+- A real **`users` table** (our first table).
+- **Login** that returns a token.
+- A **"who am I"** endpoint (`/me`) and self-service (change password, change display name).
+- **Admin** endpoints to create and list participants, protected by role checks.
+- A **bootstrap script** to create the very first admin.
+- New building blocks: the **Repository Pattern**, the **Unit of Work**, **password
+  hashing (Argon2)**, and **JWT** tokens.
+
+---
+
+## 5. The concept course
+
+### 5.1 What is IAM?
+
+**IAM** = **Identity and Access Management**. It is the part of a system that answers two
+questions for every request:
+
+1. **Identity:** *Who are you?* (Authentication)
+2. **Access:** *What are you allowed to do?* (Authorization)
+
+Everything in this milestone is IAM.
+
+### 5.2 Authentication vs. Authorization
+
+These sound similar but are different:
+
+- **Authentication (AuthN)** = proving *who you are*. Example: logging in with a username
+  and password. Result: the backend believes you are user X.
+- **Authorization (AuthZ)** = deciding *what you may do*. Example: "only admins may create
+  accounts." Result: allow or forbid this specific action.
+
+A useful sentence: *authentication comes first (who are you?), authorization comes after
+(are you allowed to do this?)*. You can be authenticated (logged in) but not authorized
+(not an admin).
+
+### 5.3 Why passwords are never stored directly
+
+If we stored passwords as plain text and our database leaked, every user's password would be
+exposed instantly — and people reuse passwords across sites, so the damage spreads. **Rule:
+never store a password you can read back.** Instead we store a one-way transformation of it.
+
+### 5.4 What is password hashing?
+
+A **hash function** turns input into a fixed-size scrambled output and **cannot be reversed**.
+A **password hash** is a special, *deliberately slow* hash designed for passwords. We store
+the hash, not the password. To check a login, we hash the password the user just typed and
+compare it to the stored hash.
+
+Two key properties of a good password hash:
+
+- **Salt:** a random value mixed in, so two users with the same password get *different*
+  hashes. This defeats precomputed "rainbow table" attacks. (In our system the salt is
+  generated automatically and stored inside the hash string.)
+- **Slowness / cost:** it's intentionally expensive to compute, so an attacker who steals
+  the hashes can only try guesses very slowly.
+
+We never store, log, or transmit the plain password; only the hash lives in the database.
+
+### 5.5 Why Argon2?
+
+**Argon2** is a modern password-hashing algorithm (the winner of the Password Hashing
+Competition). It is **memory-hard** — it deliberately uses a lot of memory, which makes
+large-scale guessing on specialized hardware (GPUs/ASICs) much harder than older algorithms.
+We chose Argon2 for that strength, and — importantly — we hid it behind an interface (see
+*Ports & Adapters*) so we could swap it later without touching business logic.
+
+### 5.6 What is JWT?
+
+After you log in, the backend must *remember* that you're authenticated on later requests —
+but we decided to keep the server **stateless** (no server-side session store). The solution
+is a **JWT** (JSON Web Token).
+
+A JWT is a string the backend creates at login and gives to the client. On every later
+request, the client sends it back (in the `Authorization: Bearer <token>` header). The token
+is **signed** with a secret only the backend knows, so the backend can verify it wasn't
+forged or modified — *without* storing anything. If even one character of the token is
+changed, the signature check fails.
+
+A JWT has three parts separated by dots: `header.payload.signature`.
+- **header** — which algorithm signed it.
+- **payload** — the data (the *claims*, see below).
+- **signature** — proof the backend created it (computed from header+payload+secret).
+
+Important: the payload is only **encoded** (Base64), **not encrypted** — anyone can read it.
+So we never put secrets in a JWT. The signature guarantees *integrity* (not secrecy).
+
+### 5.7 What is a claim?
+
+A **claim** is one piece of information inside the JWT payload — a key/value fact the token
+"claims" to be true. Standard claims include:
+- `sub` ("subject") — *who the token is about*; for us, the user's id.
+- `iat` ("issued at") — when the token was created.
+- `exp` ("expiration") — when the token stops being valid.
+
+We also include two custom claims: `username` and `role`.
+
+### 5.8 Why does our JWT contain `sub`, `username`, and `role`?
+
+- `sub` (the user id) is the essential one — it tells us *which user* this is. Everything
+  else can be looked up from it.
+- `username` and `role` are included for **convenience** (e.g. a frontend can show the
+  name/role without an extra call).
+
+But — and this is critical — see the next two points.
+
+### 5.9 Why is the database still the source of truth?
+
+The token is created at login and then doesn't change for hours. But the *real* state can
+change in that time: an admin might **disable** an account or **change someone's role**. If
+we trusted the token's `role`, a user demoted from admin would still act as admin until
+their token expired. That's a security hole.
+
+So our rule (recorded in **ADR-0007**, an Architecture Decision Record) is: **the database
+is the single source of truth for authorization.** On every authenticated request we use the
+token only to learn *who* you are (`sub`), then we **load your current record from the
+database** and base every decision on that.
+
+### 5.10 Why don't we trust the role inside the JWT?
+
+Because it can be *stale* (see above). The `role` claim is **informational only** — fine for
+display, never for access decisions. Authorization always uses the freshly-loaded database
+record. Consequence: disabling or demoting a user takes effect on their **very next
+request**, even though their token is unchanged.
+
+### 5.11 The Repository Pattern (why we introduced it)
+
+A **repository** is an object that hides *how* data is stored behind *business-meaningful
+methods*. Instead of scattering SQL across the app, the rest of the code calls things like
+`users.get_by_username(...)` or `users.create_user(...)`.
+
+Why bother?
+- The application logic depends on an **interface** (a "port"), not on SQLAlchemy. We could
+  swap the database technology by writing a new repository, with no change to business code.
+- Tests can use a fake in-memory repository instead of a real database.
+- Methods are named for *intent* (`update_password`) rather than generic CRUD, so the code
+  reads like the business.
+
+In our code the **interface** lives in the domain (`UserRepository`), and the **SQLAlchemy
+implementation** lives in infrastructure (`SQLAlchemyUserRepository`).
+
+### 5.12 The Unit of Work (why we introduced it)
+
+A database **transaction** is an all-or-nothing bundle of changes: either *all* of them are
+saved (**commit**) or *none* are (**rollback**). This prevents half-finished states.
+
+The **Unit of Work** is an object representing that transaction boundary — it can `commit()`
+or `rollback()`. We introduced it so a **use case** can decide *when* to commit **without
+importing the database library**. (SQLAlchemy's session is itself a unit of work; our
+`UnitOfWork` is a small interface over it that keeps the database out of the business layer.)
+
+### 5.13 Why use cases own transactions; why repositories and endpoints don't
+
+This trips up beginners, so let's be precise about *who commits*:
+
+- **Repositories never commit.** A repository stages changes onto the session (e.g. runs an
+  `UPDATE`). It does *not* decide the operation is complete. Why? Because one business
+  operation may involve *several* repository calls that must all succeed together; if the
+  repository committed after each call, a later failure would leave half-saved data.
+- **Use cases own the commit.** The use case is the one that knows "the whole operation is
+  done and consistent now" — so it calls `unit_of_work.commit()`. This keeps related changes
+  atomic.
+- **Endpoints never commit.** The endpoint (delivery layer) only translates HTTP to a use
+  case call and back. If the endpoint committed, the transaction boundary would live in the
+  web layer — and the same use case run from a script or background job (with no endpoint)
+  would silently never commit. Our admin **bootstrap script** reuses the `CreateUser` use
+  case with *no web request at all*, and it still commits correctly — precisely because the
+  use case (not the endpoint) owns the transaction. That's the payoff of this rule.
+
+### 5.14 `must_change_password` — why it exists
+
+Admins create accounts with a temporary, system-generated password. We don't want users
+keeping that admin-known password forever. So each new account has a flag
+`must_change_password = true`. The flag means "you're still on the issued password; you must
+set your own." When the user changes their password (self-service), the flag is cleared. A
+frontend can read this flag (it's returned at login and on `/me`) and force a
+change-password screen on first login.
+
+### 5.15 The account status model
+
+Instead of a simple `is_active` true/false, each user has a **status** that can be one of:
+- `ACTIVE` — normal; may log in.
+- `DISABLED` — turned off by an admin (e.g. the person left); cannot log in.
+- `LOCKED` — reserved for a future automatic lockout (e.g. too many failed logins).
+
+Using a small set of named states (an "enum") instead of a boolean means the lifecycle can
+grow later without changing the table. Only `ACTIVE` users can authenticate.
+
+### 5.16 Usernames are case-insensitive
+
+"Abhiraj" and "abhiraj" must be the *same* account — otherwise people get confused and you
+could create near-duplicate accounts. We **normalize** usernames to lowercase before storing
+or looking them up, and the database has a uniqueness constraint on the username. Display
+names, by contrast, are free-form and user-controlled.
+
+### 5.17 The naming convention (introduced with the first real table)
+
+When the database creates constraints (like "this column is unique" or "this value must be
+one of these"), it gives them names. If we let the database pick names automatically, they're
+unpredictable and differ between systems — which later breaks automatic migration
+generation. So, right before creating our first table, we set a project-wide **naming
+convention** so every constraint gets a predictable name like `uq_users_username` or
+`ck_users_role`. Doing it now (with the first table) avoids painful renames later.
+
+---
+
+## 6. The `users` table
+
+Our first real table. Each column and why it exists:
+
+| Column | Meaning |
+|--------|---------|
+| `id` (UUID) | Unique, non-guessable identifier (used as the token's `sub`) |
+| `username` | Normalized lowercase login name; unique |
+| `display_name` | Free-form name shown to others; defaults to the username |
+| `password_hash` | The Argon2 hash — never the password itself |
+| `role` | `participant` or `admin` (authorization) |
+| `status` | `active` / `disabled` / `locked` |
+| `must_change_password` | Forces a password change on first login |
+| `created_at`, `updated_at` | Timestamps |
+
+A **UUID** is a long random identifier (like
+`3f1c…-…-…`). We use it instead of a simple counter (1, 2, 3…) so ids can't be guessed or
+enumerated by attackers.
+
+---
+
+## 7. The files, organized by layer
+
+This is where Clean Architecture finally comes alive. Notice how each file sits in exactly
+one layer, and dependencies only point *inward* (delivery → application → domain; everything
+points away from infrastructure detail).
+
+```
+backend/app/
+├── domain/                         # CORE: pure business, no frameworks/libraries
+│   ├── entities/user.py            # User (a plain Python object: id, role, status, ...)
+│   ├── value_objects/
+│   │   ├── role.py                 # Role = participant | admin
+│   │   ├── account_status.py       # AccountStatus = active | disabled | locked
+│   │   └── token_payload.py        # TokenPayload: the decoded token contents (domain type)
+│   └── ports/                      # INTERFACES the app depends on (not implementations)
+│       ├── repositories.py         # UserRepository (what data ops exist)
+│       ├── security.py             # PasswordHasher, TokenService, InvalidTokenError
+│       └── unit_of_work.py         # UnitOfWork (commit/rollback)
+│
+├── application/                    # USE CASES: orchestrate the domain via ports
+│   ├── auth/authenticate.py        # AuthenticateUser (login)
+│   └── users/
+│       ├── change_password.py      # ChangePassword
+│       ├── update_display_name.py  # UpdateDisplayName
+│       └── create_user.py          # CreateUser (admin/bootstrap)
+│
+├── infrastructure/                 # ADAPTERS: real implementations of the ports
+│   ├── db/
+│   │   ├── models/user.py          # UserModel (SQLAlchemy table mapping)
+│   │   ├── repositories/user_repository.py   # SQLAlchemyUserRepository
+│   │   └── unit_of_work.py         # SqlAlchemyUnitOfWork
+│   └── security/
+│       ├── password_hasher.py      # Argon2PasswordHasher
+│       └── token_service.py        # JwtTokenService
+│
+└── api/                            # DELIVERY: HTTP only (validate, wire, map, status codes)
+    ├── dependencies.py             # composition root: binds ports->adapters; get_current_user; require_admin
+    ├── schemas/                    # request/response shapes (Pydantic DTOs)
+    │   ├── auth.py  users.py  admin.py
+    └── v1/
+        ├── auth.py                 # /auth/login, /auth/change-password
+        ├── me.py                   # /me, /me/display-name
+        └── admin_users.py          # /admin/users (create, list)
+
+backend/scripts/create_admin.py     # idempotent first-admin bootstrap (reuses CreateUser)
+```
+
+### The three representations of a "user" (a common beginner confusion)
+
+There are deliberately **three** different "user" types, one per layer — don't mix them:
+
+1. **`User` entity** (domain) — plain Python, the business object. No database, no HTTP.
+2. **`UserModel`** (infrastructure) — the SQLAlchemy mapping to the `users` table.
+3. **Response DTOs** like `ProfileResponse`/`UserResponse` (delivery) — the JSON shape sent
+   over HTTP (which deliberately *omits* `password_hash`).
+
+The repository converts `UserModel` ↔ `User`; the endpoint converts `User` → DTO. Keeping
+them separate means a database change doesn't leak into your API, and your API shape doesn't
+constrain your database.
+
+### What `api/dependencies.py` does (the composition root for 0.3)
+
+This is where **dependency injection** happens. "Dependency injection" sounds fancy but
+means: instead of a function creating the things it needs, those things are *handed to it*.
+FastAPI does this with `Depends(...)`. In `dependencies.py` we define small **provider**
+functions:
+- `get_user_repository` → builds a `SQLAlchemyUserRepository` from the request's session.
+- `get_password_hasher` → the Argon2 hasher.
+- `get_token_service` → the JWT service, configured from settings.
+- `get_unit_of_work` → the transaction boundary over the same session.
+- the **use-case providers** assemble a use case from the above.
+- `get_current_user` and `require_admin` (below).
+
+Because all of these get the session from the same cached `get_db`, the repository and the
+unit of work share one transaction within a request.
+
+---
+
+## 8. How each feature works internally
+
+### 8.1 How login works internally
+
+The endpoint `POST /api/v1/auth/login` calls the **`AuthenticateUser`** use case, which:
+1. **Normalizes** the username (trim + lowercase).
+2. Asks the repository to **find the user** by username. Not found → error (generic message).
+3. Uses the **PasswordHasher** to **verify** the typed password against the stored hash.
+   Wrong → the *same* generic error (so attackers can't tell whether a username exists —
+   this is called avoiding **user enumeration**).
+4. Checks the user is **`ACTIVE`** (status). If `DISABLED`/`LOCKED` → a different error.
+   Note this check is *after* the password check, so it can only be triggered by someone who
+   already knows the correct password.
+5. Uses the **TokenService** to **create a JWT** containing `sub` (the user id), `username`,
+   `role`, `iat`, `exp`.
+6. Returns the token plus a little user info and `must_change_password`.
+
+Notice the use case only talks to **ports** (repository, hasher, token service) — it never
+imports SQLAlchemy, Argon2, or PyJWT. That's the Clean Architecture rule in action.
+
+### 8.2 How `/me` works
+
+`GET /api/v1/me` is protected by the **`get_current_user`** dependency. That dependency:
+1. Reads the `Authorization: Bearer <token>` header.
+2. Asks the TokenService to **verify** the token (signature + expiry). Bad/expired → `401`.
+3. Reads `sub` (the user id) from the token.
+4. **Loads the user from the database** by that id (source of truth).
+5. If the user is missing or not `ACTIVE` → `401`.
+6. Returns the `User` entity.
+
+The `/me` endpoint then just maps that entity to a `ProfileResponse`. There's *no use case*
+because there's no business logic — it's a pure read of who you already are.
+
+### 8.3 How change-password works
+
+`POST /api/v1/auth/change-password` (protected by `get_current_user`) calls the
+**`ChangePassword`** use case with the current user, the current password, and the new
+password. The use case:
+1. **Verifies the current password** against the stored hash. Wrong → error → `400`.
+2. **Hashes the new password** with Argon2.
+3. Tells the repository to **store the new hash and set `must_change_password = false`** (one
+   atomic update — both change together).
+4. **Commits** via the Unit of Work.
+
+After this, the old password no longer works and the new one does — proven simply by trying
+to log in again.
+
+### 8.4 Why must_change_password exists (recap in flow terms)
+
+A freshly created account logs in with `must_change_password = true`. The frontend sees this
+in the login response and forces a change-password screen. Calling change-password clears the
+flag. This guarantees admin-issued temporary passwords don't live forever.
+
+### 8.5 How display-name update works
+
+`PATCH /api/v1/me/display-name` (protected by `get_current_user`) calls the
+**`UpdateDisplayName`** use case, which updates the row and commits via the Unit of Work,
+then returns the refreshed profile. Crucially, the display name is **not** part of identity
+or the token, so changing it never logs you out or requires a new token.
+
+### 8.6 How an admin creates users
+
+`POST /api/v1/admin/users` is protected by **`require_admin`** and calls the **`CreateUser`**
+use case, which:
+1. Normalizes the username and checks it doesn't already exist (→ `409` if it does).
+2. **Generates a strong one-time password** (using Python's `secrets`, which is
+   cryptographically secure — unlike `random`).
+3. Hashes it, creates the user as `ACTIVE` with `must_change_password = true`.
+4. Commits via the Unit of Work.
+5. Returns the new profile **and the one-time password** (shown once, for the admin to give
+   to the participant). Only the hash is stored.
+
+### 8.7 Why only the bootstrap script creates admins
+
+There's a chicken-and-egg problem: admin endpoints require an admin, but at the start there
+are **no** admins. The solution is an out-of-band **bootstrap script**,
+`scripts/create_admin.py`, run by an operator (e.g. `docker-compose run ... create_admin.py
+--username admin`). It reuses the same `CreateUser` use case (with role = admin).
+
+Also, the **HTTP API only creates participants** — there is no endpoint to create another
+admin. This is a deliberate security choice: even a stolen admin token cannot mint more
+admins through the API; new admins only come from someone with server/operator access. The
+script is **idempotent** — running it again for an existing username does nothing — so it's
+safe in automation.
+
+### 8.8 How role-based authorization works / what `require_admin` does
+
+**`require_admin`** is a dependency that runs *after* `get_current_user`. Since
+`get_current_user` already loaded the **current** user from the database, `require_admin`
+simply checks `user.role == admin`. If not, it returns `403 Forbidden`. Because the role
+comes from the freshly-loaded database record (not the token), a demoted admin is blocked
+immediately. Admin endpoints declare `require_admin` as a dependency, so the check runs
+before the handler body.
+
+### 8.9 Why the `CreateUser` use case exists
+
+Account creation has real rules (uniqueness, generate+hash a password, set the flag, commit
+atomically). Putting that in a use case means: (a) the rules live in one tested place; (b)
+both the admin endpoint and the bootstrap script reuse the exact same logic; (c) the rules
+don't depend on FastAPI or SQLAlchemy.
+
+---
+
+## 9. The complete login flow (browser → … → browser)
+
+Putting every layer together for a single login:
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant EP as FastAPI endpoint (delivery)
+    participant UC as AuthenticateUser (application)
+    participant R as UserRepository (infrastructure)
+    participant DB as PostgreSQL
+    participant H as Argon2PasswordHasher (infrastructure)
+    participant T as JwtTokenService (infrastructure)
+    B->>EP: POST /api/v1/auth/login {username, password}
+    EP->>EP: validate JSON shape (Pydantic)
+    EP->>UC: execute(username, password)
+    UC->>R: get_by_username(normalized)
+    R->>DB: SELECT * FROM users WHERE username = ?
+    DB-->>R: row (or nothing)
+    R-->>UC: User entity (or None)
+    UC->>H: verify_password(typed, stored_hash)
+    H-->>UC: true / false
+    UC->>UC: check status == ACTIVE
+    UC->>T: create_access_token(sub, username, role)
+    T-->>UC: signed JWT
+    UC-->>EP: AuthenticationResult(token, user)
+    EP-->>B: 200 {access_token, token_type, must_change_password, user}
+    Note over B: Browser stores the token and sends it as<br/>"Authorization: Bearer <token>" on later requests
+```
+
+And a later *authenticated* request (e.g. `GET /me`) reverses part of this: the token comes
+back, `get_current_user` verifies it, reloads the user from the DB, and the endpoint
+responds.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant GCU as get_current_user (delivery dep)
+    participant T as JwtTokenService
+    participant R as UserRepository
+    participant DB as PostgreSQL
+    B->>GCU: GET /api/v1/me  (Authorization: Bearer <token>)
+    GCU->>T: verify_access_token(token)
+    T-->>GCU: TokenPayload (sub, ...) — or InvalidTokenError -> 401
+    GCU->>R: get_by_id(sub)
+    R->>DB: SELECT ... WHERE id = sub
+    DB-->>R: row
+    R-->>GCU: User (or None/disabled -> 401)
+    GCU-->>B: 200 profile JSON
+```
+
+---
+
+## 10. API reference (every endpoint we have built)
+
+For each: **who can call it**, the **request**, the **response**, the **internal flow**, and
+**security considerations**.
+
+### `GET /healthz` — liveness
+- **Who:** anyone / orchestrator. No auth.
+- **Request:** none.
+- **Response:** `200 {"status":"ok","service":...,"environment":...}`.
+- **Internal flow:** returns immediately; no database touched.
+- **Security:** safe to expose; reveals only minimal, non-sensitive info. Used to decide
+  whether to *restart* the container.
+
+### `GET /readyz` — readiness
+- **Who:** anyone / orchestrator. No auth.
+- **Request:** none.
+- **Response:** `200 {"status":"ok","checks":{"postgres":"ok"}}` when healthy; `503
+  {"status":"degraded","checks":{"postgres":"unavailable"}}` when the DB is down.
+- **Internal flow:** runs `SELECT 1` against PostgreSQL.
+- **Security:** minimal info; used to decide whether to *route traffic* to this instance.
+
+### `POST /api/v1/auth/login` — authenticate
+- **Who:** anyone with credentials (public endpoint).
+- **Request:** `{"username": "...", "password": "..."}`.
+- **Response:** `200 {access_token, token_type:"bearer", must_change_password, user:{id,
+  username, display_name, role}}`; `401` for wrong username/password; `403` if the account
+  is not active.
+- **Internal flow:** `AuthenticateUser` → repository lookup → Argon2 verify → status check →
+  JWT issue (§8.1, §9).
+- **Security:** wrong username and wrong password return the *same* `401` (no user
+  enumeration); the inactive-account `403` is only reachable after a correct password; the
+  password is never logged; the token is signed so it can't be forged.
+
+### `GET /api/v1/me` — my profile
+- **Who:** any authenticated user (participant or admin).
+- **Request:** header `Authorization: Bearer <token>`; no body.
+- **Response:** `200 {id, username, display_name, role, status, must_change_password}`;
+  `401` if the token is missing/invalid/expired or the account is no longer valid.
+- **Internal flow:** `get_current_user` verifies the token and **reloads the user from the
+  DB** (§8.2).
+- **Security:** identity comes only from the verified token; the user is re-checked against
+  the DB (so disabled/deleted accounts are rejected even with a valid token); no
+  `password_hash` is ever returned.
+
+### `POST /api/v1/auth/change-password` — change my password
+- **Who:** any authenticated user (acts only on themselves).
+- **Request:** header `Authorization: Bearer`; body `{"current_password":"...",
+  "new_password":"..."}` (new password has a minimum length).
+- **Response:** `200 {"detail":"Password changed successfully."}`; `400` if the current
+  password is wrong; `401` if not authenticated.
+- **Internal flow:** `ChangePassword` use case → verify current → hash new → store new hash
+  + clear `must_change_password` → commit (§8.3).
+- **Security:** requires the current password (so a stolen, *unlocked* device can't trivially
+  change it without knowing the old one); operates only on the authenticated user (no user
+  id parameter); the change is atomic.
+
+### `PATCH /api/v1/me/display-name` — change my display name
+- **Who:** any authenticated user (acts only on themselves).
+- **Request:** header `Authorization: Bearer`; body `{"display_name":"..."}`.
+- **Response:** `200` with the updated profile; `401` if not authenticated; `422` if the
+  name is empty/too long.
+- **Internal flow:** `UpdateDisplayName` use case → update row → commit → return refreshed
+  profile (§8.5).
+- **Security:** no user id parameter, so you can only change your *own* name; display name is
+  not part of identity, so this never affects your session/token.
+
+### `POST /api/v1/admin/users` — create a participant (admin)
+- **Who:** **admins only** (`require_admin`).
+- **Request:** header `Authorization: Bearer` (admin); body `{"username":"...",
+  "display_name": "..."(optional)}`.
+- **Response:** `201 {user:{...}, one_time_password:"..."}`; `403` if caller isn't an admin;
+  `409` if the username exists; `422` for invalid input.
+- **Internal flow:** `require_admin` (DB role check) → `CreateUser` use case → generate +
+  hash one-time password → create as ACTIVE with `must_change_password=true` → commit (§8.6).
+- **Security:** admin-only, checked against the **DB** role; creates **participants only** (no
+  admin escalation via the API); the one-time password is returned **once** and only its
+  hash is stored.
+
+### `GET /api/v1/admin/users` — list participants (admin)
+- **Who:** **admins only** (`require_admin`).
+- **Request:** header `Authorization: Bearer` (admin); no body.
+- **Response:** `200 [ {id, username, display_name, role, status, must_change_password}, ... ]`;
+  `403` if not an admin.
+- **Internal flow:** `require_admin` → repository `list_participants()` → map to DTOs.
+- **Security:** admin-only; returns no password hashes.
+
+---
+
+## 11. How the architecture evolved (0.1 → 0.2 → 0.3)
+
+```mermaid
+flowchart LR
+    M1["0.1<br/>Delivery + Core only<br/>(health, config, logging)"]
+    M2["0.2<br/>+ Infrastructure (DB)<br/>engine, session, migrations"]
+    M3["0.3<br/>+ Domain + Application<br/>all four layers in use"]
+    M1 --> M2 --> M3
+```
+
+By the end of 0.3 **all four Clean Architecture layers are populated and cooperating**:
+domain (entities, ports), application (use cases), infrastructure (DB + security adapters),
+and delivery (FastAPI). Dependencies still point inward — the domain knows nothing about
+FastAPI, SQLAlchemy, Argon2, or JWT — which is exactly the property that will let us add
+features (and even swap the AI provider or database) without rewriting the core.
+
+## Summary — Milestone 0.3
+
+We built Identity & Access Management. We created the `users` table; store passwords only as
+**Argon2 hashes**; authenticate with username/password and issue a **stateless JWT**; and on
+every request we trust the token only to identify the user, then **reload them from the
+database** for all authorization (ADR-0007). Users can view their profile, change their
+password (clearing `must_change_password`), and change their display name — always only
+themselves. Admins (verified by `require_admin` against the DB role) can create and list
+participants; the first admin comes from an idempotent **bootstrap script**, and admins are
+never created over HTTP. Along the way we introduced the **Repository Pattern** (data access
+behind an interface) and the **Unit of Work** (use cases own the transaction; repositories
+and endpoints never commit), completing a clean four-layer architecture.
+
+## Interview — Milestone 0.3
+
+**Q: Authentication vs. authorization?**
+A: Authentication proves *who you are* (login). Authorization decides *what you may do* (e.g.
+admin-only). AuthN happens first; you can be authenticated but not authorized.
+
+**Q: Why never store plain passwords, and what does hashing give you?**
+A: A database leak would expose everyone instantly, and people reuse passwords. We store a
+one-way, salted, deliberately-slow **hash** (Argon2). We verify a login by hashing the input
+and comparing. The original password is never recoverable.
+
+**Q: Why Argon2 specifically?**
+A: It's a modern, memory-hard password hash (Password Hashing Competition winner), which
+makes large-scale GPU/ASIC guessing far harder than older algorithms. It sits behind a port
+so it's replaceable.
+
+**Q: What is a JWT and what does its signature guarantee?**
+A: A signed token the client sends on each request to prove it's authenticated, without
+server-side session storage. The signature guarantees **integrity** (it wasn't forged or
+modified) — not secrecy; the payload is readable, so we never put secrets in it.
+
+**Q: Your JWT contains a `role`. Why don't you authorize with it?**
+A: The token is fixed for hours, but roles/status can change. Trusting the token's role would
+let a demoted admin keep admin powers until expiry. So the **database is the source of
+truth** (ADR-0007): we use the token only for `sub`, then load the user and authorize on the
+current record. The `role` claim is informational only.
+
+**Q: Why does the use case commit, not the repository or the endpoint?**
+A: A business operation may touch several repository calls that must succeed together, so the
+repository can't decide when it's "done" — it would risk half-saved data. The endpoint can't
+own it either, because the same use case may run from a script/worker with no endpoint. The
+use case is the one that knows the operation is complete, so it owns the commit (via the Unit
+of Work). Our bootstrap script proves it: it reuses `CreateUser` with no HTTP and still
+commits correctly.
+
+**Q: What is the Repository Pattern and why use it?**
+A: An object that exposes business-meaningful data methods (`get_by_username`,
+`create_user`) and hides SQL. The application depends on the *interface*, so we can swap the
+database or use a fake repo in tests without touching business logic.
+
+**Q: How is `require_admin` not bypassable by editing the token?**
+A: Because it doesn't read the token's role. `get_current_user` loads the user from the
+database; `require_admin` checks that record's role. A forged/edited token fails the
+signature check first; even a validly-signed older token reflects the current DB role.
+
+**Q: Why can't participants create admins, and why is admin creation a script?**
+A: To remove a privilege-escalation path: the HTTP API only creates participants, so a stolen
+admin token can't mint admins. The first admin (and any new admin) is created out-of-band by
+an operator running the idempotent bootstrap script, which requires server access.
+
+**Q: Why are usernames lowercased but display names not?**
+A: Usernames are identity and must be unambiguous, so "Abhiraj" and "abhiraj" are the same
+account (normalized + uniqueness constraint). Display names are cosmetic and user-controlled,
+so they keep whatever the user types.
+
+---
+
+# Appendix A — Consolidated API reference
+
+| Method & path | Auth required | Who | Success | Key errors |
+|---|---|---|---|---|
+| `GET /healthz` | none | anyone/orchestrator | `200` ok | — |
+| `GET /readyz` | none | anyone/orchestrator | `200` ok | `503` if DB down |
+| `POST /api/v1/auth/login` | none | anyone w/ credentials | `200` + token | `401` bad creds, `403` inactive |
+| `GET /api/v1/me` | Bearer | any user | `200` profile | `401` |
+| `POST /api/v1/auth/change-password` | Bearer | any user (self) | `200` ok | `400` wrong current, `401` |
+| `PATCH /api/v1/me/display-name` | Bearer | any user (self) | `200` profile | `401`, `422` |
+| `POST /api/v1/admin/users` | Bearer (admin) | admins | `201` + one-time pw | `403`, `409`, `422` |
+| `GET /api/v1/admin/users` | Bearer (admin) | admins | `200` list | `403` |
+
+---
+
+# Appendix B — Glossary
+
+- **API / endpoint** — the set of requests a backend accepts; one request type = one
+  endpoint (method + path).
+- **Authentication (AuthN)** — proving who you are.
+- **Authorization (AuthZ)** — deciding what you're allowed to do.
+- **Claim** — one fact stored inside a JWT (e.g. `sub`, `role`).
+- **Clean Architecture** — keeping business rules in the center, frameworks/DB at the edges;
+  dependencies point inward.
+- **Composition root** — the single place that wires the app together (`create_app`,
+  `dependencies.py`).
+- **Connection pool** — a reusable set of open database connections.
+- **Container / image (Docker)** — a packaged, reproducible runtime; an image is the recipe,
+  a container is a running instance.
+- **DTO (schema)** — the shape of data sent/received over HTTP (we use Pydantic).
+- **Entity** — a core business object (e.g. `User`) with no framework dependencies.
+- **Hash (password)** — a one-way, salted, slow transformation stored instead of a password.
+- **IAM** — Identity and Access Management.
+- **JWT** — a signed token proving the holder is authenticated, without server-side sessions.
+- **Liveness / readiness** — "is the process up?" vs. "can it serve traffic now?".
+- **Migration (Alembic)** — a versioned, reversible change to the database structure.
+- **ORM (SQLAlchemy)** — work with Python objects instead of raw SQL.
+- **Port / adapter** — an interface (port) and its concrete implementation (adapter).
+- **Repository** — data access behind business-meaningful methods.
+- **Session** — a short-lived database workspace + transaction, one per request.
+- **Source of truth** — the authoritative place for a fact; here, the database for
+  authorization.
+- **Unit of Work** — the transaction boundary; owns `commit`/`rollback`.
+- **Use case** — one business operation, orchestrating the domain through ports.
+- **UUID** — a long, non-guessable unique identifier.
+
+---
+
+*End of manual. Covers Milestones 0.1–0.3 only.*

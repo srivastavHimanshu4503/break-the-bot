@@ -45,7 +45,15 @@ class UserRepository(Protocol):
         """Persist and return a new user."""
         ...
 
-    async def update_password(self, user_id: UUID, new_password_hash: str) -> None: ...
+    async def update_password(
+        self, user_id: UUID, new_password_hash: str, *, must_change_password: bool
+    ) -> None:
+        """Persist a new password hash and set the must_change_password flag.
+
+        The caller (use case) decides the flag: a self-service change clears it (False);
+        an admin password reset can require a forced change (True).
+        """
+        ...
 
     async def update_display_name(self, user_id: UUID, display_name: str) -> None: ...
 
