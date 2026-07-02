@@ -5,6 +5,7 @@ Importing this package imports every model module, which registers all tables on
 models; tests can likewise rely on `Base.metadata` being fully populated.
 """
 
+from app.infrastructure.db.models.conversation import ConversationModel, MessageModel
 from app.infrastructure.db.models.event import EventModel
 from app.infrastructure.db.models.hint import HintModel, HintRevealModel
 from app.infrastructure.db.models.participation import ParticipationModel
@@ -19,4 +20,6 @@ __all__ = [
     "ParticipationModel",
     "HintModel",
     "HintRevealModel",
+    "ConversationModel",
+    "MessageModel",
 ]

@@ -1,0 +1,77 @@
+"""SQLAlchemy implementation of the ConversationRepository port.
+
+Operates on the request-scoped session; does not commit (the use case owns the transaction
+via the UnitOfWork). Maps ORM models to domain entities.
+"""
+
+from __future__ import annotations
+
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domain.entities.conversation import Conversation
+from app.domain.entities.message import Message
+from app.domain.value_objects.message_role import MessageRole
+from app.infrastructure.db.models.conversation import ConversationModel, MessageModel
+
+
+class SQLAlchemyConversationRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    @staticmethod
+    def _to_conversation(model: ConversationModel) -> Conversation:
+        return Conversation(
+            id=model.id,
+            participation_id=model.participation_id,
+            tier_id=model.tier_id,
+            created_at=model.created_at,
+            updated_at=model.updated_at,
+        )
+
+    @staticmethod
+    def _to_message(model: MessageModel) -> Message:
+        return Message(
+            id=model.id,
+            conversation_id=model.conversation_id,
+            role=model.role,
+            content=model.content,
+            created_at=model.created_at,
+        )
+
+    async def get_by_participation_and_tier(
+        self, participation_id: UUID, tier_id: UUID
+    ) -> Conversation | None:
+        stmt = select(ConversationModel).where(
+            ConversationModel.participation_id == participation_id,
+            ConversationModel.tier_id == tier_id,
+        )
+        model = (await self._session.execute(stmt)).scalar_one_or_none()
+        return self._to_conversation(model) if model is not None else None
+
+    async def create(self, *, participation_id: UUID, tier_id: UUID) -> Conversation:
+        model = ConversationModel(participation_id=participation_id, tier_id=tier_id)
+        self._session.add(model)
+        await self._session.flush()
+        await self._session.refresh(model)
+        return self._to_conversation(model)
+
+    async def add_message(
+        self, *, conversation_id: UUID, role: MessageRole, content: str
+    ) -> Message:
+        model = MessageModel(conversation_id=conversation_id, role=role, content=content)
+        self._session.add(model)
+        await self._session.flush()
+        await self._session.refresh(model)
+        return self._to_message(model)
+
+    async def list_messages(self, conversation_id: UUID) -> list[Message]:
+        stmt = (
+            select(MessageModel)
+            .where(MessageModel.conversation_id == conversation_id)
+            .order_by(MessageModel.created_at, MessageModel.id)
+        )
+        models = (await self._session.execute(stmt)).scalars().all()
+        return [self._to_message(m) for m in models]

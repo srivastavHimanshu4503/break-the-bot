@@ -1,0 +1,78 @@
+"""Conversation & Message ORM models.
+
+A conversation belongs to a participation and a tier, unique per pair (resumable). Messages
+belong to a conversation (one-to-many) and store their role as a lowercase value with a CHECK
+constraint (native_enum=False), consistent with the other enum columns in the project.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import (
+    DateTime,
+    Enum as SAEnum,
+    ForeignKey,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.domain.value_objects.message_role import MessageRole
+from app.infrastructure.db.base import Base
+
+
+class ConversationModel(Base):
+    __tablename__ = "conversations"
+    __table_args__ = (
+        UniqueConstraint(
+            "participation_id", "tier_id", name="uq_conversations_participation_id_tier_id"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(), primary_key=True, default=uuid.uuid4)
+    participation_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("participations.id"), nullable=False, index=True
+    )
+    tier_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("tiers.id"), nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+    messages: Mapped[list["MessageModel"]] = relationship(
+        back_populates="conversation", cascade="all, delete-orphan"
+    )
+
+
+class MessageModel(Base):
+    __tablename__ = "messages"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(), primary_key=True, default=uuid.uuid4)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("conversations.id"), nullable=False, index=True
+    )
+    role: Mapped[MessageRole] = mapped_column(
+        SAEnum(
+            MessageRole,
+            name="message_role",
+            native_enum=False,
+            create_constraint=True,
+            length=20,
+            values_callable=lambda enum: [member.value for member in enum],
+        ),
+        nullable=False,
+    )
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    conversation: Mapped["ConversationModel"] = relationship(back_populates="messages")
