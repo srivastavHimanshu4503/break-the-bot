@@ -67,6 +67,18 @@ class Settings(BaseSettings):
     # are issued (ADR-0007).
     access_token_expire_minutes: int = Field(default=720, ge=1)
 
+    # --- LLM provider (Milestone 0.5 — see ADR-0006) ---
+    # Which provider implementation to use. Only "ollama" exists today; the abstraction
+    # allows adding others (openai, anthropic, ...) later without changing business logic.
+    llm_provider: str = Field(default="ollama")
+    # Base URL of the Ollama server. "ollama" (the compose service) inside Docker;
+    # "localhost" when running Ollama directly on the host.
+    ollama_base_url: str = Field(default="http://localhost:11434")
+    # Default model used for tiers that don't override it.
+    ollama_model: str = Field(default="llama3.2")
+    # Timeout (seconds) for a single LLM request.
+    llm_request_timeout_seconds: float = Field(default=60.0, gt=0)
+
     @property
     def is_production(self) -> bool:
         return self.environment.lower() == "production"

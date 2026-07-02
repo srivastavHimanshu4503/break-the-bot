@@ -44,6 +44,25 @@ services:
         condition: service_healthy
     restart: "no"   # one-shot: run once and exit; do not restart
 
+  # --- Ollama LLM server (Milestone 0.5) ---
+  # The AI model server. It is intentionally NOT a depends_on of the backend: chat is one
+  # feature, so the app must start and serve auth/competition even while Ollama is still
+  # pulling a model. The backend reaches it over the compose network when chat is used.
+  ollama:
+    image: ollama/ollama:latest
+    container_name: btb-ollama
+    ports:
+      - "11434:11434"   # exposed for local inspection; remove in prod if undesired
+    volumes:
+      - ollama_models:/root/.ollama   # persist pulled model weights across restarts
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
   backend:
     build: ./backend
     container_name: btb-backend
@@ -52,6 +71,8 @@ services:
       # Override the .env value so the container reaches Postgres by its compose
       # service name. The .env default targets localhost for non-Docker dev.
       DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://btb:btb@postgres:5432/btb}
+      # Reach the Ollama service by its compose name (chat is used from Phase 3 onward).
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
     ports:
       - "8000:8000"
     depends_on:
@@ -81,4 +102,5 @@ services:
     restart: unless-stopped
 
 volumes:
-  pgdata:   # persistent PostgreSQL data; survives `docker-compose down` (not `down -v`)
+  pgdata:         # persistent PostgreSQL data; survives `docker-compose down` (not `down -v`)
+  ollama_models:  # persist pulled Ollama model weights so pods/containers start hot

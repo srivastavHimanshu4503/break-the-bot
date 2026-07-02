@@ -34,6 +34,7 @@ from app.domain.ports.competition import (
     ParticipationRepository,
     TierRepository,
 )
+from app.domain.ports.llm import LLMProvider
 from app.domain.ports.repositories import UserRepository
 from app.domain.ports.security import InvalidTokenError, PasswordHasher, TokenService
 from app.domain.ports.unit_of_work import UnitOfWork
@@ -49,6 +50,7 @@ from app.infrastructure.db.repositories.tier_repository import SQLAlchemyTierRep
 from app.infrastructure.db.repositories.user_repository import SQLAlchemyUserRepository
 from app.infrastructure.db.session import get_db
 from app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
+from app.infrastructure.llm.ollama_provider import OllamaProvider
 from app.infrastructure.security.password_hasher import Argon2PasswordHasher
 from app.infrastructure.security.token_service import JwtTokenService
 
@@ -81,6 +83,18 @@ def get_unit_of_work(session: AsyncSession = Depends(get_db)) -> UnitOfWork:
     # Shares the per-request session (Depends(get_db) is cached) with the repository, so
     # repository changes and this commit() are one transaction.
     return SqlAlchemyUnitOfWork(session)
+
+
+def get_llm_provider(settings: Settings = Depends(get_settings)) -> LLMProvider:
+    """Select the configured LLM provider. Ollama is the only implementation today;
+    adding another is a new adapter + a branch here, with no change to business logic."""
+    if settings.llm_provider == "ollama":
+        return OllamaProvider(
+            base_url=settings.ollama_base_url,
+            model=settings.ollama_model,
+            timeout_seconds=settings.llm_request_timeout_seconds,
+        )
+    raise ValueError(f"Unsupported LLM_PROVIDER: {settings.llm_provider!r}")
 
 
 # --- Use case providers ---
