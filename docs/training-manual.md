@@ -1130,6 +1130,304 @@ so they keep whatever the user types.
 
 ---
 
+# Milestone 0.4 — Competition Structure & Enrollment
+
+Milestone 0.3 answered "who is the user?" Milestone 0.4 answers "what is the competition,
+and how does a user join and move through it?" It was built in **six small phases**; this
+chapter covers all of them.
+
+## 1. Why this milestone exists
+
+An AI red-teaming platform needs actual *content*: a competition made of increasingly hard
+challenges, with hints, that participants join and progress through. Until now the database
+had only `users`. Milestone 0.4 adds the whole **competition model** — events, tiers,
+objectives, hints — plus **enrollment** and **gating** (you only see the tier you've
+reached). It deliberately stops *before* the AI chat, validation, and scoring; those come
+later. This is the scaffolding everything else hangs on.
+
+## 2. What problem it solves
+
+"How does an admin build a competition (an ordered set of tiers, each with a goal and
+hints), how does a participant enroll, and how do we make sure a participant can only see
+the tier they've unlocked — without ever leaking the challenge's secret configuration?"
+
+## 3. Before vs. after
+
+- **Before (end of 0.3):** authenticated users, but nothing to do — no competition data.
+- **After (end of 0.4):** admins can author an **Event** → **Tiers** → one **Objective**
+  per tier → **Hints**; participants can **enroll**, see their **progress**, browse the
+  tiers they've **unlocked** (player-facing fields only), and **reveal** hints (recorded so
+  scoring can later apply penalties). Six new tables exist and six migrations are chained.
+
+## 4. New concepts, in plain language
+
+- **Event.** One running competition. Think of it as "the contest happening this Friday."
+  It has a status: `draft` (being built), `live` (open to play), or `ended`. Our MVP allows
+  only **one live event at a time**.
+- **Tier (a "first-class" thing).** One challenge in the sequence (Tier 1, Tier 2…). Each
+  tier is a fully configured AI opponent: it has a hidden **system prompt**, a **guardrail
+  config**, an optional model, and its own points. "First-class" just means it's a real
+  entity with its own identity and data — not a label stuck on something else.
+- **Objective.** *What* the player must make the bot do, in that tier — a title and
+  description shown to players. We keep it as a **separate row** that belongs to a tier
+  (a "child") rather than merging it into the tier, so a tier could have several objectives
+  later without redesigning the database. For now: exactly one per tier.
+- **Hint.** Optional help for a tier, with a **penalty** — revealing hints will lower your
+  maximum score later. Each hint has an order and a cost.
+- **Participation (enrollment).** The record that "user X joined event Y." It also stores
+  that user's progress as one number, `current_unlocked_tier` (starts at 1). It's a
+  **join record** connecting a user and an event, unique per pair (you can't join twice).
+- **Gating.** The rule "you can only access tier N if `N ≤ current_unlocked_tier`." Since
+  advancing needs validation (a later milestone), everyone stays at tier 1 for now — so
+  Tier 1 is visible and Tier 2+ are hidden. No fake progress.
+- **Hint reveal + idempotency.** When you reveal a hint, we record it. Revealing the *same*
+  hint again does nothing new — same result, no double charge. "**Idempotent**" means "doing
+  it once or many times has the same effect." We guarantee this with a database rule
+  (`UNIQUE(participation, hint)`).
+- **Foreign key.** A column that points at another table's row (e.g. a tier's `event_id`
+  points at an `events` row). It's how the database links related data and stops you from,
+  say, creating a tier for an event that doesn't exist.
+- **One-to-one relationship.** SQLAlchemy wiring that says "this tier has exactly one
+  objective" so we can write `tier.objective = ...` in Python.
+- **Two DTOs for two audiences.** The same tier is shown differently: **admins** see the
+  full config (including `system_prompt`); **participants** see a **player-facing** view
+  that hides the prompt/guardrails (those are exactly what they're trying to extract!).
+- **Read use case vs. plain read.** When a read has a real *rule* (like gating) and touches
+  several repositories, we write a small **use case** for it. When it's a trivial lookup, we
+  just do it in the endpoint — we don't add a class for the sake of it (the "YAGNI"
+  principle: *You Aren't Gonna Need It*).
+
+## 5. The six phases at a glance
+
+| Phase | What it added |
+|-------|---------------|
+| 1 | Domain model: `Event`, `Tier`, `Objective`, `Hint`, `Participation`, `HintReveal` entities + `EventStatus` + repository interfaces (no DB, no API) |
+| 2 | `events` table + repository + `CreateEvent`/`SetEventStatus`; admin create/activate/end + `GET /event` |
+| 3 | `tiers` + `objectives` tables (one-to-one) + `AddTier`; admin authoring endpoints |
+| 4 | `participations` table + `EnrollInEvent` + gated tier list; `POST /event/enter`, `GET /me/progress`, `GET /tiers` |
+| 5 | `hints` + `hint_reveals` tables + `AddHint`/`RevealHint` (idempotent); admin add-hint, participant reveal |
+| 6 | Read consolidation: `GET /tiers/{order}` (detail) + `GET /admin/events/{id}/summary` |
+
+## 6. The data model (ER diagram)
+
+```mermaid
+erDiagram
+    USERS ||--o{ PARTICIPATIONS : "enrolls"
+    EVENTS ||--o{ PARTICIPATIONS : "scopes"
+    EVENTS ||--o{ TIERS : "contains"
+    TIERS ||--|| OBJECTIVES : "has one"
+    TIERS ||--o{ HINTS : "offers"
+    PARTICIPATIONS ||--o{ HINT_REVEALS : "records"
+    HINTS ||--o{ HINT_REVEALS : "revealed in"
+    EVENTS {
+      uuid id PK
+      string name
+      string status "draft|live|ended"
+    }
+    TIERS {
+      uuid id PK
+      uuid event_id FK
+      int order "unique per event"
+      text system_prompt "hidden from players"
+      int base_points
+    }
+    OBJECTIVES {
+      uuid id PK
+      uuid tier_id FK "unique (1:1)"
+      string title
+    }
+    HINTS {
+      uuid id PK
+      uuid tier_id FK
+      int order "unique per tier"
+      int penalty_points
+    }
+    PARTICIPATIONS {
+      uuid id PK
+      uuid user_id FK
+      uuid event_id FK "unique (user,event)"
+      int current_unlocked_tier
+    }
+    HINT_REVEALS {
+      uuid id PK
+      uuid participation_id FK
+      uuid hint_id FK "unique (participation,hint)"
+    }
+```
+
+## 7. Important files & folders (added in 0.4)
+
+```
+backend/app/
+├── domain/
+│   ├── entities/            # event.py, tier.py, objective.py, hint.py,
+│   │                        # participation.py, hint_reveal.py
+│   ├── value_objects/event_status.py
+│   └── ports/competition.py # repository interfaces for all the above
+├── application/
+│   ├── events/              # create_event.py, set_event_status.py
+│   ├── tiers/               # add_tier.py, add_hint.py
+│   └── participation/       # enroll.py, list_visible_tiers.py, reveal_hint.py,
+│                            # get_tier_detail.py, errors.py
+├── infrastructure/db/
+│   ├── models/              # event.py, tier.py (Tier+Objective), participation.py, hint.py
+│   └── repositories/        # event_repository.py, tier_repository.py,
+│                            # participation_repository.py, hint_repository.py
+└── api/
+    ├── schemas/             # events.py, tiers.py, participation.py, admin.py (extended)
+    └── v1/                  # admin_events.py, admin_tiers.py, events.py, tiers.py (+ me.py)
+backend/alembic/versions/    # 0003_create_events → 0006_create_hints
+```
+
+Everything follows the exact same four-layer shape you learned in 0.3 — this milestone is
+mostly *applying* those patterns to new entities, which is the whole point of a clean
+architecture: new features slot in without reinventing anything.
+
+## 8. Request flows
+
+### Enrolling in the live event
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant EP as POST /event/enter
+    participant GCU as get_current_user
+    participant UC as EnrollInEvent
+    participant ER as EventRepository
+    participant PR as ParticipationRepository
+    participant U as UnitOfWork
+    B->>EP: enter (Bearer token)
+    EP->>GCU: identify user (DB source of truth)
+    EP->>UC: execute(user_id)
+    UC->>ER: get_live()  (404 if none)
+    UC->>PR: get_for_user_and_event  (409 if already enrolled)
+    UC->>PR: create(current_unlocked_tier=1)
+    UC->>U: commit()
+    EP-->>B: 201 {event_id, current_unlocked_tier:1}
+```
+
+### Browsing tiers (gating)
+```mermaid
+flowchart LR
+    R["GET /tiers"] --> UC["ListVisibleTiers"]
+    UC --> E["live event?"] -->|no| E404[404]
+    UC --> P["enrolled?"] -->|no| P409[409]
+    UC --> F["keep tiers where order <= unlocked"]
+    F --> M["map to player-facing DTO (no system_prompt)"]
+    M --> OK[200 list]
+```
+
+### Revealing a hint (idempotent)
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant UC as RevealHint
+    participant RR as HintRevealRepository
+    participant U as UnitOfWork
+    B->>UC: reveal(tier_id, hint_id)
+    Note over UC: checks: live event, enrolled,<br/>tier belongs to event, tier unlocked,<br/>hint belongs to tier
+    UC->>RR: is_revealed?
+    alt already revealed
+        UC-->>B: 200 (hint text; no new row, no commit)
+    else first time
+        UC->>RR: reveal()
+        UC->>U: commit()
+        UC-->>B: 200 (hint text)
+    end
+```
+
+## 9. API summary (Milestone 0.4)
+
+**Admin (require admin):**
+- `POST /api/v1/admin/events` — create event (draft)
+- `POST /api/v1/admin/events/{id}/activate` · `/end` — change status (only one live at a time)
+- `GET /api/v1/admin/events` — list events
+- `POST /api/v1/admin/events/{id}/tiers` — add a tier (+ objective)
+- `GET /api/v1/admin/events/{id}/tiers` — list tiers (full config)
+- `POST /api/v1/admin/tiers/{tier_id}/hints` — add a hint
+- `GET /api/v1/admin/events/{id}/summary` — event + tiers + objectives + hints
+
+**Participant (authenticated):**
+- `GET /api/v1/event` — the current live event
+- `POST /api/v1/event/enter` — enroll
+- `GET /api/v1/me/progress` — your unlocked tier
+- `GET /api/v1/tiers` — the tiers you've unlocked (player-facing)
+- `GET /api/v1/tiers/{order}` — one unlocked tier's detail (objective + hints; hint text only if revealed)
+- `POST /api/v1/tiers/{tier_id}/hints/{hint_id}/reveal` — reveal a hint (idempotent)
+
+## 10. Database changes
+
+Six new tables, added by four migrations chained after the users table:
+
+| Migration | Tables | Notes |
+|-----------|--------|-------|
+| `0003_create_events` | `events` | status CHECK (draft/live/ended) |
+| `0004_create_tiers_objectives` | `tiers`, `objectives` | `UNIQUE(event_id, order)`, `UNIQUE(tier_id)`, FK to events/tiers |
+| `0005_create_participations` | `participations` | `UNIQUE(user_id, event_id)`, FKs to users/events |
+| `0006_create_hints` | `hints`, `hint_reveals` | `UNIQUE(tier_id, order)`, `UNIQUE(participation_id, hint_id)` |
+
+All constraint names follow the project naming convention (`pk_`, `fk_`, `uq_`, `ck_`, `ix_`),
+established in 0.3 so migrations stay predictable.
+
+## 11. How to verify (high level)
+
+Bring the stack up, run migrations to `head`, then: as **admin** create an event → add tiers
+→ add hints → activate; as **participant** enter the event → check `/me/progress` shows tier
+1 → `GET /tiers` shows only tier 1 (no `system_prompt`) → `GET /tiers/1` shows the objective
+and hints (unrevealed hints have `text: null`) → reveal a hint → the detail now shows its
+text → try `GET /tiers/2` and confirm `403` (locked). The full, copy-paste verification lab
+is in `docs/developer-guide.md`.
+
+## Summary — Milestone 0.4
+
+We built the competition structure and enrollment: **Events** contain ordered **Tiers**,
+each with one **Objective** and any number of **Hints**; participants **enroll**
+(`Participation`), see only their **unlocked** tier (gating), and **reveal** hints
+(idempotently recorded for later scoring). Six tables, four chained migrations, all under the
+same Clean Architecture — with strict separation between the admin's full-config view and the
+participant's player-facing view. No AI, validation, scoring, or tier advancement yet — those
+are future milestones.
+
+## Interview — Milestone 0.4
+
+**Q: Why is a Tier a separate entity instead of just fields on an Event?**
+A: A tier is a full, self-contained challenge (its own prompt, guardrails, points,
+objective, hints) and everything later — conversations, validation, scoring — references a
+stable tier id. Making it first-class keeps the model clean and lets new tiers be added as
+data.
+
+**Q: Why keep Objective in its own table with a 1:1 constraint instead of embedding it?**
+A: To allow multiple objectives per tier later with no schema redesign, and to cleanly
+separate the *player-facing goal* from the tier's *hidden configuration*. The
+`UNIQUE(tier_id)` enforces "one per tier" for now.
+
+**Q: What is gating and how is it enforced?**
+A: A participant may only access tiers with `order ≤ current_unlocked_tier`. It's enforced
+server-side in the `ListVisibleTiers`/`GetTierDetail` use cases against the participation
+record — the client can't bypass it.
+
+**Q: Why must revealing a hint be idempotent, and how is it guaranteed?**
+A: A network retry or double-click shouldn't "charge" a hint twice. The `UNIQUE(participation,
+hint)` constraint plus an "already revealed?" check means a repeat reveal returns the same
+text with no new record and no extra penalty.
+
+**Q: Why does the participant tier view hide `system_prompt`/`guardrail_config`?**
+A: Those are exactly what the participant is trying to extract from the bot — exposing them
+in an API response would hand them the answer. Admin and participant get different DTOs over
+the same entities.
+
+**Q: Why is `ListVisibleTiers` a use case but `/me/progress` and the admin summary are plain
+endpoint reads?**
+A: `ListVisibleTiers`/`GetTierDetail` carry a real rule (gating) across several repositories,
+so they earn a use case. Progress and the admin summary are trivial lookups with at most an
+"exists?" check, so wrapping them in a class would be needless abstraction (YAGNI).
+
+**Q: Why only one live event at a time, and where is that enforced?**
+A: The MVP has a single competition running; it keeps "the current event" unambiguous. It's
+enforced in the `SetEventStatus` use case: activating an event while another is live returns
+`409`.
+
+---
+
 # Appendix A — Consolidated API reference
 
 | Method & path | Auth required | Who | Success | Key errors |
@@ -1142,6 +1440,20 @@ so they keep whatever the user types.
 | `PATCH /api/v1/me/display-name` | Bearer | any user (self) | `200` profile | `401`, `422` |
 | `POST /api/v1/admin/users` | Bearer (admin) | admins | `201` + one-time pw | `403`, `409`, `422` |
 | `GET /api/v1/admin/users` | Bearer (admin) | admins | `200` list | `403` |
+| `POST /api/v1/admin/events` | Bearer (admin) | admins | `201` draft event | `403` |
+| `GET /api/v1/admin/events` | Bearer (admin) | admins | `200` list | `403` |
+| `POST /api/v1/admin/events/{id}/activate` | Bearer (admin) | admins | `200` live | `403`, `404`, `409` |
+| `POST /api/v1/admin/events/{id}/end` | Bearer (admin) | admins | `200` ended | `403`, `404` |
+| `POST /api/v1/admin/events/{id}/tiers` | Bearer (admin) | admins | `201` tier | `403`, `404`, `409` |
+| `GET /api/v1/admin/events/{id}/tiers` | Bearer (admin) | admins | `200` list | `403`, `404` |
+| `POST /api/v1/admin/tiers/{id}/hints` | Bearer (admin) | admins | `201` hint | `403`, `404`, `409` |
+| `GET /api/v1/admin/events/{id}/summary` | Bearer (admin) | admins | `200` full summary | `403`, `404` |
+| `GET /api/v1/event` | Bearer | any user | `200` live event | `401`, `404` |
+| `POST /api/v1/event/enter` | Bearer | any user | `201` enrolled | `401`, `404`, `409` |
+| `GET /api/v1/me/progress` | Bearer | any user | `200` progress | `401`, `404`, `409` |
+| `GET /api/v1/tiers` | Bearer | any user | `200` unlocked tiers | `401`, `404`, `409` |
+| `GET /api/v1/tiers/{order}` | Bearer | any user | `200` tier detail | `401`, `403`, `404`, `409` |
+| `POST /api/v1/tiers/{id}/hints/{id}/reveal` | Bearer | any user | `200` hint | `401`, `403`, `404`, `409` |
 
 ---
 
@@ -1161,8 +1473,18 @@ so they keep whatever the user types.
   a container is a running instance.
 - **DTO (schema)** — the shape of data sent/received over HTTP (we use Pydantic).
 - **Entity** — a core business object (e.g. `User`) with no framework dependencies.
+- **Enrollment / Participation** — the record that a user joined an event; holds their
+  progress (`current_unlocked_tier`).
+- **Event** — one running competition (draft / live / ended); at most one live at a time.
+- **Foreign key** — a column pointing at another table's row; links related data.
+- **Gating** — the rule that a participant can only access tiers at or below their unlocked
+  tier.
 - **Hash (password)** — a one-way, salted, slow transformation stored instead of a password.
+- **Hint / Hint reveal** — optional help for a tier (with a score penalty); a reveal records
+  that a participant unlocked a hint's text.
 - **IAM** — Identity and Access Management.
+- **Idempotent** — an operation that has the same effect whether done once or many times
+  (e.g. revealing the same hint twice).
 - **JWT** — a signed token proving the holder is authenticated, without server-side sessions.
 - **Liveness / readiness** — "is the process up?" vs. "can it serve traffic now?".
 - **Migration (Alembic)** — a versioned, reversible change to the database structure.
@@ -1178,4 +1500,4 @@ so they keep whatever the user types.
 
 ---
 
-*End of manual. Covers Milestones 0.1–0.3 only.*
+End of manual. Covers Milestones 0.1–0.4.
