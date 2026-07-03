@@ -18,7 +18,7 @@ should see**, and **why**.*
 
 ## 0. Prerequisites
 
-- **Docker** + the standalone **docker-compose** binary, running (Colima or Docker Desktop).
+- **Docker** + the standalone **docker-compose** binary, running (Colima or Docker Desktop or Rancher Desktop).
 - `curl` and `python3` (used to pull fields out of JSON responses).
 - Ports free: **8000** (backend), **3000** (frontend), **5432** (Postgres).
 
