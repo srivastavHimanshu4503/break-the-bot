@@ -14,6 +14,7 @@ from sqlalchemy import (
     DateTime,
     Enum as SAEnum,
     ForeignKey,
+    Integer,
     Text,
     UniqueConstraint,
     Uuid,
@@ -54,11 +55,20 @@ class ConversationModel(Base):
 
 class MessageModel(Base):
     __tablename__ = "messages"
+    __table_args__ = (
+        # Deterministic per-conversation ordering (insertion order), independent of
+        # timestamp precision. Unique so positions can't collide within a conversation.
+        UniqueConstraint(
+            "conversation_id", "position", name="uq_messages_conversation_id_position"
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(), primary_key=True, default=uuid.uuid4)
     conversation_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(), ForeignKey("conversations.id"), nullable=False, index=True
     )
+    # 0-based position within the conversation; assigned by the repository at insert time.
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
     role: Mapped[MessageRole] = mapped_column(
         SAEnum(
             MessageRole,

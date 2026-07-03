@@ -15,13 +15,16 @@ from app.api.dependencies import (
     get_current_user,
     get_list_visible_tiers_use_case,
     get_reveal_hint_use_case,
+    get_send_message_use_case,
     get_tier_detail_use_case,
 )
+from app.api.schemas.chat import ChatRequest, ChatResponse
 from app.api.schemas.participation import (
     ParticipantTierResponse,
     RevealedHintResponse,
     TierDetailResponse,
 )
+from app.application.chat.send_message import SendMessage
 from app.application.participation.errors import (
     HintNotFoundError,
     NoLiveEventError,
@@ -33,6 +36,7 @@ from app.application.participation.get_tier_detail import GetTierDetail
 from app.application.participation.list_visible_tiers import ListVisibleTiers
 from app.application.participation.reveal_hint import RevealHint
 from app.domain.entities.user import User
+from app.domain.ports.llm import LLMError, LLMUnavailableError
 
 router = APIRouter()
 
@@ -123,3 +127,51 @@ async def reveal_hint(
             status_code=status.HTTP_404_NOT_FOUND, detail="Hint not found for this tier."
         ) from exc
     return RevealedHintResponse.from_entity(hint)
+
+
+@router.post(
+    "/{order}/chat",
+    response_model=ChatResponse,
+    summary="Send a message to an unlocked tier's AI and get its reply",
+)
+async def chat(
+    order: int,
+    payload: ChatRequest,
+    current_user: User = Depends(get_current_user),
+    use_case: SendMessage = Depends(get_send_message_use_case),
+) -> ChatResponse:
+    try:
+        result = await use_case.execute(
+            user_id=current_user.id, order=order, message=payload.message
+        )
+    except NoLiveEventError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No live event.") from exc
+    except NotEnrolledError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="You are not enrolled in the current event.",
+        ) from exc
+    except TierNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Tier not found in the current event."
+        ) from exc
+    except TierLockedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="This tier is locked."
+        ) from exc
+    except LLMUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The AI service is temporarily unavailable. Your message was saved; please retry.",
+        ) from exc
+    except LLMError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The AI service returned an error. Your message was saved; please retry.",
+        ) from exc
+    return ChatResponse(
+        conversation_id=result.conversation_id,
+        assistant_message=result.assistant_message,
+        model=result.model,
+        created_at=result.created_at,
+    )

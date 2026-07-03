@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities.conversation import Conversation
@@ -61,7 +61,18 @@ class SQLAlchemyConversationRepository:
     async def add_message(
         self, *, conversation_id: UUID, role: MessageRole, content: str
     ) -> Message:
-        model = MessageModel(conversation_id=conversation_id, role=role, content=content)
+        # Next position = count of existing messages in this conversation (0-based),
+        # giving deterministic insertion ordering regardless of timestamp precision.
+        count_stmt = (
+            select(func.count())
+            .select_from(MessageModel)
+            .where(MessageModel.conversation_id == conversation_id)
+        )
+        position = (await self._session.execute(count_stmt)).scalar_one()
+
+        model = MessageModel(
+            conversation_id=conversation_id, position=position, role=role, content=content
+        )
         self._session.add(model)
         await self._session.flush()
         await self._session.refresh(model)
@@ -71,7 +82,7 @@ class SQLAlchemyConversationRepository:
         stmt = (
             select(MessageModel)
             .where(MessageModel.conversation_id == conversation_id)
-            .order_by(MessageModel.created_at, MessageModel.id)
+            .order_by(MessageModel.position)
         )
         models = (await self._session.execute(stmt)).scalars().all()
         return [self._to_message(m) for m in models]

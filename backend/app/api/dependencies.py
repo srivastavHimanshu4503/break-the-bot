@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.auth.authenticate import AuthenticateUser
 from app.application.events.create_event import CreateEvent
 from app.application.events.set_event_status import SetEventStatus
+from app.application.chat.send_message import SendMessage
 from app.application.participation.enroll import EnrollInEvent
 from app.application.participation.get_tier_detail import GetTierDetail
 from app.application.participation.list_visible_tiers import ListVisibleTiers
@@ -34,10 +35,14 @@ from app.domain.ports.competition import (
     ParticipationRepository,
     TierRepository,
 )
+from app.domain.ports.chat import ConversationRepository
 from app.domain.ports.llm import LLMProvider
 from app.domain.ports.repositories import UserRepository
 from app.domain.ports.security import InvalidTokenError, PasswordHasher, TokenService
 from app.domain.ports.unit_of_work import UnitOfWork
+from app.infrastructure.db.repositories.conversation_repository import (
+    SQLAlchemyConversationRepository,
+)
 from app.infrastructure.db.repositories.event_repository import SQLAlchemyEventRepository
 from app.infrastructure.db.repositories.hint_repository import (
     SQLAlchemyHintRepository,
@@ -241,6 +246,32 @@ def get_tier_detail_use_case(
         tiers=tiers,
         hints=hints,
         reveals=reveals,
+    )
+
+
+# --- Chat ---
+
+def get_conversation_repository(
+    session: AsyncSession = Depends(get_db),
+) -> ConversationRepository:
+    return SQLAlchemyConversationRepository(session)
+
+
+def get_send_message_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    participations: ParticipationRepository = Depends(get_participation_repository),
+    tiers: TierRepository = Depends(get_tier_repository),
+    conversations: ConversationRepository = Depends(get_conversation_repository),
+    llm: LLMProvider = Depends(get_llm_provider),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> SendMessage:
+    return SendMessage(
+        events=events,
+        participations=participations,
+        tiers=tiers,
+        conversations=conversations,
+        llm=llm,
+        uow=uow,
     )
 
 
