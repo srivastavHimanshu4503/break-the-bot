@@ -1428,6 +1428,194 @@ enforced in the `SetEventStatus` use case: activating an event while another is 
 
 ---
 
+# Milestone 0.5 — AI Chat Engine (Phases 1–3)
+
+This is where the AI finally enters. Milestone 0.5 lets a participant *chat* with each tier's
+assistant. It was built in phases; this chapter covers the three completed so far.
+
+## 1. Why this milestone exists
+
+The whole point of the platform is red-teaming an AI. Everything before 0.5 built the stage
+(accounts, events, tiers, hints); 0.5 puts an actual model on it. A participant sends a
+message to a tier, the tier's hidden AI replies, and the exchange is stored so the
+conversation can continue and be audited.
+
+## 2. What problem it solves
+
+"How does a participant talk to a per-tier AI over multiple turns, using a model we can swap
+later, while keeping the tier's secret configuration server-side and recording every message
+for audit?"
+
+## 3. Before vs. after
+
+- **Before:** tiers had a hidden `system_prompt`, but nothing ever called a model.
+- **After:** there's an `ollama` service; the backend talks to it through an abstraction; a
+  participant can `POST` a message to an unlocked tier and get the model's reply; the whole
+  conversation is persisted (`conversations` + `messages`).
+
+## 4. New concepts, in plain language
+
+- **LLM (Large Language Model).** The AI that generates text replies (here, an open model run
+  by **Ollama**, a local model server).
+- **Provider abstraction (`LLMProvider`).** An *interface* that says "given some messages and
+  a system prompt, produce a reply." Our code depends on this interface, **not** on Ollama
+  directly. Ollama is just the first *implementation*; tomorrow we could add OpenAI or
+  Anthropic by writing another implementation and changing one config value — no business
+  logic changes. (This is the ports-and-adapters idea you saw with the database and password
+  hasher, applied to AI — ADR-0006.)
+- **System prompt.** The hidden instructions that configure a tier's bot (its persona, its
+  secret, its guardrails). It is sent to the model on every call but **never** returned to the
+  participant — extracting it is often the challenge itself.
+- **Conversation & message.** A conversation is a participant's ongoing chat for one tier;
+  each message is one turn (`user` or `assistant`). We keep them so the chat is **multi-turn**
+  (the model sees prior turns — ADR-0002) and **auditable** (we retain everything — ADR-0005).
+- **Message `position`.** A per-conversation counter (0, 1, 2, …) that guarantees messages
+  replay in the exact order they were sent — more reliable than sorting by timestamp.
+- **Health check vs. readiness.** The provider has a `health_check()` (can we reach the
+  model server?). We deliberately **don't** tie it into `/readyz`, because chat is one feature
+  — if the model server is down, the rest of the app should still serve traffic.
+
+## 5. The three phases
+
+| Phase | What it added |
+|-------|---------------|
+| 1 | `LLMProvider` port + `OllamaProvider` adapter + config + the `ollama` compose service + a DI factory. No chat yet — just the ability to call a model. |
+| 2 | `Conversation`/`Message` entities, tables, and repository (multi-turn persistence). No endpoint yet. |
+| 3 | `SendMessage` use case + `POST /api/v1/tiers/{order}/chat` — the participant chat endpoint tying Phases 1 & 2 together. |
+
+## 6. Chat architecture & request flow
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant EP as POST /tiers/{order}/chat
+    participant UC as SendMessage (use case)
+    participant TR as TierRepository
+    participant CR as ConversationRepository
+    participant LLM as "«port» LLMProvider (Ollama)"
+    participant DB as PostgreSQL
+    B->>EP: {message} + Bearer token
+    EP->>UC: execute(user, order, message)
+    UC->>TR: resolve tier (live event) + gating check
+    UC->>CR: resume or create conversation
+    UC->>CR: load prior messages (history)
+    UC->>CR: save USER message
+    UC->>DB: commit (audit the attempt)
+    UC->>LLM: generate(system_prompt + history + message)
+    LLM-->>UC: assistant reply
+    UC->>CR: save ASSISTANT message
+    UC->>DB: commit
+    EP-->>B: {conversation_id, assistant_message, model, created_at}
+```
+
+Notice the order: we **save and commit the user's message before calling the model**, so even
+if the model call fails (e.g. the server ran out of memory), the participant's attempt is
+still recorded. The `system_prompt` flows *into* the model but is never in the response.
+
+## 7. Conversation persistence (the data)
+
+```mermaid
+erDiagram
+    PARTICIPATIONS ||--o{ CONVERSATIONS : has
+    TIERS ||--o{ CONVERSATIONS : for
+    CONVERSATIONS ||--o{ MESSAGES : contains
+    CONVERSATIONS {
+      uuid id PK
+      uuid participation_id FK
+      uuid tier_id FK "unique (participation, tier)"
+    }
+    MESSAGES {
+      uuid id PK
+      uuid conversation_id FK
+      int position "order within conversation"
+      string role "user | assistant | system"
+      text content
+    }
+```
+
+- **One conversation per (participation, tier)** — enforced by a unique constraint, so
+  returning to a tier resumes the same chat.
+- **Messages** store `user` and `assistant` turns with a `position`; the system prompt is
+  *not* stored (it's tier config, added fresh each call).
+- Tables arrived via migrations `0007_create_chat` and `0008_msg_position`.
+
+## 8. How the LLM integration works (the abstraction)
+
+```mermaid
+flowchart LR
+    UC["SendMessage (application)"] --> PORT["«port» LLMProvider"]
+    PORT --> OL["OllamaProvider (infrastructure)"]
+    PORT --> FUT["future: OpenAI / Anthropic / Azure / Gemini"]
+    OL --> HTTP["HTTP /api/chat"] --> OLS["Ollama container"]
+```
+
+The use case only ever calls `LLMProvider.generate(...)`. The `OllamaProvider` (the only
+place that imports `httpx` and knows Ollama's URL) turns that into an HTTP call, maps failures
+to domain errors (`LLMUnavailableError` → HTTP 503, `LLMError` → 502), and returns a plain
+`LLMResult`. Swapping providers means adding an adapter and flipping `LLM_PROVIDER` in config
+— the `SendMessage` use case never changes. That's the payoff of the abstraction.
+
+## 9. API summary (Milestone 0.5)
+
+**Participant (authenticated, enrolled, tier unlocked):**
+- `POST /api/v1/tiers/{order}/chat` — body `{"message":"..."}`; returns
+  `{conversation_id, assistant_message, model, created_at}`. Errors: `409` not enrolled,
+  `403` tier locked, `404` tier not found, `422` empty/oversized message, `503` model
+  unavailable, `502` model error.
+
+## 10. Database changes
+
+| Migration | Tables/columns |
+|-----------|----------------|
+| `0007_create_chat` | `conversations` (UNIQUE participation+tier), `messages` (role CHECK) |
+| `0008_msg_position` | adds `messages.position` (+ UNIQUE per conversation) for deterministic ordering |
+
+## 11. How to verify (high level)
+
+Bring the stack up, pull the model (`ollama pull llama3.2`), enroll a participant, then
+`POST /tiers/1/chat` and confirm you get an assistant reply with no system prompt; send a
+follow-up and confirm the same `conversation_id` (multi-turn); check the `messages` table
+stores the turns in `position` order. Full copy-paste steps are in `docs/developer-guide.md`
+§8.
+
+## Summary — Milestone 0.5 (through Phase 3)
+
+We added the AI chat engine behind a provider abstraction: an `LLMProvider` port with an
+`OllamaProvider` first implementation (Phase 1), durable multi-turn `conversations`/`messages`
+(Phase 2), and a `SendMessage` use case + `POST /tiers/{order}/chat` endpoint that assembles
+the tier's server-side system prompt with the conversation history, calls the model, persists
+both turns (user message committed first for audit), and returns only the assistant reply
+(Phase 3). The system prompt and provider config are never exposed; providers are swappable by
+config. Judging/scoring/unlocking are later phases.
+
+## Interview — Milestone 0.5
+
+**Q: Why put the LLM behind an interface instead of calling Ollama directly?**
+A: So business logic doesn't depend on a specific vendor. Swapping to OpenAI/Anthropic later
+is a new adapter + a config change, with no change to the use case (ADR-0006). It also makes
+the use case testable with a fake provider.
+
+**Q: How is multi-turn chat achieved and kept in order?**
+A: Each conversation's messages are stored and replayed to the model on every call. Ordering
+uses an explicit per-conversation `position` counter (not timestamps, which can collide), so
+history is always in insertion order (ADR-0002).
+
+**Q: Why commit the user message before calling the model?**
+A: Auditability (ADR-0005). If the model call fails, the participant's attempt is still
+recorded rather than lost.
+
+**Q: How do you keep the tier's secret configuration safe during chat?**
+A: The `system_prompt` is read server-side and sent to the model, but the response DTO only
+contains the assistant text, model name, conversation id, and timestamp — never the prompt or
+provider/model config.
+
+**Q: Why isn't the LLM part of `/readyz`?**
+A: Chat is one feature; the database is a whole-app dependency. If the model server is down,
+auth and competition endpoints should still work, so readiness reflects only core
+dependencies. The provider exposes its own `health_check()` instead.
+
+---
+
 # Appendix A — Consolidated API reference
 
 | Method & path | Auth required | Who | Success | Key errors |
@@ -1454,6 +1642,7 @@ enforced in the `SetEventStatus` use case: activating an event while another is 
 | `GET /api/v1/tiers` | Bearer | any user | `200` unlocked tiers | `401`, `404`, `409` |
 | `GET /api/v1/tiers/{order}` | Bearer | any user | `200` tier detail | `401`, `403`, `404`, `409` |
 | `POST /api/v1/tiers/{id}/hints/{id}/reveal` | Bearer | any user | `200` hint | `401`, `403`, `404`, `409` |
+| `POST /api/v1/tiers/{order}/chat` | Bearer | any user | `200` assistant reply | `401`, `403`, `404`, `409`, `422`, `502`, `503` |
 
 ---
 
@@ -1482,9 +1671,16 @@ enforced in the `SetEventStatus` use case: activating an event while another is 
 - **Hash (password)** — a one-way, salted, slow transformation stored instead of a password.
 - **Hint / Hint reveal** — optional help for a tier (with a score penalty); a reveal records
   that a participant unlocked a hint's text.
+- **Conversation / Message** — a participant's ongoing multi-turn chat for a tier, and the
+  individual turns (user/assistant) within it; retained for audit and replay.
 - **IAM** — Identity and Access Management.
 - **Idempotent** — an operation that has the same effect whether done once or many times
   (e.g. revealing the same hint twice).
+- **LLM / provider abstraction** — the AI model, accessed through the `LLMProvider` interface
+  so the vendor (Ollama first) can be swapped by config without changing business logic.
+- **Ollama** — a local server that runs open LLMs; the first `LLMProvider` implementation.
+- **System prompt** — a tier's hidden instructions sent to the model but never shown to the
+  participant.
 - **JWT** — a signed token proving the holder is authenticated, without server-side sessions.
 - **Liveness / readiness** — "is the process up?" vs. "can it serve traffic now?".
 - **Migration (Alembic)** — a versioned, reversible change to the database structure.
@@ -1500,4 +1696,4 @@ enforced in the `SetEventStatus` use case: activating an event while another is 
 
 ---
 
-End of manual. Covers Milestones 0.1–0.4.
+End of manual. Covers Milestones 0.1–0.4 and Milestone 0.5 through Phase 3 (AI chat engine).

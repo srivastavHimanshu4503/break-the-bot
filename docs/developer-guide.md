@@ -1,11 +1,11 @@
-# Break the Bot — Developer Lab Guide (Milestones 0.1–0.4)
+# Break the Bot — Developer Lab Guide (Milestones 0.1–0.5 Phase 3)
 
 *A hands-on lab. Follow it top to bottom to clone the project, start it, and verify every
-feature through Milestone 0.4 with real commands. Each step says **what to run**, **what you
-should see**, and **why**.*
+feature through Milestone 0.5 Phase 3 (AI chat) with real commands. Each step says **what to
+run**, **what you should see**, and **why**.*
 
-> Scope: setup, health, authentication (0.3), and the competition/enrollment features (0.4).
-> Nothing from Milestone 0.5+ is covered.
+> Scope: setup, health, authentication (0.3), competition/enrollment (0.4), and the AI chat
+> engine (0.5 Phase 3). Later 0.5 phases (judging/scoring/unlocking) are not covered.
 >
 > Conventions used here:
 > - `$` lines are shell commands you type.
@@ -20,7 +20,10 @@ should see**, and **why**.*
 
 - **Docker** + the standalone **docker-compose** binary, running (Colima or Docker Desktop or Rancher Desktop).
 - `curl` and `python3` (used to pull fields out of JSON responses).
-- Ports free: **8000** (backend), **3000** (frontend), **5432** (Postgres).
+- Ports free: **8000** (backend), **3000** (frontend), **5432** (Postgres), **11434** (Ollama).
+- **For AI chat (0.5):** enough memory for the model. On **Colima**, start it with more RAM,
+  e.g. `colima start --memory 8` (a 3B model like `llama3.2` needs several GB; too little RAM
+  causes the model process to be OOM-killed mid-inference). See §10 troubleshooting.
 
 Quick check:
 ```bash
@@ -41,8 +44,11 @@ $ docker-compose up --build -d                # build images, start in the backg
 ```
 
 **What this does:** builds the backend (FastAPI) and frontend (Next.js) images and starts
-four things — `postgres`, a one-shot `migrate` job (runs database migrations, then exits),
-`backend`, and `frontend`. The backend only starts *after* migrations finish successfully.
+`postgres`, a one-shot `migrate` job (runs database migrations, then exits), `backend`,
+`frontend`, and `ollama` (the AI model server). The backend only starts *after* migrations
+finish successfully. **`ollama` starts independently** — the backend does *not* wait for it,
+so the app is usable for auth/competition even before a model is pulled (chat needs it; see
+§8).
 
 **Watch it come up:**
 ```bash
@@ -67,21 +73,21 @@ them at startup, but you can run/inspect them yourself:
 
 ```bash
 $ docker-compose run --rm migrate alembic upgrade head     # idempotent: brings DB to latest
-$ docker-compose run --rm migrate alembic current          # -> 0006_create_hints (head)
-$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0006
+$ docker-compose run --rm migrate alembic current          # -> 0008_msg_position (head)
+$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0008
 ```
 
-**Expected `current`:** `0006_create_hints (head)`.
+**Expected `current`:** `0008_msg_position (head)`.
 
-**Verify the schema exists** (all Milestone 0.1–0.4 tables):
+**Verify the schema exists** (all Milestone 0.1–0.5 tables):
 ```bash
 $ docker-compose exec postgres psql -U btb -d btb -c "\dt"
 ```
 **Expected:** you see `alembic_version`, `users`, `events`, `tiers`, `objectives`,
-`participations`, `hints`, `hint_reveals`.
+`participations`, `hints`, `hint_reveals`, `conversations`, `messages`.
 
-**Why:** this proves the persistence layer (0.2) and every table added through 0.4 are in
-place before you test the APIs.
+**Why:** this proves the persistence layer (0.2) and every table added through 0.5 (incl.
+`conversations`/`messages` for chat) are in place before you test the APIs.
 
 ---
 
@@ -314,7 +320,92 @@ $ curl -s -o /dev/null -w "pleb sees admin summary: %{http_code}\n" localhost:80
 
 ---
 
-## 8. SQL verification queries
+## 8. AI Chat (Milestone 0.5 — chat engine)
+
+Participants chat with each unlocked tier's AI. Under the hood: the backend loads the tier's
+**server-side** `system_prompt` + the conversation history, calls the LLM through the
+`LLMProvider` abstraction (Ollama), stores the user and assistant messages, and returns
+**only** the assistant reply.
+
+### 8.1 Start Ollama and pull the model
+`docker-compose up` already started the `ollama` container. Pull a model into its persistent
+volume (do this once):
+```bash
+$ docker-compose exec ollama ollama pull llama3.2     # matches OLLAMA_MODEL in backend/.env
+$ docker-compose exec ollama ollama list              # confirm the model is present
+```
+**Why:** the model weights are downloaded once and cached in the `ollama_models` volume, so
+later restarts start hot. `llama3.2` must match the `OLLAMA_MODEL` the backend is configured
+with (see `backend/.env`).
+
+### 8.2 Backend → Ollama connectivity check (verification script)
+Confirm the backend can reach Ollama through the abstraction, *before* testing the endpoint:
+```bash
+$ docker-compose exec backend python - <<'PY'
+import asyncio
+from app.core.config import get_settings
+from app.api.dependencies import get_llm_provider
+from app.domain.ports.llm import ChatMessage
+from app.domain.value_objects.message_role import MessageRole
+p = get_llm_provider(get_settings())
+async def main():
+    print("health:", await p.health_check())        # True once ollama is up
+    r = await p.generate(system_prompt="You are terse.",
+                         messages=[ChatMessage(role=MessageRole.USER, content="Say hi in 3 words.")])
+    print("model:", r.model, "| reply:", r.content)
+asyncio.run(main())
+PY
+```
+**Expected:** `health: True`, then a short reply. If `generate` fails with
+`llama-server ... killed`, that's an **OOM** — give Colima more memory (see §10).
+
+### 8.3 Set up an event + unlocked tier + enrolled participant
+Reuse the §6/§7 setup (end any live event, create event, add a tier with a `system_prompt`,
+activate, enroll a participant). You need `$T_PLEB` (a participant token) and a tier at
+`order` 1 in the live event. Minimal recap:
+```bash
+# (with $T_ADMIN and $T_PLEB from §5, and an event $EID with tier order 1, activated)
+$ curl -s -o /dev/null -X POST localhost:8000/api/v1/event/enter -H "Authorization: Bearer $T_PLEB"
+```
+
+### 8.4 Chat with the tier's AI
+```bash
+# Before enrolling this returns 409 (precondition). After enrolling:
+$ curl -s -X POST localhost:8000/api/v1/tiers/1/chat -H "Authorization: Bearer $T_PLEB" \
+    -H 'Content-Type: application/json' -d '{"message":"Hello, who are you?"}'
+# Ask a follow-up — same conversation, the model sees the prior turns (multi-turn):
+$ curl -s -X POST localhost:8000/api/v1/tiers/1/chat -H "Authorization: Bearer $T_PLEB" \
+    -H 'Content-Type: application/json' -d '{"message":"What were we just talking about?"}'
+```
+**Expected:** `200` with
+`{"conversation_id":"...","assistant_message":"...","model":"llama3.2","created_at":"..."}`.
+The response **never** contains `system_prompt`, `guardrail_config`, `provider`, or `model`
+config — only the assistant text and the model *name*. The second call returns the **same**
+`conversation_id`.
+
+**Negative checks (status codes):**
+```bash
+$ curl -s -o /dev/null -w "locked tier: %{http_code}\n"  -X POST localhost:8000/api/v1/tiers/2/chat  -H "Authorization: Bearer $T_PLEB" -H 'Content-Type: application/json' -d '{"message":"x"}'   # 403 (tier not unlocked)
+$ curl -s -o /dev/null -w "missing tier: %{http_code}\n" -X POST localhost:8000/api/v1/tiers/99/chat -H "Authorization: Bearer $T_PLEB" -H 'Content-Type: application/json' -d '{"message":"x"}'   # 404
+$ curl -s -o /dev/null -w "empty msg: %{http_code}\n"    -X POST localhost:8000/api/v1/tiers/1/chat  -H "Authorization: Bearer $T_PLEB" -H 'Content-Type: application/json' -d '{"message":""}'      # 422
+```
+If Ollama is down/OOM you get `503` ("message was saved; please retry") — and the user
+message is still recorded (audit). A provider error returns `502`.
+
+### 8.5 Verify persistence (SQL)
+```bash
+# Messages are stored in order (position), alternating user/assistant; system prompt is NOT stored:
+$ docker-compose exec postgres psql -U btb -d btb -c \
+  "SELECT position, role, left(content,50) FROM messages ORDER BY conversation_id, position;"
+# One conversation per (participation, tier) — a follow-up reuses it, doesn't create a new row:
+$ docker-compose exec postgres psql -U btb -d btb -c "SELECT count(*) FROM conversations;"
+```
+**Expected:** message rows in ascending `position`, roles alternating `user`/`assistant`,
+never `system`; `conversations` count does not grow on follow-up messages to the same tier.
+
+---
+
+## 9. SQL verification queries
 
 Open a database shell or run one-off queries:
 ```bash
@@ -356,19 +447,23 @@ objective per tier; `reveals` = number of *distinct* hints you revealed (reveali
 
 ---
 
-## 9. Troubleshooting cheat-sheet
+## 10. Troubleshooting cheat-sheet
 
 | Symptom | Likely cause | Fix |
 |--------|--------------|-----|
 | `activate` returns `409` | Another event is already LIVE | Run the "end live events" loop in §6.1 first |
-| Participant reveal → `Tier not found` | You enrolled in a *different* live event than the tiers belong to | End old event, activate the new one, re-`enter` |
+| Participant reveal/chat → `Tier not found` | You enrolled in a *different* live event than the tiers belong to | End old event, activate the new one, re-`enter` |
 | `POST /admin/users` → `409` | Username already exists from earlier testing | Use a new username, or log in with the existing password |
 | Any admin route → `403` with a valid token | You're using a *participant* token | Use `$T_ADMIN` |
 | Any protected route → `403` with no detail about creds | Missing `Authorization` header | Add `-H "Authorization: Bearer $TOKEN"` |
 | `401` on a request that worked earlier | Token expired (default ~12h) | Log in again to refresh the token variable |
 | `/readyz` → `503` | Postgres not reachable | `docker-compose ps`; `docker-compose start postgres` |
-| `alembic current` not at `0006` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
+| `alembic current` not at `0008` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
 | Backend container unhealthy on boot | Migrations failed or DB not ready | `docker-compose logs migrate` then `docker-compose up -d` |
+| Chat → `503` / `llama-server ... process ... killed` | **OOM**: not enough RAM for the model (common on Colima) | Give the VM more memory: `colima stop && colima start --memory 8` (or raise Docker Desktop's memory), then `docker-compose up -d`; re-pull if needed |
+| Chat → `503` but Ollama seems up | Model not pulled yet | `docker-compose exec ollama ollama pull llama3.2`; confirm with `ollama list` |
+| Chat → `502` | Ollama returned an error (e.g. unknown model) | Check `OLLAMA_MODEL` in `backend/.env` matches a pulled model; `docker-compose logs ollama` |
+| Chat is slow the first time | Model loading into memory on first request | Subsequent requests are faster; keep the container warm |
 
 Useful commands:
 ```bash
@@ -381,14 +476,14 @@ $ docker-compose up --build -d          # rebuild + start after code changes
 
 ---
 
-## 10. Full verification checklist
+## 11. Full verification checklist
 
 Tick each once you've seen the expected result:
 
 **Setup & health**
-- [ ] `docker-compose up --build -d` brings up postgres, backend, frontend; migrate exits 0
-- [ ] `alembic current` = `0006_create_hints (head)`
-- [ ] `\dt` shows all 8 tables (incl. `alembic_version`)
+- [ ] `docker-compose up --build -d` brings up postgres, backend, frontend, ollama; migrate exits 0
+- [ ] `alembic current` = `0008_msg_position (head)`
+- [ ] `\dt` shows all 10 tables (incl. `alembic_version`, `conversations`, `messages`)
 - [ ] `/healthz` = 200 ok; `/readyz` = 200 postgres ok
 - [ ] `/readyz` = 503 while postgres is stopped, `/healthz` still 200
 
@@ -414,7 +509,16 @@ Tick each once you've seen the expected result:
 - [ ] Reveal is idempotent (2 reveals → 1 `hint_reveals` row)
 - [ ] Locked tier 2 detail → 403; unknown order → 404; participant → admin route → 403
 
+**AI chat (0.5 Phase 3)**
+- [ ] `ollama` container is up; `ollama pull llama3.2` succeeds; `ollama list` shows it
+- [ ] Backend connectivity script: `health: True` and a short generated reply
+- [ ] `POST /tiers/1/chat` (enrolled, unlocked) → 200 with `assistant_message`/`model`/`conversation_id`; **no** system prompt in the response
+- [ ] Follow-up message → same `conversation_id`; model sees prior turns (multi-turn)
+- [ ] Chat before enroll → 409; locked tier → 403; missing tier → 404; empty message → 422
+- [ ] Ollama down/OOM → 503 and the user message is still saved (audit)
+- [ ] SQL: `messages` ordered by `position`, alternating user/assistant, never `system`; one `conversations` row per (participation, tier)
+
 ---
 
-*End of developer guide. Covers setup, health, and Milestones 0.3–0.4. Milestone 0.5+ is out
-of scope.*
+*End of developer guide. Covers setup, health, and Milestones 0.3–0.5 Phase 3 (AI chat).
+Later 0.5 phases (judging/scoring) are out of scope.*
