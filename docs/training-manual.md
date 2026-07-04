@@ -665,14 +665,21 @@ This trips up beginners, so let's be precise about *who commits*:
   case with *no web request at all*, and it still commits correctly — precisely because the
   use case (not the endpoint) owns the transaction. That's the payoff of this rule.
 
-### 5.14 `must_change_password` — why it exists
+### 5.14 Credentials for a one-day event — no password change
 
-Admins create accounts with a temporary, system-generated password. We don't want users
-keeping that admin-known password forever. So each new account has a flag
-`must_change_password = true`. The flag means "you're still on the issued password; you must
-set your own." When the user changes their password (self-service), the flag is cleared. A
-frontend can read this flag (it's returned at login and on `/me`) and force a
-change-password screen on first login.
+Break the Bot is a **single-day internal competition**. Admins create each account with a
+system-generated password and hand those credentials to the participant. Those credentials
+stay valid for the whole event: there is **no self-service password change** and **no forced
+first-login change**. The authentication flow is simply:
+
+```
+Login → JWT → Participate
+```
+
+Because the event is short-lived and credentials are admin-controlled, a password-rotation
+feature would add complexity for no benefit, so it was deliberately left out. (Should an
+admin-driven password reset ever be needed, it would be added as an admin operation, not as a
+participant feature.)
 
 ### 5.15 The account status model
 
@@ -714,7 +721,6 @@ Our first real table. Each column and why it exists:
 | `password_hash` | The Argon2 hash — never the password itself |
 | `role` | `participant` or `admin` (authorization) |
 | `status` | `active` / `disabled` / `locked` |
-| `must_change_password` | Forces a password change on first login |
 | `created_at`, `updated_at` | Timestamps |
 
 A **UUID** is a long random identifier (like
@@ -745,7 +751,6 @@ backend/app/
 ├── application/                    # USE CASES: orchestrate the domain via ports
 │   ├── auth/authenticate.py        # AuthenticateUser (login)
 │   └── users/
-│       ├── change_password.py      # ChangePassword
 │       ├── update_display_name.py  # UpdateDisplayName
 │       └── create_user.py          # CreateUser (admin/bootstrap)
 │
@@ -763,7 +768,7 @@ backend/app/
     ├── schemas/                    # request/response shapes (Pydantic DTOs)
     │   ├── auth.py  users.py  admin.py
     └── v1/
-        ├── auth.py                 # /auth/login, /auth/change-password
+        ├── auth.py                 # /auth/login
         ├── me.py                   # /me, /me/display-name
         └── admin_users.py          # /admin/users (create, list)
 
@@ -816,7 +821,7 @@ The endpoint `POST /api/v1/auth/login` calls the **`AuthenticateUser`** use case
    already knows the correct password.
 5. Uses the **TokenService** to **create a JWT** containing `sub` (the user id), `username`,
    `role`, `iat`, `exp`.
-6. Returns the token plus a little user info and `must_change_password`.
+6. Returns the token plus a little user info.
 
 Notice the use case only talks to **ports** (repository, hasher, token service) — it never
 imports SQLAlchemy, Argon2, or PyJWT. That's the Clean Architecture rule in action.
@@ -834,46 +839,27 @@ imports SQLAlchemy, Argon2, or PyJWT. That's the Clean Architecture rule in acti
 The `/me` endpoint then just maps that entity to a `ProfileResponse`. There's *no use case*
 because there's no business logic — it's a pure read of who you already are.
 
-### 8.3 How change-password works
-
-`POST /api/v1/auth/change-password` (protected by `get_current_user`) calls the
-**`ChangePassword`** use case with the current user, the current password, and the new
-password. The use case:
-1. **Verifies the current password** against the stored hash. Wrong → error → `400`.
-2. **Hashes the new password** with Argon2.
-3. Tells the repository to **store the new hash and set `must_change_password = false`** (one
-   atomic update — both change together).
-4. **Commits** via the Unit of Work.
-
-After this, the old password no longer works and the new one does — proven simply by trying
-to log in again.
-
-### 8.4 Why must_change_password exists (recap in flow terms)
-
-A freshly created account logs in with `must_change_password = true`. The frontend sees this
-in the login response and forces a change-password screen. Calling change-password clears the
-flag. This guarantees admin-issued temporary passwords don't live forever.
-
-### 8.5 How display-name update works
+### 8.3 How display-name update works
 
 `PATCH /api/v1/me/display-name` (protected by `get_current_user`) calls the
 **`UpdateDisplayName`** use case, which updates the row and commits via the Unit of Work,
 then returns the refreshed profile. Crucially, the display name is **not** part of identity
 or the token, so changing it never logs you out or requires a new token.
 
-### 8.6 How an admin creates users
+### 8.4 How an admin creates users
 
 `POST /api/v1/admin/users` is protected by **`require_admin`** and calls the **`CreateUser`**
 use case, which:
 1. Normalizes the username and checks it doesn't already exist (→ `409` if it does).
 2. **Generates a strong one-time password** (using Python's `secrets`, which is
    cryptographically secure — unlike `random`).
-3. Hashes it, creates the user as `ACTIVE` with `must_change_password = true`.
+3. Hashes it and creates the user as `ACTIVE`.
 4. Commits via the Unit of Work.
 5. Returns the new profile **and the one-time password** (shown once, for the admin to give
-   to the participant). Only the hash is stored.
+   to the participant). Only the hash is stored. These credentials stay valid for the whole
+   event.
 
-### 8.7 Why only the bootstrap script creates admins
+### 8.5 Why only the bootstrap script creates admins
 
 There's a chicken-and-egg problem: admin endpoints require an admin, but at the start there
 are **no** admins. The solution is an out-of-band **bootstrap script**,
@@ -930,7 +916,7 @@ sequenceDiagram
     UC->>T: create_access_token(sub, username, role)
     T-->>UC: signed JWT
     UC-->>EP: AuthenticationResult(token, user)
-    EP-->>B: 200 {access_token, token_type, must_change_password, user}
+    EP-->>B: 200 {access_token, token_type, user}
     Note over B: Browser stores the token and sends it as<br/>"Authorization: Bearer <token>" on later requests
 ```
 
@@ -981,7 +967,7 @@ For each: **who can call it**, the **request**, the **response**, the **internal
 ### `POST /api/v1/auth/login` — authenticate
 - **Who:** anyone with credentials (public endpoint).
 - **Request:** `{"username": "...", "password": "..."}`.
-- **Response:** `200 {access_token, token_type:"bearer", must_change_password, user:{id,
+- **Response:** `200 {access_token, token_type:"bearer", user:{id,
   username, display_name, role}}`; `401` for wrong username/password; `403` if the account
   is not active.
 - **Internal flow:** `AuthenticateUser` → repository lookup → Argon2 verify → status check →
@@ -993,7 +979,7 @@ For each: **who can call it**, the **request**, the **response**, the **internal
 ### `GET /api/v1/me` — my profile
 - **Who:** any authenticated user (participant or admin).
 - **Request:** header `Authorization: Bearer <token>`; no body.
-- **Response:** `200 {id, username, display_name, role, status, must_change_password}`;
+- **Response:** `200 {id, username, display_name, role, status}`;
   `401` if the token is missing/invalid/expired or the account is no longer valid.
 - **Internal flow:** `get_current_user` verifies the token and **reloads the user from the
   DB** (§8.2).
@@ -1001,17 +987,9 @@ For each: **who can call it**, the **request**, the **response**, the **internal
   the DB (so disabled/deleted accounts are rejected even with a valid token); no
   `password_hash` is ever returned.
 
-### `POST /api/v1/auth/change-password` — change my password
-- **Who:** any authenticated user (acts only on themselves).
-- **Request:** header `Authorization: Bearer`; body `{"current_password":"...",
-  "new_password":"..."}` (new password has a minimum length).
-- **Response:** `200 {"detail":"Password changed successfully."}`; `400` if the current
-  password is wrong; `401` if not authenticated.
-- **Internal flow:** `ChangePassword` use case → verify current → hash new → store new hash
-  + clear `must_change_password` → commit (§8.3).
-- **Security:** requires the current password (so a stolen, *unlocked* device can't trivially
-  change it without knowing the old one); operates only on the authenticated user (no user
-  id parameter); the change is atomic.
+> **Note:** there is **no** `/api/v1/auth/change-password` endpoint. Participant password
+> management was removed for this one-day-event model — admin-issued credentials stay valid
+> for the whole event. Calling that path returns `404`.
 
 ### `PATCH /api/v1/me/display-name` — change my display name
 - **Who:** any authenticated user (acts only on themselves).
@@ -1019,7 +997,7 @@ For each: **who can call it**, the **request**, the **response**, the **internal
 - **Response:** `200` with the updated profile; `401` if not authenticated; `422` if the
   name is empty/too long.
 - **Internal flow:** `UpdateDisplayName` use case → update row → commit → return refreshed
-  profile (§8.5).
+  profile (§8.3).
 - **Security:** no user id parameter, so you can only change your *own* name; display name is
   not part of identity, so this never affects your session/token.
 
@@ -1030,7 +1008,7 @@ For each: **who can call it**, the **request**, the **response**, the **internal
 - **Response:** `201 {user:{...}, one_time_password:"..."}`; `403` if caller isn't an admin;
   `409` if the username exists; `422` for invalid input.
 - **Internal flow:** `require_admin` (DB role check) → `CreateUser` use case → generate +
-  hash one-time password → create as ACTIVE with `must_change_password=true` → commit (§8.6).
+  hash one-time password → create as ACTIVE → commit (§8.4).
 - **Security:** admin-only, checked against the **DB** role; creates **participants only** (no
   admin escalation via the API); the one-time password is returned **once** and only its
   hash is stored.
@@ -1038,7 +1016,7 @@ For each: **who can call it**, the **request**, the **response**, the **internal
 ### `GET /api/v1/admin/users` — list participants (admin)
 - **Who:** **admins only** (`require_admin`).
 - **Request:** header `Authorization: Bearer` (admin); no body.
-- **Response:** `200 [ {id, username, display_name, role, status, must_change_password}, ... ]`;
+- **Response:** `200 [ {id, username, display_name, role, status}, ... ]`;
   `403` if not an admin.
 - **Internal flow:** `require_admin` → repository `list_participants()` → map to DTOs.
 - **Security:** admin-only; returns no password hashes.
@@ -1066,9 +1044,9 @@ features (and even swap the AI provider or database) without rewriting the core.
 We built Identity & Access Management. We created the `users` table; store passwords only as
 **Argon2 hashes**; authenticate with username/password and issue a **stateless JWT**; and on
 every request we trust the token only to identify the user, then **reload them from the
-database** for all authorization (ADR-0007). Users can view their profile, change their
-password (clearing `must_change_password`), and change their display name — always only
-themselves. Admins (verified by `require_admin` against the DB role) can create and list
+database** for all authorization (ADR-0007). Users can view their profile and change their
+display name — always only themselves; admin-issued passwords are fixed for the event and
+cannot be changed by participants. Admins (verified by `require_admin` against the DB role) can create and list
 participants; the first admin comes from an idempotent **bootstrap script**, and admins are
 never created over HTTP. Along the way we introduced the **Repository Pattern** (data access
 behind an interface) and the **Unit of Work** (use cases own the transaction; repositories
@@ -1792,7 +1770,6 @@ A: Nothing breaks — the assistant reply was already saved, so the request retu
 | `GET /readyz` | none | anyone/orchestrator | `200` ok | `503` if DB down |
 | `POST /api/v1/auth/login` | none | anyone w/ credentials | `200` + token | `401` bad creds, `403` inactive |
 | `GET /api/v1/me` | Bearer | any user | `200` profile | `401` |
-| `POST /api/v1/auth/change-password` | Bearer | any user (self) | `200` ok | `400` wrong current, `401` |
 | `PATCH /api/v1/me/display-name` | Bearer | any user (self) | `200` profile | `401`, `422` |
 | `POST /api/v1/admin/users` | Bearer (admin) | admins | `201` + one-time pw | `403`, `409`, `422` |
 | `GET /api/v1/admin/users` | Bearer (admin) | admins | `200` list | `403` |

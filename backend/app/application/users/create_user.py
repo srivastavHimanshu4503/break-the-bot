@@ -1,9 +1,10 @@
 """Create-user use case (admin provisioning / bootstrap).
 
 Creates a new account: normalize the username, ensure it's unique, hash a one-time
-password, persist the user as ACTIVE with `must_change_password=True`, and commit. Returns
-the created user together with the plaintext one-time password so the caller (an admin, or
-the bootstrap script) can distribute it. Only the hash is ever stored.
+password, persist the user as ACTIVE, and commit. Returns the created user together with
+the plaintext one-time password so the caller (an admin, or the bootstrap script) can
+distribute it. Only the hash is ever stored. Credentials stay valid for the whole event;
+there is no forced password change.
 
 Depends only on domain ports, so the identical logic runs from the admin HTTP endpoint and
 from the CLI bootstrap script.
@@ -63,7 +64,6 @@ class CreateUser:
         display_name: str | None = None,
         role: Role = Role.PARTICIPANT,
         password: str | None = None,
-        must_change_password: bool = True,
     ) -> CreateUserResult:
         normalized = username.strip().lower()
         if not normalized:
@@ -82,7 +82,6 @@ class CreateUser:
             password_hash=self._password_hasher.hash_password(plaintext),
             role=role,
             status=AccountStatus.ACTIVE,
-            must_change_password=must_change_password,
         )
         await self._uow.commit()
         return CreateUserResult(user=user, one_time_password=plaintext)

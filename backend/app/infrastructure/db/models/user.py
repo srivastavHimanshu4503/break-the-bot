@@ -11,7 +11,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum as SAEnum, String, Uuid, func
+from sqlalchemy import DateTime, Enum as SAEnum, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.domain.value_objects.account_status import AccountStatus
@@ -55,8 +55,6 @@ class UserModel(Base):
         nullable=False,
         default=AccountStatus.ACTIVE,
     )
-
-    must_change_password: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

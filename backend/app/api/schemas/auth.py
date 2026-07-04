@@ -34,5 +34,4 @@ class UserResponse(BaseModel):
 class LoginResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
-    must_change_password: bool
     user: UserResponse

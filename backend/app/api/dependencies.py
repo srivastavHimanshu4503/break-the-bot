@@ -23,7 +23,6 @@ from app.application.participation.list_visible_tiers import ListVisibleTiers
 from app.application.participation.reveal_hint import RevealHint
 from app.application.tiers.add_hint import AddHint
 from app.application.tiers.add_tier import AddTier
-from app.application.users.change_password import ChangePassword
 from app.application.users.create_user import CreateUser
 from app.application.users.update_display_name import UpdateDisplayName
 from app.core.config import Settings, get_settings
@@ -129,14 +128,6 @@ def get_authenticate_use_case(
     return AuthenticateUser(
         users=users, password_hasher=password_hasher, token_service=token_service
     )
-
-
-def get_change_password_use_case(
-    users: UserRepository = Depends(get_user_repository),
-    password_hasher: PasswordHasher = Depends(get_password_hasher),
-    uow: UnitOfWork = Depends(get_unit_of_work),
-) -> ChangePassword:
-    return ChangePassword(users=users, password_hasher=password_hasher, uow=uow)
 
 
 def get_update_display_name_use_case(

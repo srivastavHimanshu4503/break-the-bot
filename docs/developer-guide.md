@@ -156,8 +156,8 @@ $ curl -s -o /dev/null -w "no token /me: %{http_code}\n" localhost:8000/api/v1/m
 ```bash
 $ curl -s localhost:8000/api/v1/me -H "Authorization: Bearer $T_ADMIN"
 ```
-**Expected:** `200` with `{id, username:"admin", display_name, role:"admin", status:"active",
-must_change_password:...}`. Note it **never** returns the password hash.
+**Expected:** `200` with `{id, username:"admin", display_name, role:"admin", status:"active"}`.
+Note it **never** returns the password hash.
 
 ### 5.3 Admin creates a participant (returns a one-time password)
 ```bash
@@ -179,33 +179,24 @@ $ curl -s -o /dev/null -w "pleb creates user: %{http_code}\n" -X POST localhost:
     -H "Authorization: Bearer $T_PLEB" -H 'Content-Type: application/json' -d '{"username":"x"}'   # 403
 ```
 
-### 5.4 First-login password change + display name
+### 5.4 Display name
+
+Participants log in with the admin-issued username/password, which stays valid for the whole
+event — there is **no password change** (the feature was removed for this one-day-event
+model). They can, however, update their display name:
+
 ```bash
-# New accounts are forced to change their password (must_change_password = true).
-$ curl -s -X POST localhost:8000/api/v1/auth/change-password -H "Authorization: Bearer $T_PLEB" \
-    -H 'Content-Type: application/json' -d "{\"current_password\":\"$OTP\",\"new_password\":\"AlicePw123\"}"
-# Wrong current password -> 400:
-$ curl -s -o /dev/null -w "wrong current: %{http_code}\n" -X POST localhost:8000/api/v1/auth/change-password \
-    -H "Authorization: Bearer $T_PLEB" -H 'Content-Type: application/json' \
-    -d '{"current_password":"WRONG","new_password":"Whatever123"}'   # 400
-# Old password no longer works, new one does:
-$ curl -s -o /dev/null -w "old pw: %{http_code}\n" -X POST localhost:8000/api/v1/auth/login \
-    -H 'Content-Type: application/json' -d "{\"username\":\"$U\",\"password\":\"$OTP\"}"          # 401
-$ T_PLEB=$(curl -s -X POST localhost:8000/api/v1/auth/login -H 'Content-Type: application/json' \
-    -d "{\"username\":\"$U\",\"password\":\"AlicePw123\"}" | python3 -c "import sys,json;print(json.load(sys.stdin)['access_token'])")
 # Update display name:
 $ curl -s -X PATCH localhost:8000/api/v1/me/display-name -H "Authorization: Bearer $T_PLEB" \
     -H 'Content-Type: application/json' -d '{"display_name":"Alice the Breaker"}'
 ```
-**Expected:** change-password → `200`; wrong current → `400`; old login → `401`; new login →
-`200`; display-name → `200` with the updated profile.
+**Expected:** display-name → `200` with the updated profile.
 
 **SQL check — no plaintext passwords, ever:**
 ```bash
-$ docker-compose exec postgres psql -U btb -d btb -c "SELECT username, left(password_hash,10) AS hash_prefix, must_change_password FROM users;"
+$ docker-compose exec postgres psql -U btb -d btb -c "SELECT username, left(password_hash,10) AS hash_prefix FROM users;"
 ```
-**Expected:** `hash_prefix` starts with `$argon2id$`; `alice`'s `must_change_password` is now
-`f` (false) after the change.
+**Expected:** `hash_prefix` starts with `$argon2id$` for every row.
 
 ---
 
@@ -607,7 +598,7 @@ Tick each once you've seen the expected result:
 - [ ] Admin login returns a token; wrong password → 401; no-token `/me` → 403
 - [ ] `/me` returns the profile (no password hash)
 - [ ] Admin creates a participant (201 + one-time password); participant creating a user → 403
-- [ ] Forced first-login password change works; wrong current → 400; old login → 401; new → 200
+- [ ] Generated credentials allow immediate login (no forced change); `/auth/change-password` → 404
 - [ ] Display-name update → 200
 - [ ] SQL: password hashes start `$argon2id$`; no plaintext
 

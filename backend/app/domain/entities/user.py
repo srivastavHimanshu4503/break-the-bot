@@ -33,7 +33,6 @@ class User:
     password_hash: str
     role: Role
     status: AccountStatus
-    must_change_password: bool
     created_at: datetime
     updated_at: datetime
 

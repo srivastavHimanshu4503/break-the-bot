@@ -17,7 +17,6 @@ class ProfileResponse(BaseModel):
     display_name: str
     role: Role
     status: AccountStatus
-    must_change_password: bool
 
     @classmethod
     def from_entity(cls, user: User) -> "ProfileResponse":
@@ -27,18 +26,8 @@ class ProfileResponse(BaseModel):
             display_name=user.display_name,
             role=user.role,
             status=user.status,
-            must_change_password=user.must_change_password,
         )
-
-
-class ChangePasswordRequest(BaseModel):
-    current_password: str = Field(min_length=1, max_length=128)
-    new_password: str = Field(min_length=8, max_length=128)
 
 
 class UpdateDisplayNameRequest(BaseModel):
     display_name: str = Field(min_length=1, max_length=100)
-
-
-class MessageResponse(BaseModel):
-    detail: str

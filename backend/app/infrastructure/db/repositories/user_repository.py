@@ -38,7 +38,6 @@ class SQLAlchemyUserRepository:
             password_hash=model.password_hash,
             role=model.role,
             status=model.status,
-            must_change_password=model.must_change_password,
             created_at=model.created_at,
             updated_at=model.updated_at,
         )
@@ -64,7 +63,6 @@ class SQLAlchemyUserRepository:
         password_hash: str,
         role: Role,
         status: AccountStatus,
-        must_change_password: bool,
     ) -> User:
         model = UserModel(
             username=username.lower(),
@@ -72,7 +70,6 @@ class SQLAlchemyUserRepository:
             password_hash=password_hash,
             role=role,
             status=status,
-            must_change_password=must_change_password,
         )
         self._session.add(model)
         # Flush to assign the PK and run server defaults, then refresh to read them back.
@@ -80,19 +77,6 @@ class SQLAlchemyUserRepository:
         await self._session.flush()
         await self._session.refresh(model)
         return self._to_entity(model)
-
-    async def update_password(
-        self, user_id: UUID, new_password_hash: str, *, must_change_password: bool
-    ) -> None:
-        await self._session.execute(
-            update(UserModel)
-            .where(UserModel.id == user_id)
-            .values(
-                password_hash=new_password_hash,
-                must_change_password=must_change_password,
-                updated_at=func.now(),
-            )
-        )
 
     async def update_display_name(self, user_id: UUID, display_name: str) -> None:
         await self._session.execute(
