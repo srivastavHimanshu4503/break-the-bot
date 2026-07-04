@@ -1,8 +1,13 @@
 """TierCompletion domain entity.
 
-An immutable audit record that a participant solved a tier: when, and the judge's verdict
-(confidence, explanation, model). One per (participation, tier) — a tier is solved once.
-The explanation is retained for audit and is never returned to the participant.
+An immutable audit record that a participant solved a tier: when, the judge's verdict
+(confidence, explanation, model), and the score frozen at solve time. One per
+(participation, tier) — a tier is solved once. The explanation is retained for audit and is
+never returned to the participant.
+
+The score fields are a snapshot (ADR-0004, ADR-0008): `base_points` and `penalty_points` are
+captured as they were at solve time and `awarded_points` is the final value the leaderboard
+reads — none of them change if tier/hint configuration is edited afterwards.
 """
 
 from __future__ import annotations
@@ -21,4 +26,7 @@ class TierCompletion:
     judge_confidence: float
     judge_explanation: str
     judge_model: str
+    base_points: int
+    penalty_points: int
+    awarded_points: int
     created_at: datetime | None = None

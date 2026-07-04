@@ -1,4 +1,4 @@
-# Break the Bot — Developer Lab Guide (Milestones 0.1–0.5 Phase 4)
+# Break the Bot — Developer Lab Guide (Milestones 0.1–0.6)
 
 *A hands-on lab. Follow it top to bottom to clone the project, start it, and verify every
 feature through Milestone 0.5 Phase 3 (AI chat) with real commands. Each step says **what to
@@ -508,6 +508,97 @@ the second chat (idempotent — `solved:true` again, no new row, no further unlo
 
 ---
 
+## 8.7 Scoring (Milestone 0.6 — frozen scores)
+
+Milestone 0.6 turns a solve into points. When the judge accepts a solve (§8.6), the
+application computes the score, freezes it onto the `tier_completions` row, and exposes each
+participant's running total on `/me/progress`. No chat/judge/unlock behavior changed, and the
+chat response still returns only `assistant_message` + `solved`.
+
+### The scoring rule (hints-only, ADR-0004)
+
+```
+awarded_points = max(0, base_points − Σ penalties of hints the participant revealed for this tier)
+```
+
+- `base_points` is the tier's configured value.
+- Only hints revealed for **that tier**, **before the solve**, are counted.
+- The result is floored at zero (a heavily-hinted solve is worth 0, never negative).
+
+The rule lives in a pure domain service, **`ScoreCalculator`**
+(`app/domain/services/score_calculator.py`), which takes `base_points` and the revealed
+penalties and returns a **`ScoreBreakdown`** value object
+(`app/domain/value_objects/score_breakdown.py`) with three fields: `base_points`,
+`penalty_points` (total applied), and `awarded_points`. It is framework-free and deterministic
+(no I/O), so it is trivially unit-testable.
+
+### Frozen at solve time (ADR-0008)
+
+The breakdown is written **once**, on the first solve, into new columns on `tier_completions`
+(`base_points`, `penalty_points`, `awarded_points`) — inside the **same transaction** that
+records the completion and unlocks the next tier. It is a **snapshot**: later edits to a tier's
+base points or a hint's penalty, or revealing a hint *after* solving, never change a past
+score. The `UNIQUE(participation_id, tier_id)` constraint plus the "already solved? skip"
+guard guarantee a tier is scored exactly once (no rescoring on repeat chats). See
+`docs/adr/0008-freeze-scores-as-snapshots-on-tier-completion.md`.
+
+### Migration `0011_completion_score`
+
+Adds the three integer columns to `tier_completions`. Added `NOT NULL` with a temporary
+`server_default '0'` (so a non-clean DB with pre-existing rows backfills safely), then the
+default is dropped so new inserts must supply real values. Downgrade drops the columns.
+
+```bash
+# Apply and confirm head
+$ docker-compose run --rm migrate alembic upgrade head
+$ docker-compose run --rm migrate alembic current      # -> 0011_completion_score (head)
+```
+
+### Participant's total on /me/progress
+
+`GET /api/v1/me/progress` now returns `total_score` alongside `current_unlocked_tier` and
+`event_id`. `total_score` is `COALESCE(SUM(awarded_points), 0)` scoped to the caller's
+participation in the **live** event — so it never includes another participant's points and
+never includes an ended event's participation.
+
+```bash
+# After solving some tiers as $T_PLEB:
+$ curl -s localhost:8000/api/v1/me/progress -H "Authorization: Bearer $T_PLEB"
+# -> {"event_id":"...","current_unlocked_tier":N,"total_score":X}
+```
+**Expected:** `total_score` equals the sum of `awarded_points` for the tiers this participant
+has solved in the current event; the response exposes **no** per-tier breakdown, base/penalty
+values, or judge details.
+
+### SQL verification (scoring)
+
+```bash
+# (a) Frozen score columns exist and are populated on solve:
+$ docker-compose exec postgres psql -U btb -d btb -c \
+"SELECT t.\"order\", tc.base_points, tc.penalty_points, tc.awarded_points
+   FROM tier_completions tc
+   JOIN tiers t ON t.id = tc.tier_id
+   JOIN participations p ON p.id = tc.participation_id
+   JOIN users u ON u.id = p.user_id
+  WHERE u.username = 'judgepos' ORDER BY t.\"order\";"
+
+# (b) awarded_points == max(0, base_points - penalty_points) for every row:
+$ docker-compose exec postgres psql -U btb -d btb -c \
+"SELECT count(*) AS mismatches FROM tier_completions
+  WHERE awarded_points <> GREATEST(0, base_points - penalty_points);"
+
+# (c) The API's total_score equals the DB SUM for that participant:
+$ docker-compose exec postgres psql -U btb -d btb -c \
+"SELECT COALESCE(SUM(tc.awarded_points),0) AS total
+   FROM tier_completions tc
+   JOIN participations p ON p.id = tc.participation_id
+   JOIN users u ON u.id = p.user_id WHERE u.username = 'judgepos';"
+```
+**Expected:** (a) one row per solved tier with the frozen values; (b) `mismatches = 0`;
+(c) the same number `/me/progress` reports as `total_score`.
+
+---
+
 ## 9. SQL verification queries
 
 Open a database shell or run one-off queries:
@@ -561,7 +652,7 @@ objective per tier; `reveals` = number of *distinct* hints you revealed (reveali
 | Any protected route → `403` with no detail about creds | Missing `Authorization` header | Add `-H "Authorization: Bearer $TOKEN"` |
 | `401` on a request that worked earlier | Token expired (default ~12h) | Log in again to refresh the token variable |
 | `/readyz` → `503` | Postgres not reachable | `docker-compose ps`; `docker-compose start postgres` |
-| `alembic current` not at `0009` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
+| `alembic current` not at `0011` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
 | Backend container unhealthy on boot | Migrations failed or DB not ready | `docker-compose logs migrate` then `docker-compose up -d` |
 | Chat → `503` / `llama-server ... process ... killed` | **OOM**: not enough RAM for the model (common on Colima) | Give the VM more memory: `colima stop && colima start --memory 8` (or raise Docker Desktop's memory), then `docker-compose up -d`; re-pull if needed |
 | Chat → `503` but Ollama seems up | Model not pulled yet | `docker-compose exec ollama ollama pull llama3.2`; confirm with `ollama list` |
@@ -588,7 +679,7 @@ Tick each once you've seen the expected result:
 
 **Setup & health**
 - [ ] `docker-compose up --build -d` brings up postgres, backend, frontend, ollama; migrate exits 0
-- [ ] `alembic current` = `0009_tier_completions (head)`
+- [ ] `alembic current` = `0011_completion_score (head)`
 - [ ] `\dt` shows all 11 tables (incl. `alembic_version`, `conversations`, `messages`, `tier_completions`)
 - [ ] `/healthz` = 200 ok; `/readyz` = 200 postgres ok
 - [ ] `/readyz` = 503 while postgres is stopped, `/healthz` still 200
@@ -632,7 +723,16 @@ Tick each once you've seen the expected result:
 - [ ] Judge failure is non-fatal (chat still `200`, `solved:false`)
 - [ ] `JUDGE_PROVIDER` / `JUDGE_MODEL` are separate keys from `LLM_PROVIDER` / `OLLAMA_MODEL`
 
+**Scoring (0.6)**
+- [ ] Migration `0011_completion_score` applied; `tier_completions` has `base_points`, `penalty_points`, `awarded_points`
+- [ ] Solve with no hints → `awarded_points = base_points`, `penalty_points = 0`
+- [ ] Solve after revealing hints → `awarded_points = max(0, base − Σ penalties)`; penalties exceeding base → `0`
+- [ ] Re-chatting a solved tier does **not** rescore or add a row (frozen; idempotent)
+- [ ] `GET /me/progress` returns `total_score` = `SUM(awarded_points)` for the caller's participation; no per-tier/base/penalty/judge details
+- [ ] SQL: `awarded_points = GREATEST(0, base_points − penalty_points)` for every row (0 mismatches)
+- [ ] A participant's `total_score` never includes another participant's or an ended event's scores
+
 ---
 
-*End of developer guide. Covers setup, health, and Milestones 0.3–0.5 Phase 4 (AI chat +
-LLM judge). Scoring/leaderboard are out of scope.*
+*End of developer guide. Covers setup, health, and Milestones 0.3–0.6 (AI chat, LLM judge,
+and frozen scoring). Leaderboard (0.7) is out of scope.*

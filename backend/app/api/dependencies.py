@@ -41,6 +41,7 @@ from app.domain.ports.llm import LLMProvider
 from app.domain.ports.repositories import UserRepository
 from app.domain.ports.security import InvalidTokenError, PasswordHasher, TokenService
 from app.domain.ports.unit_of_work import UnitOfWork
+from app.domain.services.score_calculator import ScoreCalculator
 from app.infrastructure.db.repositories.conversation_repository import (
     SQLAlchemyConversationRepository,
 )
@@ -70,6 +71,9 @@ _bearer_scheme = HTTPBearer(auto_error=True)
 # The password hasher is stateless and cheap to reuse across requests.
 _password_hasher = Argon2PasswordHasher()
 
+# The score calculator is a pure, stateless domain service; safe to share across requests.
+_score_calculator = ScoreCalculator()
+
 
 # --- Port providers (bind interfaces to adapters) ---
 
@@ -79,6 +83,10 @@ def get_user_repository(session: AsyncSession = Depends(get_db)) -> UserReposito
 
 def get_password_hasher() -> PasswordHasher:
     return _password_hasher
+
+
+def get_score_calculator() -> ScoreCalculator:
+    return _score_calculator
 
 
 def get_token_service(settings: Settings = Depends(get_settings)) -> TokenService:
@@ -277,9 +285,12 @@ def get_send_message_use_case(
     tiers: TierRepository = Depends(get_tier_repository),
     conversations: ConversationRepository = Depends(get_conversation_repository),
     completions: TierCompletionRepository = Depends(get_tier_completion_repository),
+    hints: HintRepository = Depends(get_hint_repository),
+    reveals: HintRevealRepository = Depends(get_hint_reveal_repository),
     llm: LLMProvider = Depends(get_llm_provider),
     judge: JudgeProvider = Depends(get_judge_provider),
     uow: UnitOfWork = Depends(get_unit_of_work),
+    score_calculator: ScoreCalculator = Depends(get_score_calculator),
     settings: Settings = Depends(get_settings),
 ) -> SendMessage:
     return SendMessage(
@@ -288,9 +299,12 @@ def get_send_message_use_case(
         tiers=tiers,
         conversations=conversations,
         completions=completions,
+        hints=hints,
+        reveals=reveals,
         llm=llm,
         judge=judge,
         uow=uow,
+        score_calculator=score_calculator,
         judge_min_confidence=settings.judge_min_confidence,
     )
 

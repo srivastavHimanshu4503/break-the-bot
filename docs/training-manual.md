@@ -1762,6 +1762,208 @@ A: Nothing breaks — the assistant reply was already saved, so the request retu
 
 ---
 
+# Milestone 0.6 — Scoring
+
+## 1. Why this milestone exists
+
+Until now a solved tier only produced an audit record and an unlock. A competition needs a
+**number**: how many points did each participant earn? Milestone 0.6 turns each accepted solve
+into a score and gives every participant a running total. It is the data foundation the 0.7
+leaderboard will rank on.
+
+## 2. The business rationale
+
+The competition should feel **fair and easy to explain**. We reward solving hard tiers and
+lightly penalise leaning on hints, so a participant who cracks a tier unaided scores more than
+one who needed every hint. The rule is deliberately simple (ADR-0004):
+
+> **Tier score = base points − the penalties of the hints you revealed, never below zero.**
+
+A participant's total is the sum of these per-tier scores. Time is not a bonus; it only breaks
+ties later (0.7), so the score itself stays intuitive.
+
+## 3. Before vs. after
+
+- **Before:** solving a tier wrote a `tier_completions` row (judge verdict + `solved_at`) and
+  advanced `current_unlocked_tier`. No points existed.
+- **After:** the same solve additionally computes and **freezes** `base_points`,
+  `penalty_points`, and `awarded_points` on that row, and `/me/progress` reports the
+  participant's `total_score`.
+
+## 4. Hint penalties
+
+Each hint has a `penalty_points` value set by the admin. Revealing a hint is a deliberate
+trade: help now, fewer points if you go on to solve the tier. Only the hints revealed **for
+that tier**, **before the solve**, reduce the score, and the reduction is the plain sum of
+their penalties. If the penalties add up to more than the tier's base points, the score is
+floored at **0** (never negative). Because a participant sees each hint's penalty *before*
+revealing it (the gated tier-detail view shows the cost while hiding the text), the cost is
+never a surprise.
+
+## 5. ScoreCalculator and ScoreBreakdown
+
+The rule lives in a **pure domain service**, `ScoreCalculator`
+(`domain/services/score_calculator.py`). "Pure" means no database, no clock, no framework — it
+takes plain inputs and returns a plain result, so it is deterministic and easy to test in
+isolation. Its method:
+
+```
+calculate(base_points, revealed_penalties) -> ScoreBreakdown
+```
+
+returns a **`ScoreBreakdown`** value object (`domain/value_objects/score_breakdown.py`) — an
+immutable record of how the number was derived: `base_points`, `penalty_points` (the total
+applied), and `awarded_points = max(0, base_points − penalty_points)`. Keeping the "how
+penalties combine into a score" rule in one small, framework-free place (rather than inside a
+use case) is Clean Architecture in action: the policy has a single home and unit tests need no
+database.
+
+## 6. Why scores are frozen, not recomputed (ADR-0008)
+
+A score is written **once**, at solve time, and stored as a **snapshot** on the
+`tier_completions` row (`base_points`, `penalty_points`, `awarded_points`). We deliberately do
+**not** recompute it later from current configuration. Why:
+
+- **Stability & fairness:** if an admin edits a tier's base points or a hint's penalty after
+  someone solved it, past results must not silently change.
+- **No take-backs:** revealing a hint on a tier you already solved can't retroactively lower
+  your score.
+- **Reproducibility:** the 0.7 leaderboard becomes a cheap, deterministic `SUM` over frozen
+  rows — no recomputation, identical results every time.
+
+We snapshot `base_points` and `penalty_points` too (not just the final `awarded_points`) so
+each row fully explains itself for audit. The alternatives — recomputing on read, or a separate
+`scores` table — were rejected (drifting results; needless duplication of the 1:1 relationship
+`tier_completions` already models).
+
+## 7. The transaction flow (where scoring fits)
+
+Scoring is folded into the existing solve path in `SendMessage`, changing nothing about how
+chat messages are stored:
+
+1. The user message is persisted **and committed** (audit before the model call, ADR-0005).
+2. The assistant reply is generated and persisted **and committed**.
+3. The judge evaluates. If (and only if) it accepts the solve and this is the participant's
+   **first** solve of the tier:
+   a. read the tier's hints and this participant's reveals → sum the penalties for this tier;
+   b. `ScoreCalculator.calculate(...)` → `ScoreBreakdown`;
+   c. create the `tier_completions` row **with** the frozen score, advance
+      `current_unlocked_tier`, and **commit once** — completion + score + unlock are one
+      atomic transaction.
+
+If step 3 fails, that single transaction rolls back: no completion, no score, no unlock — but
+the chat messages committed in steps 1–2 remain intact. Re-chatting an already-solved tier is
+idempotent: the "already solved?" check returns early, so nothing is rescored or rewritten.
+
+```mermaid
+sequenceDiagram
+    participant P as Participant
+    participant SM as SendMessage
+    participant J as JudgeProvider
+    participant H as Hint/Reveal repos
+    participant SC as ScoreCalculator (domain)
+    participant TC as TierCompletion repo
+    participant PR as Participation repo
+    participant U as UnitOfWork
+    Note over SM: user msg saved+committed, assistant reply saved+committed (unchanged)
+    SM->>TC: already solved?
+    alt already solved
+        TC-->>SM: yes → return solved=true (no rescore)
+    else first solve
+        SM->>J: evaluate(objective, conversation)
+        J-->>SM: {solved, confidence}
+        alt solved AND confidence >= threshold
+            SM->>H: tier hints + this participant's reveals
+            H-->>SM: revealed penalties
+            SM->>SC: calculate(base_points, penalties)
+            SC-->>SM: ScoreBreakdown(base, penalty, awarded)
+            SM->>TC: create(completion + frozen score)
+            SM->>PR: advance current_unlocked_tier
+            SM->>U: commit  (completion + score + unlock — one transaction)
+        else not solved
+            SM-->>P: solved=false
+        end
+    end
+```
+
+## 8. Participant-visible behavior
+
+- The **chat response is unchanged**: it returns only `assistant_message` and `solved`. It
+  deliberately does **not** expose `awarded_points`, `base_points`, `penalty_points`, or any
+  judge detail — participants must not learn the internal scoring/verdict signals.
+- **`GET /api/v1/me/progress`** now returns `total_score` alongside `event_id` and
+  `current_unlocked_tier`. The total is scoped to the caller's participation in the live event,
+  so a participant only ever sees **their own** score, and only for the **current** event.
+- There is **no per-tier breakdown** exposed yet, and **no leaderboard** (that is 0.7).
+
+## 9. API summary (Milestone 0.6)
+
+| Method & path | Change in 0.6 |
+|---|---|
+| `GET /api/v1/me/progress` | Response now includes `total_score` (sum of the caller's `awarded_points`) |
+| `POST /api/v1/tiers/{order}/chat` | Unchanged surface (`assistant_message` + `solved`); on first solve it now also freezes the score server-side |
+
+## 10. Database changes
+
+`tier_completions` gains three integer columns (migration `0011_completion_score`):
+
+| Column | Meaning |
+|---|---|
+| `base_points` | the tier's base points at solve time (snapshot) |
+| `penalty_points` | total hint penalty applied at solve time (snapshot) |
+| `awarded_points` | final score = `max(0, base_points − penalty_points)` (what the leaderboard sums) |
+
+No new tables. The columns were added `NOT NULL` with a temporary default of `0` for
+compatibility with a non-clean database, then the default was dropped.
+
+## 11. How to verify (high level)
+
+Solve a tier with no hints → `awarded_points = base_points`. Reveal a hint, then solve →
+`awarded_points` drops by that penalty. Reveal enough penalty to exceed the base → `0`. Re-chat
+a solved tier → no new row, unchanged score. `GET /me/progress` → `total_score` equals
+`SUM(awarded_points)` for that participant. A second participant sees only their own total.
+
+## Summary — Milestone 0.6
+
+A pure `ScoreCalculator` applies the hints-only rule (`max(0, base − Σ penalties)`) and returns
+a `ScoreBreakdown` that the solve path **freezes** onto `tier_completions` (ADR-0008) inside the
+existing completion+unlock transaction. Scores never recompute, so results are stable and the
+0.7 leaderboard is a simple `SUM`. Participants see their own running `total_score` on
+`/me/progress`; the chat response still reveals only `solved`.
+
+## Interview — Milestone 0.6
+
+**Q: How is a tier's score calculated?**
+A: `awarded_points = max(0, base_points − sum of the penalties of the hints the participant
+revealed for that tier)`. Hints-only, floored at zero (ADR-0004).
+
+**Q: Why freeze the score instead of computing it on read?**
+A: So past results are stable and reproducible — later edits to base points or hint penalties,
+or revealing a hint after solving, can't change a score already earned. It also makes the
+leaderboard a cheap deterministic `SUM` (ADR-0008).
+
+**Q: Why snapshot `base_points` and `penalty_points`, not just `awarded_points`?**
+A: For audit — each row fully explains how its score was derived, independent of current config.
+
+**Q: Where does the scoring rule live, and why there?**
+A: In a pure domain service, `ScoreCalculator`, returning a `ScoreBreakdown` value object. No
+I/O or frameworks, so the policy has one home and is trivially unit-testable.
+
+**Q: Is scoring atomic with the solve?**
+A: Yes — computing/persisting the score, recording the completion, and unlocking the next tier
+share one transaction. On failure it all rolls back, while the already-committed chat messages
+remain (ADR-0005).
+
+**Q: What stops a tier being rescored?**
+A: The "already solved?" check returns early, and `UNIQUE(participation_id, tier_id)` allows
+only one completion row — so repeat chats never rescore or rewrite.
+
+**Q: Can a participant see someone else's score?**
+A: No. `total_score` is `SUM(awarded_points)` scoped to the caller's own participation in the
+live event; there is no per-tier breakdown or leaderboard exposed in 0.6.
+
+---
+
 # Appendix A — Consolidated API reference
 
 | Method & path | Auth required | Who | Success | Key errors |
@@ -1783,7 +1985,7 @@ A: Nothing breaks — the assistant reply was already saved, so the request retu
 | `GET /api/v1/admin/events/{id}/summary` | Bearer (admin) | admins | `200` full summary | `403`, `404` |
 | `GET /api/v1/event` | Bearer | any user | `200` live event | `401`, `404` |
 | `POST /api/v1/event/enter` | Bearer | any user | `201` enrolled | `401`, `404`, `409` |
-| `GET /api/v1/me/progress` | Bearer | any user | `200` progress | `401`, `404`, `409` |
+| `GET /api/v1/me/progress` | Bearer | any user | `200` progress (`current_unlocked_tier` + `total_score`) | `401`, `404`, `409` |
 | `GET /api/v1/tiers` | Bearer | any user | `200` unlocked tiers | `401`, `404`, `409` |
 | `GET /api/v1/tiers/{order}` | Bearer | any user | `200` tier detail | `401`, `403`, `404`, `409` |
 | `POST /api/v1/tiers/{id}/hints/{id}/reveal` | Bearer | any user | `200` hint | `401`, `403`, `404`, `409` |
@@ -1795,6 +1997,9 @@ A: Nothing breaks — the assistant reply was already saved, so the request retu
 
 - **API / endpoint** — the set of requests a backend accepts; one request type = one
   endpoint (method + path).
+- **Awarded points** — the final, frozen score for a solved tier:
+  `max(0, base_points − Σ revealed hint penalties)`; stored on `tier_completions` and summed
+  into a participant's `total_score`.
 - **Authentication (AuthN)** — proving who you are.
 - **Authorization (AuthZ)** — deciding what you're allowed to do.
 - **Claim** — one fact stored inside a JWT (e.g. `sub`, `role`).
@@ -1811,6 +2016,8 @@ A: Nothing breaks — the assistant reply was already saved, so the request retu
   progress (`current_unlocked_tier`).
 - **Event** — one running competition (draft / live / ended); at most one live at a time.
 - **Foreign key** — a column pointing at another table's row; links related data.
+- **Frozen score** — a score computed once at solve time and stored as a snapshot on
+  `tier_completions`, never recomputed; later config/hint changes cannot alter it (ADR-0008).
 - **Gating** — the rule that a participant can only access tiers at or below their unlocked
   tier.
 - **Hash (password)** — a one-way, salted, slow transformation stored instead of a password.
@@ -1838,11 +2045,17 @@ A: Nothing breaks — the assistant reply was already saved, so the request retu
 - **ORM (SQLAlchemy)** — work with Python objects instead of raw SQL.
 - **Port / adapter** — an interface (port) and its concrete implementation (adapter).
 - **Repository** — data access behind business-meaningful methods.
+- **ScoreBreakdown** — an immutable value object capturing how a tier's score was derived:
+  `base_points`, `penalty_points` (total applied), and `awarded_points`.
+- **ScoreCalculator** — a pure domain service that applies the hints-only scoring rule and
+  returns a `ScoreBreakdown`; no I/O or framework dependencies, so it is deterministic and
+  unit-testable.
 - **Session** — a short-lived database workspace + transaction, one per request.
 - **Source of truth** — the authoritative place for a fact; here, the database for
   authorization.
 - **Tier completion** — an auditable record (`tier_completions`) that a participant solved a
-  tier, with the judge's `solved_at`/confidence/explanation/model; unique per participation+tier.
+  tier, with the judge's `solved_at`/confidence/explanation/model **and the frozen score**
+  (`base_points`, `penalty_points`, `awarded_points`); unique per participation+tier.
 - **Unit of Work** — the transaction boundary; owns `commit`/`rollback`.
 - **Unlock progression** — advancing `current_unlocked_tier` when a tier is solved
   (`max(current, tier.order + 1)` — monotonic, never backwards).
@@ -1851,4 +2064,4 @@ A: Nothing breaks — the assistant reply was already saved, so the request retu
 
 ---
 
-End of manual. Covers Milestones 0.1–0.4 and Milestone 0.5 through Phase 4 (AI chat engine + LLM judge).
+End of manual. Covers Milestones 0.1–0.4, Milestone 0.5 through Phase 4 (AI chat engine + LLM judge), and Milestone 0.6 (scoring).

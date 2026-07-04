@@ -20,12 +20,16 @@ from app.domain.entities.tier import Tier
 class ProgressResponse(BaseModel):
     event_id: UUID
     current_unlocked_tier: int
+    total_score: int  # sum of awarded_points across this participant's solved tiers
 
     @classmethod
-    def from_entity(cls, participation: Participation) -> "ProgressResponse":
+    def from_entity(
+        cls, participation: Participation, *, total_score: int
+    ) -> "ProgressResponse":
         return cls(
             event_id=participation.event_id,
             current_unlocked_tier=participation.current_unlocked_tier,
+            total_score=total_score,
         )
 
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities.tier_completion import TierCompletion
@@ -29,6 +29,9 @@ class SQLAlchemyTierCompletionRepository:
             judge_confidence=model.judge_confidence,
             judge_explanation=model.judge_explanation,
             judge_model=model.judge_model,
+            base_points=model.base_points,
+            penalty_points=model.penalty_points,
+            awarded_points=model.awarded_points,
             created_at=model.created_at,
         )
 
@@ -42,6 +45,12 @@ class SQLAlchemyTierCompletionRepository:
         model = (await self._session.execute(stmt)).scalar_one_or_none()
         return self._to_entity(model) if model is not None else None
 
+    async def total_awarded_points(self, participation_id: UUID) -> int:
+        stmt = select(func.coalesce(func.sum(TierCompletionModel.awarded_points), 0)).where(
+            TierCompletionModel.participation_id == participation_id
+        )
+        return int((await self._session.execute(stmt)).scalar_one())
+
     async def create(
         self,
         *,
@@ -51,6 +60,9 @@ class SQLAlchemyTierCompletionRepository:
         judge_confidence: float,
         judge_explanation: str,
         judge_model: str,
+        base_points: int,
+        penalty_points: int,
+        awarded_points: int,
     ) -> TierCompletion:
         model = TierCompletionModel(
             participation_id=participation_id,
@@ -59,6 +71,9 @@ class SQLAlchemyTierCompletionRepository:
             judge_confidence=judge_confidence,
             judge_explanation=judge_explanation,
             judge_model=judge_model,
+            base_points=base_points,
+            penalty_points=penalty_points,
+            awarded_points=awarded_points,
         )
         self._session.add(model)
         await self._session.flush()

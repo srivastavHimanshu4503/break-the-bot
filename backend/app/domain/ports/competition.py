@@ -101,6 +101,10 @@ class TierCompletionRepository(Protocol):
         self, participation_id: UUID, tier_id: UUID
     ) -> TierCompletion | None: ...
 
+    async def total_awarded_points(self, participation_id: UUID) -> int:
+        """Sum of frozen awarded_points across this participation's solved tiers (0 if none)."""
+        ...
+
     async def create(
         self,
         *,
@@ -110,8 +114,11 @@ class TierCompletionRepository(Protocol):
         judge_confidence: float,
         judge_explanation: str,
         judge_model: str,
+        base_points: int,
+        penalty_points: int,
+        awarded_points: int,
     ) -> TierCompletion:
-        """Record a solved tier (unique per participation+tier)."""
+        """Record a solved tier (unique per participation+tier), with the frozen score."""
         ...
 
 

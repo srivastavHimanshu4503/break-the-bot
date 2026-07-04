@@ -13,13 +13,18 @@ from app.api.dependencies import (
     get_current_user,
     get_event_repository,
     get_participation_repository,
+    get_tier_completion_repository,
     get_update_display_name_use_case,
 )
 from app.api.schemas.participation import ProgressResponse
 from app.api.schemas.users import ProfileResponse, UpdateDisplayNameRequest
 from app.application.users.update_display_name import UpdateDisplayName
 from app.domain.entities.user import User
-from app.domain.ports.competition import EventRepository, ParticipationRepository
+from app.domain.ports.competition import (
+    EventRepository,
+    ParticipationRepository,
+    TierCompletionRepository,
+)
 
 router = APIRouter()
 
@@ -52,6 +57,7 @@ async def get_my_progress(
     current_user: User = Depends(get_current_user),
     events: EventRepository = Depends(get_event_repository),
     participations: ParticipationRepository = Depends(get_participation_repository),
+    completions: TierCompletionRepository = Depends(get_tier_completion_repository),
 ) -> ProgressResponse:
     event = await events.get_live()
     if event is None:
@@ -62,4 +68,6 @@ async def get_my_progress(
             status_code=status.HTTP_409_CONFLICT,
             detail="You are not enrolled in the current event.",
         )
-    return ProgressResponse.from_entity(participation)
+    # total_score is scoped to THIS participation, so a caller only ever sees their own score.
+    total_score = await completions.total_awarded_points(participation.id)
+    return ProgressResponse.from_entity(participation, total_score=total_score)

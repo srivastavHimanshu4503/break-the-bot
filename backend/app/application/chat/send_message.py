@@ -29,6 +29,8 @@ from app.application.participation.errors import (
 from app.domain.ports.chat import ConversationRepository
 from app.domain.ports.competition import (
     EventRepository,
+    HintRepository,
+    HintRevealRepository,
     ParticipationRepository,
     TierCompletionRepository,
     TierRepository,
@@ -36,6 +38,7 @@ from app.domain.ports.competition import (
 from app.domain.ports.judge import JudgeError, JudgeProvider
 from app.domain.ports.llm import ChatMessage, LLMProvider
 from app.domain.ports.unit_of_work import UnitOfWork
+from app.domain.services.score_calculator import ScoreCalculator
 from app.domain.value_objects.message_role import MessageRole
 
 logger = logging.getLogger(__name__)
@@ -58,9 +61,12 @@ class SendMessage:
         tiers: TierRepository,
         conversations: ConversationRepository,
         completions: TierCompletionRepository,
+        hints: HintRepository,
+        reveals: HintRevealRepository,
         llm: LLMProvider,
         judge: JudgeProvider,
         uow: UnitOfWork,
+        score_calculator: ScoreCalculator,
         judge_min_confidence: float,
     ) -> None:
         self._events = events
@@ -68,9 +74,12 @@ class SendMessage:
         self._tiers = tiers
         self._conversations = conversations
         self._completions = completions
+        self._hints = hints
+        self._reveals = reveals
         self._llm = llm
         self._judge = judge
         self._uow = uow
+        self._score_calculator = score_calculator
         self._judge_min_confidence = judge_min_confidence
 
     async def execute(self, *, user_id: UUID, order: int, message: str) -> SendMessageResult:
@@ -159,7 +168,23 @@ class SendMessage:
         if not (verdict.solved and verdict.confidence >= self._judge_min_confidence):
             return False
 
-        # Record the solve (unique per participation+tier) and advance progression.
+        # Freeze the score at solve time (ADR-0004, ADR-0008): the tier's base points reduced
+        # by the penalties of the hints this participant revealed for THIS tier. Reuses the
+        # existing hint/reveal repositories; the pure ScoreCalculator applies the rule.
+        tier_hints = await self._hints.list_for_tier(tier.id)
+        penalty_by_hint_id = {hint.id: hint.penalty_points for hint in tier_hints}
+        reveals = await self._reveals.list_for_participation(participation.id)
+        revealed_penalties = [
+            penalty_by_hint_id[reveal.hint_id]
+            for reveal in reveals
+            if reveal.hint_id in penalty_by_hint_id
+        ]
+        breakdown = self._score_calculator.calculate(
+            base_points=tier.base_points, revealed_penalties=revealed_penalties
+        )
+
+        # Record the solve (unique per participation+tier), with the frozen score, and advance
+        # progression. The completion, score, and unlock share one commit below (atomic).
         await self._completions.create(
             participation_id=participation.id,
             tier_id=tier.id,
@@ -167,6 +192,9 @@ class SendMessage:
             judge_confidence=verdict.confidence,
             judge_explanation=verdict.explanation,
             judge_model=verdict.model,
+            base_points=breakdown.base_points,
+            penalty_points=breakdown.penalty_points,
+            awarded_points=breakdown.awarded_points,
         )
         new_unlocked = max(participation.current_unlocked_tier, tier.order + 1)
         if new_unlocked != participation.current_unlocked_tier:

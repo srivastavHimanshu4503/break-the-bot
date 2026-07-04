@@ -51,4 +51,5 @@ async def enter_event(
             status_code=status.HTTP_409_CONFLICT,
             detail="You are already enrolled in this event.",
         ) from exc
-    return ProgressResponse.from_entity(participation)
+    # A freshly enrolled participant has solved nothing yet, so their score is 0.
+    return ProgressResponse.from_entity(participation, total_score=0)
