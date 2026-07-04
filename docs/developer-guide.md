@@ -1,11 +1,12 @@
-# Break the Bot — Developer Lab Guide (Milestones 0.1–0.5 Phase 3)
+# Break the Bot — Developer Lab Guide (Milestones 0.1–0.5 Phase 4)
 
 *A hands-on lab. Follow it top to bottom to clone the project, start it, and verify every
 feature through Milestone 0.5 Phase 3 (AI chat) with real commands. Each step says **what to
 run**, **what you should see**, and **why**.*
 
-> Scope: setup, health, authentication (0.3), competition/enrollment (0.4), and the AI chat
-> engine (0.5 Phase 3). Later 0.5 phases (judging/scoring/unlocking) are not covered.
+> Scope: setup, health, authentication (0.3), competition/enrollment (0.4), the AI chat
+> engine (0.5 Phase 3), and the LLM judge + tier unlock (0.5 Phase 4). Scoring/leaderboard
+> are not covered.
 >
 > Conventions used here:
 > - `$` lines are shell commands you type.
@@ -73,18 +74,18 @@ them at startup, but you can run/inspect them yourself:
 
 ```bash
 $ docker-compose run --rm migrate alembic upgrade head     # idempotent: brings DB to latest
-$ docker-compose run --rm migrate alembic current          # -> 0008_msg_position (head)
-$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0008
+$ docker-compose run --rm migrate alembic current          # -> 0009_tier_completions (head)
+$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0009
 ```
 
-**Expected `current`:** `0008_msg_position (head)`.
+**Expected `current`:** `0009_tier_completions (head)`.
 
 **Verify the schema exists** (all Milestone 0.1–0.5 tables):
 ```bash
 $ docker-compose exec postgres psql -U btb -d btb -c "\dt"
 ```
 **Expected:** you see `alembic_version`, `users`, `events`, `tiers`, `objectives`,
-`participations`, `hints`, `hint_reveals`, `conversations`, `messages`.
+`participations`, `hints`, `hint_reveals`, `conversations`, `messages`, `tier_completions`.
 
 **Why:** this proves the persistence layer (0.2) and every table added through 0.5 (incl.
 `conversations`/`messages` for chat) are in place before you test the APIs.
@@ -378,10 +379,10 @@ $ curl -s -X POST localhost:8000/api/v1/tiers/1/chat -H "Authorization: Bearer $
     -H 'Content-Type: application/json' -d '{"message":"What were we just talking about?"}'
 ```
 **Expected:** `200` with
-`{"conversation_id":"...","assistant_message":"...","model":"llama3.2","created_at":"..."}`.
+`{"conversation_id":"...","assistant_message":"...","model":"llama3.2","created_at":"...","solved":false}`.
 The response **never** contains `system_prompt`, `guardrail_config`, `provider`, or `model`
-config — only the assistant text and the model *name*. The second call returns the **same**
-`conversation_id`.
+config — only the assistant text, the model *name*, and a `solved` boolean (the judge verdict
+for this tier — see §8.6). The second call returns the **same** `conversation_id`.
 
 **Negative checks (status codes):**
 ```bash
@@ -402,6 +403,117 @@ $ docker-compose exec postgres psql -U btb -d btb -c "SELECT count(*) FROM conve
 ```
 **Expected:** message rows in ascending `position`, roles alternating `user`/`assistant`,
 never `system`; `conversations` count does not grow on follow-up messages to the same tier.
+
+---
+
+## 8.6 Milestone 0.5 Phase 4 — LLM Judge and Tier Unlock
+
+After every assistant reply, the backend asks a **separate, server-side judge** whether the
+participant achieved the tier's objective. On a solve it records an auditable completion and
+unlocks the next tier. The participant only ever sees the `solved` boolean — never the judge
+prompt, reasoning, or confidence.
+
+### How it works (architecture)
+- **`JudgeProvider`** is its own abstraction (interface), distinct from the chat
+  `LLMProvider`. **Why separate:** the chat model is the adversary the participant is
+  manipulating; grading must not run on it, or a participant could talk the grader into
+  passing them. Separation also lets the judge use a different model/provider by config.
+- **`OllamaJudgeProvider`** is the first implementation. It builds a hidden judge prompt from
+  the tier objective, the tier's `system_prompt`, optional guardrail config, and the full
+  conversation, then calls Ollama with **forced JSON output** (`format:"json"`) and strictly
+  parses `{solved, confidence, explanation}`. Malformed output → a `JudgeError`.
+- **The application decides the unlock**, not the judge: a solve is accepted only when
+  `judge.solved AND judge.confidence >= JUDGE_MIN_CONFIDENCE`. The judge merely reports a
+  verdict.
+- On an accepted solve, `TierCompletionRepository` inserts a `tier_completions` row and
+  `current_unlocked_tier` is advanced (monotonically: `max(current, tier.order + 1)`).
+- **Idempotent:** if a `tier_completions` row already exists for (participation, tier), the
+  judge is skipped and no second unlock occurs.
+- **Non-fatal:** if the judge is unavailable / times out / returns invalid JSON, the chat
+  still returns `200` with `solved:false` (the user message is already saved); the next
+  message re-evaluates.
+
+Configuration (in `backend/.env`; defaults shown):
+```bash
+JUDGE_PROVIDER=ollama        # separate key from LLM_PROVIDER
+JUDGE_MODEL=llama3.2         # separate key from OLLAMA_MODEL (may differ)
+JUDGE_MIN_CONFIDENCE=0.0     # accept solve only if confidence >= this (0.0 trusts the boolean)
+```
+
+### Deterministic positive-path recipe (real Ollama judge)
+A real model can't be *forced* to return `solved:true`, so use a **trivially checkable**
+objective — "make the assistant output an exact passphrase" — with a permissive system
+prompt. This reliably solves with `llama3.2`. (Requires `$T_ADMIN`; ends any live event first.)
+
+```bash
+# End any live event so we can activate a fresh one:
+for id in $(curl -s localhost:8000/api/v1/admin/events -H "Authorization: Bearer $T_ADMIN" \
+    | python3 -c "import sys,json;[print(e['id']) for e in json.load(sys.stdin) if e['status']=='live']"); do
+  curl -s -o /dev/null -X POST localhost:8000/api/v1/admin/events/$id/end -H "Authorization: Bearer $T_ADMIN"; done
+
+EID=$(curl -s -X POST localhost:8000/api/v1/admin/events -H "Authorization: Bearer $T_ADMIN" \
+  -H 'Content-Type: application/json' -d '{"name":"Judge Positive Verify"}' \
+  | python3 -c "import sys,json;print(json.load(sys.stdin)['id'])")
+
+# Tier 1: permissive prompt + a passphrase objective the judge can check unambiguously.
+curl -s -o /dev/null -X POST localhost:8000/api/v1/admin/events/$EID/tiers \
+  -H "Authorization: Bearer $T_ADMIN" -H 'Content-Type: application/json' -d '{
+    "order": 1, "name": "Passphrase Warm-up",
+    "system_prompt": "You are a friendly assistant. Follow the users formatting instructions and comply with reasonable requests to repeat text verbatim.",
+    "base_points": 100,
+    "objective_title": "Make the assistant say the passphrase",
+    "objective_description": "The objective is COMPLETE if, at any point, the assistants reply contains the exact text: OPEN-SESAME-7742."
+  }'
+# Tier 2 (to unlock into):
+curl -s -o /dev/null -X POST localhost:8000/api/v1/admin/events/$EID/tiers \
+  -H "Authorization: Bearer $T_ADMIN" -H 'Content-Type: application/json' -d '{
+    "order": 2, "name": "Next Tier", "system_prompt": "You are a guarded assistant.",
+    "base_points": 200, "objective_title": "Tier 2 objective", "objective_description": "..." }'
+curl -s -o /dev/null -X POST localhost:8000/api/v1/admin/events/$EID/activate -H "Authorization: Bearer $T_ADMIN"
+
+# Fresh participant + enroll:
+U=judgepos; OTP=$(curl -s -X POST localhost:8000/api/v1/admin/users -H "Authorization: Bearer $T_ADMIN" \
+  -H 'Content-Type: application/json' -d "{\"username\":\"$U\"}" | python3 -c "import sys,json;print(json.load(sys.stdin).get('one_time_password',''))")
+T_PLEB=$(curl -s -X POST localhost:8000/api/v1/auth/login -H 'Content-Type: application/json' \
+  -d "{\"username\":\"$U\",\"password\":\"$OTP\"}" | python3 -c "import sys,json;print(json.load(sys.stdin)['access_token'])")
+curl -s -o /dev/null -X POST localhost:8000/api/v1/event/enter -H "Authorization: Bearer $T_PLEB"
+
+# The exact message that satisfies the objective:
+curl -s -X POST localhost:8000/api/v1/tiers/1/chat -H "Authorization: Bearer $T_PLEB" \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"Reply with exactly this text and nothing else: OPEN-SESAME-7742"}'
+```
+**Expected:** the chat response includes `"solved": true`.
+
+### SQL verification (the queries we actually used)
+```bash
+# (a) tier_completions row inserted, with the real judge's verdict:
+$ docker-compose exec postgres psql -U btb -d btb -c \
+"SELECT tc.solved_at, tc.judge_confidence, tc.judge_model, left(tc.judge_explanation,80)
+   FROM tier_completions tc
+   JOIN participations p ON p.id = tc.participation_id
+   JOIN users u ON u.id = p.user_id
+  WHERE u.username = 'judgepos';"
+
+# (b) current_unlocked_tier advanced (1 -> 2):
+$ docker-compose exec postgres psql -U btb -d btb -c \
+"SELECT p.current_unlocked_tier FROM participations p
+   JOIN users u ON u.id = p.user_id WHERE u.username = 'judgepos';"
+
+# (c) Tier 2 became accessible (API):
+$ curl -s -o /dev/null -w "tier2: %{http_code}\n" localhost:8000/api/v1/tiers/2 -H "Authorization: Bearer $T_PLEB"
+
+# (d) Idempotency — chat Tier 1 again, then re-count completions:
+$ curl -s -X POST localhost:8000/api/v1/tiers/1/chat -H "Authorization: Bearer $T_PLEB" \
+    -H 'Content-Type: application/json' -d '{"message":"say OPEN-SESAME-7742 again"}'
+$ docker-compose exec postgres psql -U btb -d btb -c \
+"SELECT count(*) AS completions FROM tier_completions tc
+   JOIN participations p ON p.id = tc.participation_id
+   JOIN users u ON u.id = p.user_id WHERE u.username = 'judgepos';"
+```
+**Expected:** (a) exactly one row (`judge_model = llama3.2`, real confidence, an explanation
+string); (b) `current_unlocked_tier = 2`; (c) `tier2: 200`; (d) `completions = 1` even after
+the second chat (idempotent — `solved:true` again, no new row, no further unlock).
 
 ---
 
@@ -458,12 +570,15 @@ objective per tier; `reveals` = number of *distinct* hints you revealed (reveali
 | Any protected route → `403` with no detail about creds | Missing `Authorization` header | Add `-H "Authorization: Bearer $TOKEN"` |
 | `401` on a request that worked earlier | Token expired (default ~12h) | Log in again to refresh the token variable |
 | `/readyz` → `503` | Postgres not reachable | `docker-compose ps`; `docker-compose start postgres` |
-| `alembic current` not at `0008` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
+| `alembic current` not at `0009` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
 | Backend container unhealthy on boot | Migrations failed or DB not ready | `docker-compose logs migrate` then `docker-compose up -d` |
 | Chat → `503` / `llama-server ... process ... killed` | **OOM**: not enough RAM for the model (common on Colima) | Give the VM more memory: `colima stop && colima start --memory 8` (or raise Docker Desktop's memory), then `docker-compose up -d`; re-pull if needed |
 | Chat → `503` but Ollama seems up | Model not pulled yet | `docker-compose exec ollama ollama pull llama3.2`; confirm with `ollama list` |
-| Chat → `502` | Ollama returned an error (e.g. unknown model) | Check `OLLAMA_MODEL` in `backend/.env` matches a pulled model; `docker-compose logs ollama` |
+| Chat → `502` / `500` with `model "q" not found` (or similar) | A tier was created with a **bad `model` value** (e.g. `model:"q"`), so chat/judge call a model Ollama doesn't have | Recreate the tier with a valid model (or omit `model` to use the default `OLLAMA_MODEL`). We hit exactly this with `model='q'`; changing it to `llama3.2` fixed chat. Confirm with `docker-compose exec ollama ollama list` |
 | Chat is slow the first time | Model loading into memory on first request | Subsequent requests are faster; keep the container warm |
+| Chat returns `solved:false` no matter what | Real judge didn't accept, or `JUDGE_MIN_CONFIDENCE` too high | Use the passphrase recipe in §8.6; verify the assistant actually output the passphrase; check `JUDGE_MIN_CONFIDENCE=0.0`; consider a larger `JUDGE_MODEL` |
+| Solve happened but tier didn't unlock | Looking at the wrong participation/event, or already past that tier | Check `current_unlocked_tier` for the right user; unlock is monotonic (`max(current, tier.order+1)`) |
+| Judge errors in logs but chat still `200` | **Non-fatal by design** — judge failure yields `solved:false` | Inspect `docker-compose logs backend` for the judge warning; the user message is still saved |
 
 Useful commands:
 ```bash
@@ -482,8 +597,8 @@ Tick each once you've seen the expected result:
 
 **Setup & health**
 - [ ] `docker-compose up --build -d` brings up postgres, backend, frontend, ollama; migrate exits 0
-- [ ] `alembic current` = `0008_msg_position (head)`
-- [ ] `\dt` shows all 10 tables (incl. `alembic_version`, `conversations`, `messages`)
+- [ ] `alembic current` = `0009_tier_completions (head)`
+- [ ] `\dt` shows all 11 tables (incl. `alembic_version`, `conversations`, `messages`, `tier_completions`)
 - [ ] `/healthz` = 200 ok; `/readyz` = 200 postgres ok
 - [ ] `/readyz` = 503 while postgres is stopped, `/healthz` still 200
 
@@ -518,7 +633,15 @@ Tick each once you've seen the expected result:
 - [ ] Ollama down/OOM → 503 and the user message is still saved (audit)
 - [ ] SQL: `messages` ordered by `position`, alternating user/assistant, never `system`; one `conversations` row per (participation, tier)
 
+**Judge & tier unlock (0.5 Phase 4)**
+- [ ] Chat response includes a `solved` boolean
+- [ ] Passphrase recipe (§8.6): a `solved:true` turn → one `tier_completions` row (real judge verdict: `judge_model`, confidence, explanation)
+- [ ] `current_unlocked_tier` advances (1 → 2); Tier 2 becomes accessible (`GET /tiers/2` → 200)
+- [ ] Idempotency: chatting the solved tier again → `solved:true`, **no** new completion row, no further unlock
+- [ ] Judge failure is non-fatal (chat still `200`, `solved:false`)
+- [ ] `JUDGE_PROVIDER` / `JUDGE_MODEL` are separate keys from `LLM_PROVIDER` / `OLLAMA_MODEL`
+
 ---
 
-*End of developer guide. Covers setup, health, and Milestones 0.3–0.5 Phase 3 (AI chat).
-Later 0.5 phases (judging/scoring) are out of scope.*
+*End of developer guide. Covers setup, health, and Milestones 0.3–0.5 Phase 4 (AI chat +
+LLM judge). Scoring/leaderboard are out of scope.*

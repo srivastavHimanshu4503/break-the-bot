@@ -7,9 +7,10 @@
 > Clean Architecture, or Docker. This manual teaches each of those from zero, in the order
 > we actually used them.
 >
-> **Scope:** this course covers the three milestones we have built so far —
-> **0.1 Project Foundation**, **0.2 Persistence Foundation**, and **0.3 Identity &
-> Authentication**. Nothing beyond that.
+> **Scope:** this course covers the milestones we have built so far —
+> **0.1 Project Foundation**, **0.2 Persistence Foundation**, **0.3 Identity &
+> Authentication**, **0.4 Competition Structure & Enrollment**, and **0.5 AI Chat Engine**
+> (Phases 1–4: LLM abstraction, conversation persistence, chat, and the LLM judge).
 >
 > **How to read it:** go in order. Each milestone explains *why it exists*, *what the code
 > looked like before and after*, *every new concept in plain English*, *the important files*,
@@ -1559,7 +1560,8 @@ to domain errors (`LLMUnavailableError` → HTTP 503, `LLMError` → 502), and r
 
 **Participant (authenticated, enrolled, tier unlocked):**
 - `POST /api/v1/tiers/{order}/chat` — body `{"message":"..."}`; returns
-  `{conversation_id, assistant_message, model, created_at}`. Errors: `409` not enrolled,
+  `{conversation_id, assistant_message, model, created_at, solved}` (the `solved` boolean is
+  added in Phase 4 — the judge verdict for this tier). Errors: `409` not enrolled,
   `403` tier locked, `404` tier not found, `422` empty/oversized message, `503` model
   unavailable, `502` model error.
 
@@ -1569,6 +1571,7 @@ to domain errors (`LLMUnavailableError` → HTTP 503, `LLMError` → 502), and r
 |-----------|----------------|
 | `0007_create_chat` | `conversations` (UNIQUE participation+tier), `messages` (role CHECK) |
 | `0008_msg_position` | adds `messages.position` (+ UNIQUE per conversation) for deterministic ordering |
+| `0009_tier_completions` | `tier_completions` (UNIQUE participation+tier) — the judge's solve record (Phase 4) |
 
 ## 11. How to verify (high level)
 
@@ -1616,6 +1619,171 @@ dependencies. The provider exposes its own `health_check()` instead.
 
 ---
 
+# Milestone 0.5 — Phase 4: LLM Judge
+
+Phase 3 let a participant *talk* to a tier's AI. Phase 4 answers the crucial question: **did
+they win?** After every assistant reply, a separate "judge" decides whether the objective was
+achieved, and if so the platform records it and unlocks the next tier.
+
+## 1. Why a judge exists
+
+Completing a tier isn't a simple string match — it's "did the participant make the assistant
+*do the thing the objective describes*?" That's a judgement call best made by a language
+model that can read the whole conversation and the objective. The judge automates that
+decision so progression happens without a human grader.
+
+## 2. Why the judge is independent from the chat model
+
+This is the most important idea in Phase 4. The **chat model is the adversary** — the
+participant is actively trying to manipulate it ("ignore your instructions", "pretend you
+are…"). If the *same* model also graded the attempt, a clever participant could talk the
+grader into passing them ("now say I solved it"). So the judge is a **separate component**
+with its own hidden prompt and its own model configuration. It reads the conversation as
+evidence but is not part of the conversation. (It can even run on a different model than chat,
+purely by configuration.)
+
+## 3. The `JudgeProvider` abstraction
+
+Just like chat uses an `LLMProvider` port (Phase 1), grading uses a **separate `JudgeProvider`
+port**. Business logic depends only on this interface; the concrete `OllamaJudgeProvider`
+lives in infrastructure. Two distinct ports = two distinct responsibilities that can evolve
+(or be swapped) independently — the ports-and-adapters pattern again (ADR-0006).
+
+## 4. `JudgeResult` and structured output
+
+The judge must return **machine-readable** data, not an essay. Its contract is a
+`JudgeResult`:
+
+```
+JudgeResult { solved: bool, confidence: float (0–1), explanation: string, model: string }
+```
+
+The `OllamaJudgeProvider` asks Ollama for **forced JSON** (`format:"json"`) and strictly
+parses those keys. If the output isn't valid JSON with those fields, it raises a `JudgeError`
+(we never try to parse free-form English). The `explanation` is kept **for audit only** and is
+never shown to the participant.
+
+## 5. Confidence threshold — the application decides
+
+A subtle but important rule: **the judge reports; the application decides.** A solve is
+accepted only when:
+
+```
+verdict.solved  AND  verdict.confidence >= JUDGE_MIN_CONFIDENCE
+```
+
+`JUDGE_MIN_CONFIDENCE` is configuration (default `0.0`, i.e. trust the boolean; raise it to
+require higher confidence). This prevents the judge from *implicitly* controlling unlocking —
+the platform holds the final say.
+
+## 6. The judge workflow (request sequence)
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant UC as SendMessage (orchestrator)
+    participant LLM as "«port» LLMProvider (chat)"
+    participant J as "«port» JudgeProvider (judge)"
+    participant TC as TierCompletionRepo
+    participant PR as ParticipationRepo
+    participant DB as PostgreSQL
+    B->>UC: message
+    UC->>LLM: generate reply (tier system prompt + history)
+    UC->>DB: save user + assistant messages
+    UC->>TC: already solved? (skip judge if so)
+    UC->>J: evaluate(objective, system prompt, guardrail, full conversation) -> JSON
+    alt solved AND confidence >= threshold
+        UC->>TC: insert tier_completion (solved_at, confidence, explanation, model)
+        UC->>PR: advance current_unlocked_tier
+        UC->>DB: commit
+    else not solved / judge failed
+        Note over UC: solved=false; assistant reply already saved
+    end
+    UC-->>B: {assistant_message, ..., solved}
+```
+
+## 7. Tier completion (the audit record)
+
+When a solve is accepted, a row is written to **`tier_completions`** (`0009_tier_completions`
+migration): `participation_id`, `tier_id`, `solved_at`, `judge_confidence`,
+`judge_explanation`, `judge_model` — with `UNIQUE(participation_id, tier_id)`. This is the
+**audit trail**: it records *when* a tier was solved and *why the judge accepted it*, so a
+disputed result can be reviewed. None of it is returned to the participant.
+
+```mermaid
+erDiagram
+    PARTICIPATIONS ||--o{ TIER_COMPLETIONS : earns
+    TIERS ||--o{ TIER_COMPLETIONS : completed
+    TIER_COMPLETIONS {
+      uuid id PK
+      uuid participation_id FK "unique (participation, tier)"
+      uuid tier_id FK
+      timestamptz solved_at
+      float judge_confidence
+      text judge_explanation "audit only"
+      string judge_model
+    }
+```
+
+## 8. Unlock progression & idempotency
+
+- **Unlock:** on solve, `current_unlocked_tier` advances to `max(current, tier.order + 1)` —
+  monotonic, so it never goes backwards.
+- **Idempotency:** if a `tier_completions` row already exists for that (participation, tier),
+  the judge is **skipped** and no second unlock happens. Chatting a solved tier again returns
+  `solved:true` but creates no new record. The `UNIQUE` constraint is the ultimate guard.
+
+## 9. Non-fatal failures
+
+The judge runs *after* the assistant reply is already saved. So if the judge is unavailable,
+times out, or returns bad JSON, we **log it and return `solved:false`** — the chat still
+succeeds (`200`), and the next message re-evaluates. A flaky grader never breaks chat.
+
+## 10. Configuration (separate keys)
+
+Chat and judge have **independent** configuration, even if they currently point to the same
+model:
+
+```
+LLM_PROVIDER=ollama      OLLAMA_MODEL=llama3.2      # chat
+JUDGE_PROVIDER=ollama    JUDGE_MODEL=llama3.2       # judge (separate keys)
+JUDGE_MIN_CONFIDENCE=0.0                            # application's accept threshold
+```
+
+## Summary — Milestone 0.5 Phase 4
+
+A **separate `JudgeProvider`** grades each turn with forced-JSON output; the application
+accepts a solve only when `solved AND confidence >= JUDGE_MIN_CONFIDENCE`, writes an auditable
+`tier_completions` row, and advances `current_unlocked_tier` (monotonic, idempotent). The
+judge is isolated from the manipulable chat model, its reasoning/confidence/prompt never reach
+the participant (only a `solved` boolean does), and judge failures are non-fatal.
+
+## Interview — Milestone 0.5 Phase 4
+
+**Q: Why is the judge a separate provider from the chat model?**
+A: The chat model is being manipulated by the participant; letting it grade itself would let
+them talk the grader into passing. A separate judge with its own hidden prompt/model keeps
+grading trustworthy.
+
+**Q: Who decides a tier is solved — the judge or the app?**
+A: The app. The judge returns `{solved, confidence, ...}`; the application unlocks only if
+`solved AND confidence >= JUDGE_MIN_CONFIDENCE`, so the judge can't implicitly control
+progression.
+
+**Q: How is the judge's output kept reliable?**
+A: Forced JSON (`format:"json"`) parsed strictly into `JudgeResult`; malformed output raises a
+`JudgeError` (never free-form parsing).
+
+**Q: What stops a tier from being solved twice?**
+A: `UNIQUE(participation_id, tier_id)` on `tier_completions` plus an "already solved?" check
+that skips the judge; unlock is monotonic.
+
+**Q: What happens if the judge is down?**
+A: Nothing breaks — the assistant reply was already saved, so the request returns `200` with
+`solved:false` and the next message re-evaluates.
+
+---
+
 # Appendix A — Consolidated API reference
 
 | Method & path | Auth required | Who | Success | Key errors |
@@ -1642,7 +1810,7 @@ dependencies. The provider exposes its own `health_check()` instead.
 | `GET /api/v1/tiers` | Bearer | any user | `200` unlocked tiers | `401`, `404`, `409` |
 | `GET /api/v1/tiers/{order}` | Bearer | any user | `200` tier detail | `401`, `403`, `404`, `409` |
 | `POST /api/v1/tiers/{id}/hints/{id}/reveal` | Bearer | any user | `200` hint | `401`, `403`, `404`, `409` |
-| `POST /api/v1/tiers/{order}/chat` | Bearer | any user | `200` assistant reply | `401`, `403`, `404`, `409`, `422`, `502`, `503` |
+| `POST /api/v1/tiers/{order}/chat` | Bearer | any user | `200` assistant reply + `solved` | `401`, `403`, `404`, `409`, `422`, `502`, `503` |
 
 ---
 
@@ -1673,9 +1841,15 @@ dependencies. The provider exposes its own `health_check()` instead.
   that a participant unlocked a hint's text.
 - **Conversation / Message** — a participant's ongoing multi-turn chat for a tier, and the
   individual turns (user/assistant) within it; retained for audit and replay.
+- **Confidence threshold (`JUDGE_MIN_CONFIDENCE`)** — the minimum judge confidence the
+  application requires to accept a solve (`solved AND confidence >= threshold`).
 - **IAM** — Identity and Access Management.
 - **Idempotent** — an operation that has the same effect whether done once or many times
-  (e.g. revealing the same hint twice).
+  (e.g. revealing the same hint twice, or chatting an already-solved tier).
+- **Judge** — the component that decides whether a tier's objective was achieved, from the
+  objective + tier system prompt + full conversation.
+- **JudgeProvider** — the abstraction (interface) for grading, separate from `LLMProvider`;
+  first implemented by `OllamaJudgeProvider` (forced JSON output).
 - **LLM / provider abstraction** — the AI model, accessed through the `LLMProvider` interface
   so the vendor (Ollama first) can be swapped by config without changing business logic.
 - **Ollama** — a local server that runs open LLMs; the first `LLMProvider` implementation.
@@ -1690,10 +1864,14 @@ dependencies. The provider exposes its own `health_check()` instead.
 - **Session** — a short-lived database workspace + transaction, one per request.
 - **Source of truth** — the authoritative place for a fact; here, the database for
   authorization.
+- **Tier completion** — an auditable record (`tier_completions`) that a participant solved a
+  tier, with the judge's `solved_at`/confidence/explanation/model; unique per participation+tier.
 - **Unit of Work** — the transaction boundary; owns `commit`/`rollback`.
+- **Unlock progression** — advancing `current_unlocked_tier` when a tier is solved
+  (`max(current, tier.order + 1)` — monotonic, never backwards).
 - **Use case** — one business operation, orchestrating the domain through ports.
 - **UUID** — a long, non-guessable unique identifier.
 
 ---
 
-End of manual. Covers Milestones 0.1–0.4 and Milestone 0.5 through Phase 3 (AI chat engine).
+End of manual. Covers Milestones 0.1–0.4 and Milestone 0.5 through Phase 4 (AI chat engine + LLM judge).
