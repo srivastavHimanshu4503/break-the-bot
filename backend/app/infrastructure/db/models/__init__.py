@@ -10,6 +10,7 @@ from app.infrastructure.db.models.event import EventModel
 from app.infrastructure.db.models.hint import HintModel, HintRevealModel
 from app.infrastructure.db.models.participation import ParticipationModel
 from app.infrastructure.db.models.tier import ObjectiveModel, TierModel
+from app.infrastructure.db.models.tier_completion import TierCompletionModel
 from app.infrastructure.db.models.user import UserModel
 
 __all__ = [
@@ -22,4 +23,5 @@ __all__ = [
     "HintRevealModel",
     "ConversationModel",
     "MessageModel",
+    "TierCompletionModel",
 ]

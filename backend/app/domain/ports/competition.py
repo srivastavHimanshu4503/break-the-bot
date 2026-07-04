@@ -18,6 +18,7 @@ from app.domain.entities.hint import Hint
 from app.domain.entities.hint_reveal import HintReveal
 from app.domain.entities.objective import Objective
 from app.domain.entities.participation import Participation
+from app.domain.entities.tier_completion import TierCompletion
 from app.domain.entities.tier import Tier
 from app.domain.value_objects.event_status import EventStatus
 
@@ -86,6 +87,31 @@ class ParticipationRepository(Protocol):
 
     async def create(self, *, user_id: UUID, event_id: UUID) -> Participation:
         """Enroll a user in an event with current_unlocked_tier = 1."""
+        ...
+
+    async def update_unlocked_tier(
+        self, participation_id: UUID, current_unlocked_tier: int
+    ) -> None:
+        """Set the participant's unlocked tier (used to advance progression on solve)."""
+        ...
+
+
+class TierCompletionRepository(Protocol):
+    async def get_for_participation_and_tier(
+        self, participation_id: UUID, tier_id: UUID
+    ) -> TierCompletion | None: ...
+
+    async def create(
+        self,
+        *,
+        participation_id: UUID,
+        tier_id: UUID,
+        solved_at: datetime,
+        judge_confidence: float,
+        judge_explanation: str,
+        judge_model: str,
+    ) -> TierCompletion:
+        """Record a solved tier (unique per participation+tier)."""
         ...
 
 

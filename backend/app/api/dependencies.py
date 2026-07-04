@@ -33,9 +33,11 @@ from app.domain.ports.competition import (
     HintRepository,
     HintRevealRepository,
     ParticipationRepository,
+    TierCompletionRepository,
     TierRepository,
 )
 from app.domain.ports.chat import ConversationRepository
+from app.domain.ports.judge import JudgeProvider
 from app.domain.ports.llm import LLMProvider
 from app.domain.ports.repositories import UserRepository
 from app.domain.ports.security import InvalidTokenError, PasswordHasher, TokenService
@@ -51,10 +53,14 @@ from app.infrastructure.db.repositories.hint_repository import (
 from app.infrastructure.db.repositories.participation_repository import (
     SQLAlchemyParticipationRepository,
 )
+from app.infrastructure.db.repositories.tier_completion_repository import (
+    SQLAlchemyTierCompletionRepository,
+)
 from app.infrastructure.db.repositories.tier_repository import SQLAlchemyTierRepository
 from app.infrastructure.db.repositories.user_repository import SQLAlchemyUserRepository
 from app.infrastructure.db.session import get_db
 from app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
+from app.infrastructure.llm.ollama_judge_provider import OllamaJudgeProvider
 from app.infrastructure.llm.ollama_provider import OllamaProvider
 from app.infrastructure.security.password_hasher import Argon2PasswordHasher
 from app.infrastructure.security.token_service import JwtTokenService
@@ -100,6 +106,17 @@ def get_llm_provider(settings: Settings = Depends(get_settings)) -> LLMProvider:
             timeout_seconds=settings.llm_request_timeout_seconds,
         )
     raise ValueError(f"Unsupported LLM_PROVIDER: {settings.llm_provider!r}")
+
+
+def get_judge_provider(settings: Settings = Depends(get_settings)) -> JudgeProvider:
+    """Select the configured judge provider (separate from the chat provider)."""
+    if settings.judge_provider == "ollama":
+        return OllamaJudgeProvider(
+            base_url=settings.ollama_base_url,
+            model=settings.judge_model,
+            timeout_seconds=settings.llm_request_timeout_seconds,
+        )
+    raise ValueError(f"Unsupported JUDGE_PROVIDER: {settings.judge_provider!r}")
 
 
 # --- Use case providers ---
@@ -257,21 +274,33 @@ def get_conversation_repository(
     return SQLAlchemyConversationRepository(session)
 
 
+def get_tier_completion_repository(
+    session: AsyncSession = Depends(get_db),
+) -> TierCompletionRepository:
+    return SQLAlchemyTierCompletionRepository(session)
+
+
 def get_send_message_use_case(
     events: EventRepository = Depends(get_event_repository),
     participations: ParticipationRepository = Depends(get_participation_repository),
     tiers: TierRepository = Depends(get_tier_repository),
     conversations: ConversationRepository = Depends(get_conversation_repository),
+    completions: TierCompletionRepository = Depends(get_tier_completion_repository),
     llm: LLMProvider = Depends(get_llm_provider),
+    judge: JudgeProvider = Depends(get_judge_provider),
     uow: UnitOfWork = Depends(get_unit_of_work),
+    settings: Settings = Depends(get_settings),
 ) -> SendMessage:
     return SendMessage(
         events=events,
         participations=participations,
         tiers=tiers,
         conversations=conversations,
+        completions=completions,
         llm=llm,
+        judge=judge,
         uow=uow,
+        judge_min_confidence=settings.judge_min_confidence,
     )
 
 

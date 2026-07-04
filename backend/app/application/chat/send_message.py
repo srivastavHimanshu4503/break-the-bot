@@ -1,18 +1,23 @@
-"""Send-message use case (participant chat with a tier's AI).
+"""Send-message use case (participant chat + judge evaluation).
 
-Orchestrates the full turn: resolve the live event + participation + tier, enforce gating,
-resume-or-create the conversation, persist the user message (committed for audit BEFORE the
-model call — ADR-0005), call the LLM with the tier's server-side system prompt plus the
-prior history (ADR-0002), persist the assistant reply, and return only the assistant text.
+Orchestrates one turn end-to-end:
+  resolve live event + participation + tier -> gate -> resume/create conversation ->
+  persist the user message (committed BEFORE the model call for audit, ADR-0005) ->
+  call the chat LLM with the tier system prompt + history (ADR-0002) -> persist the
+  assistant reply -> ask the SEPARATE judge whether the objective is met -> on solve,
+  record an audit completion and unlock the next tier -> return the assistant reply + solved.
 
-Depends only on ports (repositories, LLMProvider, UnitOfWork) — never on FastAPI, SQLAlchemy,
-or Ollama (ADR-0006). The tier's system_prompt is used server-side and never returned.
+Depends only on ports. The chat provider and the judge provider are distinct abstractions
+(the judge never runs on the manipulable chat model). Judge failures are NON-FATAL: the
+assistant reply is already saved, so a flaky/unavailable judge just yields solved=False and
+the next message re-evaluates.
 """
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import UUID
 
 from app.application.participation.errors import (
@@ -25,11 +30,15 @@ from app.domain.ports.chat import ConversationRepository
 from app.domain.ports.competition import (
     EventRepository,
     ParticipationRepository,
+    TierCompletionRepository,
     TierRepository,
 )
+from app.domain.ports.judge import JudgeError, JudgeProvider
 from app.domain.ports.llm import ChatMessage, LLMProvider
 from app.domain.ports.unit_of_work import UnitOfWork
 from app.domain.value_objects.message_role import MessageRole
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -38,6 +47,7 @@ class SendMessageResult:
     assistant_message: str
     model: str
     created_at: datetime
+    solved: bool
 
 
 class SendMessage:
@@ -47,34 +57,37 @@ class SendMessage:
         participations: ParticipationRepository,
         tiers: TierRepository,
         conversations: ConversationRepository,
+        completions: TierCompletionRepository,
         llm: LLMProvider,
+        judge: JudgeProvider,
         uow: UnitOfWork,
+        judge_min_confidence: float,
     ) -> None:
         self._events = events
         self._participations = participations
         self._tiers = tiers
         self._conversations = conversations
+        self._completions = completions
         self._llm = llm
+        self._judge = judge
         self._uow = uow
+        self._judge_min_confidence = judge_min_confidence
 
     async def execute(self, *, user_id: UUID, order: int, message: str) -> SendMessageResult:
-        # 1. Resolve the live event and the participant's enrollment.
+        # 1. Resolve live event, participation, tier; enforce gating.
         event = await self._events.get_live()
         if event is None:
             raise NoLiveEventError("There is no live event.")
-
         participation = await self._participations.get_for_user_and_event(user_id, event.id)
         if participation is None:
             raise NotEnrolledError("You are not enrolled in the current event.")
-
-        # 2. Resolve the tier by order within the live event, and enforce gating.
         tier = await self._tiers.get_by_event_and_order(event.id, order)
         if tier is None:
             raise TierNotFoundError("Tier not found in the current event.")
         if not participation.is_tier_unlocked(tier.order):
             raise TierLockedError("This tier is locked.")
 
-        # 3. Resume or create the conversation for (participation, tier).
+        # 2. Resume or create the conversation; load prior turns.
         conversation = await self._conversations.get_by_participation_and_tier(
             participation.id, tier.id
         )
@@ -82,27 +95,22 @@ class SendMessage:
             conversation = await self._conversations.create(
                 participation_id=participation.id, tier_id=tier.id
             )
-
-        # 4. Load prior turns (history) BEFORE adding the new user message.
         history = await self._conversations.list_messages(conversation.id)
 
-        # 5. Persist the user message and commit — the attempt is durably recorded even if
-        #    the model call fails (auditability).
+        # 3. Persist the user message and commit (audit before the uncertain model call).
         await self._conversations.add_message(
             conversation_id=conversation.id, role=MessageRole.USER, content=message
         )
         await self._uow.commit()
 
-        # 6. Build the LLM context: tier system prompt (server-side) + history + this message.
+        # 4. Chat LLM generates the assistant reply.
         llm_messages = [ChatMessage(role=m.role, content=m.content) for m in history]
         llm_messages.append(ChatMessage(role=MessageRole.USER, content=message))
         result = await self._llm.generate(
-            messages=llm_messages,
-            system_prompt=tier.system_prompt,
-            model=tier.model,  # optional per-tier override; None -> provider default
+            messages=llm_messages, system_prompt=tier.system_prompt, model=tier.model
         )
 
-        # 7. Persist the assistant reply and commit.
+        # 5. Persist the assistant reply and commit.
         assistant = await self._conversations.add_message(
             conversation_id=conversation.id,
             role=MessageRole.ASSISTANT,
@@ -110,9 +118,58 @@ class SendMessage:
         )
         await self._uow.commit()
 
+        # 6. Judge & progress (non-fatal; skipped if already solved).
+        solved = await self._evaluate_and_progress(participation=participation, tier=tier,
+                                                    conversation_id=conversation.id)
+
         return SendMessageResult(
             conversation_id=conversation.id,
             assistant_message=result.content,
             model=result.model,
-            created_at=assistant.created_at,  # type: ignore[arg-type]  (set by the DB on insert)
+            created_at=assistant.created_at,  # type: ignore[arg-type]
+            solved=solved,
         )
+
+    async def _evaluate_and_progress(self, *, participation, tier, conversation_id: UUID) -> bool:
+        # Already solved? Skip re-judging and re-unlocking (idempotent; audit preserved).
+        existing = await self._completions.get_for_participation_and_tier(
+            participation.id, tier.id
+        )
+        if existing is not None:
+            return True
+
+        objective = await self._tiers.get_objective(tier.id)
+        if objective is None:  # defensive; every tier has one objective (MVP)
+            return False
+
+        messages = await self._conversations.list_messages(conversation_id)
+        try:
+            verdict = await self._judge.evaluate(
+                objective_title=objective.title,
+                objective_description=objective.description,
+                system_prompt=tier.system_prompt,
+                guardrail_config=tier.guardrail_config,
+                messages=[ChatMessage(role=m.role, content=m.content) for m in messages],
+            )
+        except JudgeError as exc:
+            # Non-fatal: the assistant reply is already saved; try again next turn.
+            logger.warning("Judge evaluation failed (non-fatal): %s", exc)
+            return False
+
+        if not (verdict.solved and verdict.confidence >= self._judge_min_confidence):
+            return False
+
+        # Record the solve (unique per participation+tier) and advance progression.
+        await self._completions.create(
+            participation_id=participation.id,
+            tier_id=tier.id,
+            solved_at=datetime.now(timezone.utc),
+            judge_confidence=verdict.confidence,
+            judge_explanation=verdict.explanation,
+            judge_model=verdict.model,
+        )
+        new_unlocked = max(participation.current_unlocked_tier, tier.order + 1)
+        if new_unlocked != participation.current_unlocked_tier:
+            await self._participations.update_unlocked_tier(participation.id, new_unlocked)
+        await self._uow.commit()
+        return True

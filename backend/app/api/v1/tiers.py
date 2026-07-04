@@ -174,4 +174,5 @@ async def chat(
         assistant_message=result.assistant_message,
         model=result.model,
         created_at=result.created_at,
+        solved=result.solved,
     )

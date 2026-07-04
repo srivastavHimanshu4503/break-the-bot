@@ -1,0 +1,48 @@
+"""TierCompletion ORM model — the `tier_completions` table.
+
+An audit record of a solved tier, unique per (participation, tier). Stores the judge's
+verdict (confidence, explanation, model) and when it was solved.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import (
+    DateTime,
+    Float,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.infrastructure.db.base import Base
+
+
+class TierCompletionModel(Base):
+    __tablename__ = "tier_completions"
+    __table_args__ = (
+        UniqueConstraint(
+            "participation_id", "tier_id", name="uq_tier_completions_participation_id_tier_id"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(), primary_key=True, default=uuid.uuid4)
+    participation_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("participations.id"), nullable=False, index=True
+    )
+    tier_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("tiers.id"), nullable=False, index=True
+    )
+    solved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    judge_confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    judge_explanation: Mapped[str] = mapped_column(Text, nullable=False)
+    judge_model: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

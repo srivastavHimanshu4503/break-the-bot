@@ -79,6 +79,14 @@ class Settings(BaseSettings):
     # Timeout (seconds) for a single LLM request.
     llm_request_timeout_seconds: float = Field(default=60.0, gt=0)
 
+    # --- Judge (Milestone 0.5 Phase 4) ---
+    # Separate from the chat model; the judge grades whether the objective was met.
+    judge_provider: str = Field(default="ollama")
+    judge_model: str = Field(default="llama3.2")
+    # A solve is accepted only if judge.solved AND confidence >= this threshold.
+    # 0.0 = trust the judge's boolean; raise to require higher confidence.
+    judge_min_confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+
     @property
     def is_production(self) -> bool:
         return self.environment.lower() == "production"

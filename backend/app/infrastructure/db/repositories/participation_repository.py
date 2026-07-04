@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities.participation import Participation
@@ -47,3 +47,12 @@ class SQLAlchemyParticipationRepository:
         await self._session.flush()
         await self._session.refresh(model)
         return self._to_entity(model)
+
+    async def update_unlocked_tier(
+        self, participation_id: UUID, current_unlocked_tier: int
+    ) -> None:
+        await self._session.execute(
+            update(ParticipationModel)
+            .where(ParticipationModel.id == participation_id)
+            .values(current_unlocked_tier=current_unlocked_tier)
+        )

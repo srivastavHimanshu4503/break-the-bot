@@ -22,3 +22,4 @@ class ChatResponse(BaseModel):
     assistant_message: str
     model: str
     created_at: datetime
+    solved: bool  # whether the tier's objective is now satisfied (judge verdict)
