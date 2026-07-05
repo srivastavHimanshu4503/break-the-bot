@@ -3,8 +3,11 @@
  *
  * This is a Server Component (the App Router default). It performs a server-side
  * health check against the backend so the foundation milestone visibly proves
- * the two services can talk. Real UI arrives in the frontend milestone.
+ * the two services can talk. It is now behind authentication (middleware), so it
+ * doubles as a place to verify login/logout until the dashboard lands (Phase 3).
  */
+
+import { LogoutButton } from "@/src/components/LogoutButton";
 
 async function getBackendHealth(): Promise<string> {
   const base = process.env.BACKEND_INTERNAL_URL ?? "http://localhost:8000";
@@ -41,6 +44,7 @@ export default async function Home() {
           {backendStatus}
         </strong>
       </p>
+      <LogoutButton />
     </main>
   );
 }
