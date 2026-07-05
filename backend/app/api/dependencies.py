@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.auth.authenticate import AuthenticateUser
 from app.application.events.create_event import CreateEvent
+from app.application.leaderboard.get_leaderboard import GetLeaderboard
 from app.application.events.set_event_status import SetEventStatus
 from app.application.chat.send_message import SendMessage
 from app.application.participation.enroll import EnrollInEvent
@@ -37,6 +38,7 @@ from app.domain.ports.competition import (
 )
 from app.domain.ports.chat import ConversationRepository
 from app.domain.ports.judge import JudgeProvider
+from app.domain.ports.leaderboard import LeaderboardRepository
 from app.domain.ports.llm import LLMProvider
 from app.domain.ports.repositories import UserRepository
 from app.domain.ports.security import InvalidTokenError, PasswordHasher, TokenService
@@ -46,6 +48,9 @@ from app.infrastructure.db.repositories.conversation_repository import (
     SQLAlchemyConversationRepository,
 )
 from app.infrastructure.db.repositories.event_repository import SQLAlchemyEventRepository
+from app.infrastructure.db.repositories.leaderboard_repository import (
+    SQLAlchemyLeaderboardRepository,
+)
 from app.infrastructure.db.repositories.hint_repository import (
     SQLAlchemyHintRepository,
     SQLAlchemyHintRevealRepository,
@@ -171,6 +176,21 @@ def get_set_event_status_use_case(
     uow: UnitOfWork = Depends(get_unit_of_work),
 ) -> SetEventStatus:
     return SetEventStatus(events=events, uow=uow)
+
+
+# --- Leaderboard (read-only) ---
+
+def get_leaderboard_repository(
+    session: AsyncSession = Depends(get_db),
+) -> LeaderboardRepository:
+    return SQLAlchemyLeaderboardRepository(session)
+
+
+def get_leaderboard_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    leaderboard: LeaderboardRepository = Depends(get_leaderboard_repository),
+) -> GetLeaderboard:
+    return GetLeaderboard(events=events, leaderboard=leaderboard)
 
 
 # --- Competition: tiers ---

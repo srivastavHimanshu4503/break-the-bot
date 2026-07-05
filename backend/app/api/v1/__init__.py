@@ -11,6 +11,7 @@ from app.api.v1.admin_tiers import router as admin_tiers_router
 from app.api.v1.admin_users import router as admin_users_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.events import router as events_router
+from app.api.v1.leaderboard import router as leaderboard_router
 from app.api.v1.me import router as me_router
 from app.api.v1.tiers import router as tiers_router
 
@@ -22,3 +23,4 @@ api_router.include_router(admin_events_router, prefix="/admin", tags=["admin"])
 api_router.include_router(admin_tiers_router, prefix="/admin", tags=["admin"])
 api_router.include_router(events_router, prefix="/event", tags=["event"])
 api_router.include_router(tiers_router, prefix="/tiers", tags=["tiers"])
+api_router.include_router(leaderboard_router, prefix="/leaderboard", tags=["leaderboard"])

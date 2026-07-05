@@ -49,6 +49,10 @@ class SQLAlchemyLeaderboardRepository:
                 TierCompletionModel.participation_id == ParticipationModel.id,
             )
             .where(ParticipationModel.event_id == event_id)
+            # `username` is grouped (and ordered) purely as the final tie-breaker: it is unique,
+            # so it guarantees a strict, deterministic total order when two participants have the
+            # same total_score AND the same last_solved_at (otherwise the DB could return equal
+            # rows in an arbitrary order between requests). It is not shown to clients.
             .group_by(UserModel.id, UserModel.username, UserModel.display_name)
             # Deterministic order (ADR-0009): highest score first; ties broken by the earliest
             # deciding solve; then username for a strict total order.
