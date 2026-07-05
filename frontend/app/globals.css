@@ -1,11 +1,14 @@
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Base resets beyond Tailwind's preflight kept intentionally minimal. The app defaults to a
+   dark theme (see the `dark` class on <html> in layout.tsx). */
+:root {
+  color-scheme: dark;
 }
 
 html,
 body {
-  background: #0b0f14;
-  color: #e6edf3;
+  height: 100%;
 }
