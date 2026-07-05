@@ -1964,6 +1964,236 @@ live event; there is no per-tier breakdown or leaderboard exposed in 0.6.
 
 ---
 
+# Milestone 0.7 — Leaderboard
+
+## 1. Why scoring alone is insufficient
+
+Milestone 0.6 gave every solve a **frozen score** and each participant a private `total_score`
+on `/me/progress`. But a competition needs a *shared, ranked view*: who is winning, and where do
+I stand relative to everyone else? That public ranking is the leaderboard — the motivational
+centre of a CTF. It introduces no new scoring; it only *presents* the numbers 0.6 already froze.
+
+## 2. Why a leaderboard is a "read model"
+
+A **read model** is a view built purely for reading — a projection over existing data, with no
+state of its own. The leaderboard invents nothing and stores nothing: it reads the frozen
+`awarded_points` on `tier_completions`, adds them up per participant, and orders the result.
+Because it owns no data, it needs no new table, no column, and **no migration**. Treating it as
+a read model (rather than, say, a maintained "scores" table) keeps the source of truth in one
+place and means the board can never drift out of sync with the completions it summarises.
+
+## 3. Building on frozen scores (0.6)
+
+Everything the leaderboard ranks is already immutable: `awarded_points` was frozen at solve
+time (ADR-0008), and `solved_at` records when. So the ranking is **deterministic and
+reproducible** — the same completions always produce the same board, and editing a tier's
+points later cannot retroactively reshuffle standings.
+
+## 4. The aggregate query
+
+The whole board is one SQL statement:
+
+```sql
+SELECT users.id, users.display_name,
+       COALESCE(SUM(tier_completions.awarded_points), 0) AS total_score,
+       MAX(tier_completions.solved_at)                   AS last_solved_at,
+       COUNT(tier_completions.id)                        AS solved_count
+FROM participations
+JOIN users              ON users.id = participations.user_id
+LEFT JOIN tier_completions ON tier_completions.participation_id = participations.id
+WHERE participations.event_id = :event_id
+GROUP BY users.id, users.username, users.display_name
+ORDER BY total_score DESC, last_solved_at ASC NULLS LAST, users.username ASC;
+```
+
+SQL walkthrough:
+
+- **`SUM(awarded_points)`** adds up a participant's frozen tier scores; **`COALESCE(...,0)`**
+  turns "no rows" into `0` instead of `NULL`.
+- **`MAX(solved_at)`** is the time of their most recent scoring solve — used only for tie-breaks.
+- **`COUNT(tier_completions.id)`** is how many tiers they solved.
+- **`LEFT JOIN`** starts from `participations`, so a participant with *no* completions still
+  appears (with `total_score = 0`) instead of vanishing.
+- **`GROUP BY`** collapses each participant's rows into one aggregated row.
+- **`ORDER BY`** is the deterministic ranking key (next section).
+
+## 5. Ranking algorithm
+
+Order by **`total_score` descending** — highest score is rank 1. Then the application assigns
+**sequential ranks (1, 2, 3, …)** by walking the already-ordered list and numbering each row by
+its position. We do **not** use SQL `RANK()`/`DENSE_RANK()`: the ordering is already a strict
+total order (see tie-breaking), so simple enumeration is clearer and unambiguous.
+
+Ranking happens in the **application layer**, not in SQL. The database does the set-based
+aggregation it's best at; the application owns the 1..N numbering policy, keeping it in one small
+testable place (the same principle as putting the scoring rule in `ScoreCalculator`). The
+application **must not re-sort** — the repository's order is authoritative.
+
+## 6. Tie-breaking
+
+Equal totals are broken by **who reached their total earliest**: order by `last_solved_at`
+**ascending** (the earlier your deciding solve, the higher you rank). `NULLS LAST` keeps
+zero-solve participants (no `last_solved_at`) at the bottom of their score group. Finally,
+**`username` ascending** is a last-resort tie-breaker: it's unique, so it guarantees a strict,
+reproducible order even if two people had identical score *and* identical timestamp. `username`
+is used **only** for ordering — it is never returned to clients (only `display_name` is shown).
+
+## 7. Event scoping
+
+The board is always the **single live event** (`EventRepository.get_live()`). The endpoint
+accepts no event id from the client, so participants can only ever see the current live board —
+never a draft or an ended event, and never another event's scores.
+
+## 8. Zero-score participants and sequential ranking
+
+Thanks to the `LEFT JOIN`, everyone enrolled in the live event appears — including people who
+haven't solved anything (`total_score = 0`, sorted last). Ranks are then a clean sequence
+`1..N` over that full, ordered list, so every participant can find themselves on the board.
+
+## 9. Why we don't cache (and why Redis is intentionally absent)
+
+At this scale — a one-day internal event with tens of participants and a handful of tiers — the
+aggregate query is trivially fast, and the data changes as people solve tiers. Caching would add
+**staleness** (a cached board lags reality) and **operational complexity** for no benefit.
+Redis, materialized views, background jobs, and WebSockets were all deliberately left out
+(ADR-0009): they solve scale/real-time problems we don't have. If the event ever grew large, the
+first step would be a simple index on `participations.event_id`, and only then caching — not
+before it's needed.
+
+## 10. Architecture
+
+```mermaid
+flowchart TD
+    EP["Delivery: GET /api/v1/leaderboard"] --> UC["Application: GetLeaderboard\n(resolve live event, assign ranks)"]
+    UC --> ER["Port: EventRepository.get_live()"]
+    UC --> LR["Port: LeaderboardRepository.get_for_event()"]
+    LR --> AD["Infra: SQLAlchemyLeaderboardRepository\n(one aggregate query)"]
+    AD --> DB["PostgreSQL: tier_completions + participations + users"]
+    UC --> VO["Domain: LeaderboardStanding (unranked) → LeaderboardEntry (ranked)"]
+```
+
+Dependencies point inward: delivery → application → domain ports; infrastructure implements the
+ports. The domain owns the value objects; nothing in it knows about SQL or HTTP.
+
+## 11. Request flow
+
+```mermaid
+sequenceDiagram
+    participant P as Participant
+    participant EP as GET /api/v1/leaderboard
+    participant GCU as get_current_user
+    participant UC as GetLeaderboard
+    participant ER as EventRepository
+    participant LR as LeaderboardRepository
+    participant DB as PostgreSQL
+    P->>EP: GET /api/v1/leaderboard (Bearer)
+    EP->>GCU: authenticate (DB source of truth)
+    GCU-->>EP: User
+    EP->>UC: execute()
+    UC->>ER: get_live()
+    alt no live event
+        ER-->>UC: None
+        UC-->>EP: NoLiveEventError → 404
+    else live event
+        ER-->>UC: Event
+        UC->>LR: get_for_event(event.id)
+        LR->>DB: one aggregate query (ordered)
+        DB-->>LR: ordered rows
+        LR-->>UC: [LeaderboardStanding ...] (ordered, unranked)
+        UC->>UC: assign sequential ranks by position (no re-sort)
+        UC-->>EP: event + ranked entries
+        EP-->>P: 200 { event, entries[], me }
+    end
+```
+
+## 12. Endpoint walkthrough — `GET /api/v1/leaderboard`
+
+Any authenticated user calls it (no body, no params). The use case resolves the live event
+(→ `404` if none), fetches the ordered standings, numbers them, and the delivery layer flags the
+caller's own row. Example response:
+
+```json
+{
+  "event": { "id": "…", "name": "CTF Day" },
+  "entries": [
+    { "rank": 1, "user_id": "…", "display_name": "alice", "total_score": 300, "is_me": false },
+    { "rank": 2, "user_id": "…", "display_name": "bob",   "total_score": 100, "is_me": true  },
+    { "rank": 3, "user_id": "…", "display_name": "carol", "total_score": 100, "is_me": false },
+    { "rank": 4, "user_id": "…", "display_name": "dave",  "total_score": 0,   "is_me": false }
+  ],
+  "me": { "rank": 2, "total_score": 100 }
+}
+```
+
+- **`is_me`** highlights the caller's row; **`me`** summarises their standing (or `null` if the
+  caller isn't on the board, e.g. an admin who never enrolled).
+- In the example, bob and carol both have 100; bob ranks higher because his deciding solve was
+  earlier. dave enrolled but never solved, so he's last at 0.
+
+## 13. Security — what the board exposes, and what it hides
+
+Each row exposes only **`rank`**, **`display_name`**, **`total_score`** (plus a non-sensitive
+`user_id` and `is_me`). It never exposes **judge output**, **hint penalties** or **base points**,
+any **per-tier breakdown**, tier **system prompts**, or **conversations** — those are internal
+grading signals or attack surface that would let players reverse-engineer scoring or copy others'
+approaches. Even `last_solved_at` and `solved_count` (used for ordering/aggregation) are not
+returned. Access requires authentication, and the fixed live-event scope blocks enumeration of
+other events.
+
+## 14. Common mistakes (and how this design avoids them)
+
+- **Re-sorting in the application** — would risk diverging from the DB's deterministic order.
+  The use case only *numbers* the already-ordered rows.
+- **Using an `INNER JOIN`** — would silently drop zero-solve participants. We use `LEFT JOIN`.
+- **`SUM` without `COALESCE`** — a no-solve participant would get `NULL`, not `0`.
+- **Forgetting a stable final tie-break** — equal score+time rows could reorder between requests.
+  `username` guarantees a strict total order.
+- **Caching prematurely** — adds staleness for no benefit at this scale.
+- **Ranking in SQL with `RANK()`** — ambiguous shared ranks; sequential numbering is clearer.
+
+## Summary — Milestone 0.7
+
+The leaderboard is a **read model**: one aggregate SQL query over the frozen `awarded_points`
+(0.6), joined from `participations` (LEFT JOIN, so everyone enrolled appears) and ordered
+deterministically by `total_score` DESC, earliest `last_solved_at`, then `username`. The
+`GetLeaderboard` use case resolves the live event and assigns **sequential ranks** by position
+(no re-sort, no SQL rank functions); `GET /api/v1/leaderboard` returns the ranked board plus the
+caller's own standing, exposing only `display_name`/`total_score`/`rank`. No caching, Redis,
+materialized views, or background jobs (ADR-0009).
+
+## Interview — Milestone 0.7
+
+**Q: Why is the leaderboard a read model rather than a stored table?**
+A: It's a pure projection of the frozen scores on `tier_completions`. Storing it would duplicate
+the source of truth and risk drift; computing it on read keeps one authoritative source and adds
+no schema.
+
+**Q: How are ties broken, and why is it deterministic?**
+A: Equal `total_score` → earliest `last_solved_at` (the earlier deciding solve wins) → then
+`username` ascending. `username` is unique, so the order is a strict total order and never
+reshuffles between requests.
+
+**Q: Why assign ranks in the application instead of SQL `RANK()`?**
+A: The ordering is already a strict total order, so sequential numbering is unambiguous and
+clearer, and it keeps the ranking policy in one small testable place. The application must not
+re-sort — the repository's order is authoritative.
+
+**Q: How do participants with no solves appear?**
+A: Via a `LEFT JOIN` from `participations`, with `COALESCE(SUM(...),0)` → `total_score = 0`,
+sorted last within their group and given the next sequential rank.
+
+**Q: Why no Redis/cache?**
+A: At tens of participants the single aggregate query is trivial, and a cache would only add
+staleness and ops burden. ADR-0009 records this; if scale grew, an index then caching would come
+first — but only when needed.
+
+**Q: Can a participant see another event's board, or hidden scoring details?**
+A: No. The endpoint is scoped to the live event with no client-supplied id, and it returns only
+`rank`/`display_name`/`total_score` (+ `is_me`) — never judge output, penalties, per-tier data,
+prompts, or conversations.
+
+---
+
 # Appendix A — Consolidated API reference
 
 | Method & path | Auth required | Who | Success | Key errors |
@@ -1986,6 +2216,7 @@ live event; there is no per-tier breakdown or leaderboard exposed in 0.6.
 | `GET /api/v1/event` | Bearer | any user | `200` live event | `401`, `404` |
 | `POST /api/v1/event/enter` | Bearer | any user | `201` enrolled | `401`, `404`, `409` |
 | `GET /api/v1/me/progress` | Bearer | any user | `200` progress (`current_unlocked_tier` + `total_score`) | `401`, `404`, `409` |
+| `GET /api/v1/leaderboard` | Bearer | any user | `200` live-event board (`event`, ranked `entries`, `me`) | `401`/`403`, `404` no live event |
 | `GET /api/v1/tiers` | Bearer | any user | `200` unlocked tiers | `401`, `404`, `409` |
 | `GET /api/v1/tiers/{order}` | Bearer | any user | `200` tier detail | `401`, `403`, `404`, `409` |
 | `POST /api/v1/tiers/{id}/hints/{id}/reveal` | Bearer | any user | `200` hint | `401`, `403`, `404`, `409` |
@@ -2034,6 +2265,15 @@ live event; there is no per-tier breakdown or leaderboard exposed in 0.6.
   objective + tier system prompt + full conversation.
 - **JudgeProvider** — the abstraction (interface) for grading, separate from `LLMProvider`;
   first implemented by `OllamaJudgeProvider` (forced JSON output).
+- **Leaderboard** — a read model ranking the live event's participants by `total_score`,
+  computed live from the frozen scores on `tier_completions` (ADR-0009).
+- **LeaderboardStanding** — one participant's aggregated, **unranked** leaderboard row
+  (`total_score`, `last_solved_at`, `solved_count`) returned by the repository in deterministic
+  order.
+- **LeaderboardEntry** — a `LeaderboardStanding` plus its 1-based `rank`, produced by the
+  application.
+- **GetLeaderboard** — the read use case that resolves the live event and assigns sequential
+  ranks by iterating the repository's ordered standings (never re-sorting).
 - **LLM / provider abstraction** — the AI model, accessed through the `LLMProvider` interface
   so the vendor (Ollama first) can be swapped by config without changing business logic.
 - **Ollama** — a local server that runs open LLMs; the first `LLMProvider` implementation.
@@ -2044,6 +2284,8 @@ live event; there is no per-tier breakdown or leaderboard exposed in 0.6.
 - **Migration (Alembic)** — a versioned, reversible change to the database structure.
 - **ORM (SQLAlchemy)** — work with Python objects instead of raw SQL.
 - **Port / adapter** — an interface (port) and its concrete implementation (adapter).
+- **Read model** — a view built purely for reading: a projection over existing data that owns no
+  state of its own (e.g. the leaderboard). Needs no table or migration.
 - **Repository** — data access behind business-meaningful methods.
 - **ScoreBreakdown** — an immutable value object capturing how a tier's score was derived:
   `base_points`, `penalty_points` (total applied), and `awarded_points`.
@@ -2064,4 +2306,4 @@ live event; there is no per-tier breakdown or leaderboard exposed in 0.6.
 
 ---
 
-End of manual. Covers Milestones 0.1–0.4, Milestone 0.5 through Phase 4 (AI chat engine + LLM judge), and Milestone 0.6 (scoring).
+End of manual. Covers Milestones 0.1–0.4, Milestone 0.5 through Phase 4 (AI chat engine + LLM judge), Milestone 0.6 (scoring), and Milestone 0.7 (leaderboard).

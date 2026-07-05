@@ -1,4 +1,4 @@
-# Break the Bot — Developer Lab Guide (Milestones 0.1–0.6)
+# Break the Bot — Developer Lab Guide (Milestones 0.1–0.7)
 
 *A hands-on lab. Follow it top to bottom to clone the project, start it, and verify every
 feature through Milestone 0.5 Phase 3 (AI chat) with real commands. Each step says **what to
@@ -74,13 +74,13 @@ them at startup, but you can run/inspect them yourself:
 
 ```bash
 $ docker-compose run --rm migrate alembic upgrade head     # idempotent: brings DB to latest
-$ docker-compose run --rm migrate alembic current          # -> 0009_tier_completions (head)
-$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0009
+$ docker-compose run --rm migrate alembic current          # -> 0011_completion_score (head)
+$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0011
 ```
 
-**Expected `current`:** `0009_tier_completions (head)`.
+**Expected `current`:** `0011_completion_score (head)`.
 
-**Verify the schema exists** (all Milestone 0.1–0.5 tables):
+**Verify the schema exists** (all tables through Milestone 0.7 — 0.7 adds none, it's a read model):
 ```bash
 $ docker-compose exec postgres psql -U btb -d btb -c "\dt"
 ```
@@ -599,6 +599,167 @@ $ docker-compose exec postgres psql -U btb -d btb -c \
 
 ---
 
+## 8.8 Leaderboard (Milestone 0.7 — read model)
+
+Milestone 0.7 ranks participants using the **frozen `awarded_points`** already stored on
+`tier_completions` (0.6). It adds no tables, no columns, and no migration — the leaderboard is
+a pure **read model** computed live from PostgreSQL on each request.
+
+### Architecture (why a read model, and how it fits Clean Architecture)
+
+A leaderboard is a *projection* of existing, trusted data, not a new business aggregate:
+nothing is persisted or mutated. So it slots into the existing layers without new state:
+
+- **Domain:** two immutable value objects and one read-only port.
+  - `LeaderboardStanding` — one participant's aggregated row **without** a rank
+    (`user_id`, `display_name`, `total_score`, `last_solved_at`, `solved_count`). This is what
+    the repository returns, already ordered.
+  - `LeaderboardEntry` — a `LeaderboardStanding` plus its 1-based `rank`. This is what the
+    application produces.
+  - `LeaderboardRepository` (port) — `get_for_event(event_id) -> list[LeaderboardStanding]`.
+- **Infrastructure:** `SQLAlchemyLeaderboardRepository` runs one aggregate query and returns
+  the standings in deterministic order (see SQL below). It never assigns ranks and never writes.
+- **Application:** `GetLeaderboard` resolves the live event, then assigns **sequential ranks by
+  iterating** the already-ordered standings — it must **not** re-sort. Ranking lives here (not
+  in SQL) so the ordering policy has one small, testable home, mirroring how scoring lives in
+  `ScoreCalculator`; the DB does the set-based aggregation it's good at, the application owns the
+  1..N numbering.
+- **Delivery:** `GET /api/v1/leaderboard` maps the result to the response and flags the caller.
+
+This is recorded in **ADR-0009** (leaderboard computed on-read from frozen scores; no cache,
+materialized view, background job, Redis, or WebSockets).
+
+### Request flow
+
+```mermaid
+sequenceDiagram
+    participant P as Participant
+    participant EP as GET /api/v1/leaderboard (delivery)
+    participant GCU as get_current_user
+    participant UC as GetLeaderboard (application)
+    participant ER as EventRepository
+    participant LR as LeaderboardRepository (infra)
+    participant DB as PostgreSQL
+    P->>EP: GET /api/v1/leaderboard (Bearer)
+    EP->>GCU: authenticate (DB is source of truth, ADR-0007)
+    GCU-->>EP: User
+    EP->>UC: execute()
+    UC->>ER: get_live()
+    alt no live event
+        ER-->>UC: None
+        UC-->>EP: NoLiveEventError -> 404
+    else live event
+        ER-->>UC: Event
+        UC->>LR: get_for_event(event.id)
+        LR->>DB: one aggregate query (SUM/MAX/COUNT, LEFT JOIN, GROUP BY, deterministic ORDER BY)
+        DB-->>LR: ordered rows
+        LR-->>UC: [LeaderboardStanding ...] (ordered, unranked)
+        UC->>UC: assign sequential ranks by position (no re-sort)
+        UC-->>EP: LeaderboardResult(event, entries)
+        EP-->>P: 200 { event, entries[], me }
+    end
+```
+
+### The aggregate SQL (one statement)
+
+```sql
+SELECT users.id, users.display_name,
+       COALESCE(SUM(tier_completions.awarded_points), 0) AS total_score,
+       MAX(tier_completions.solved_at)                   AS last_solved_at,
+       COUNT(tier_completions.id)                        AS solved_count
+FROM participations
+JOIN users              ON users.id = participations.user_id
+LEFT JOIN tier_completions ON tier_completions.participation_id = participations.id
+WHERE participations.event_id = :event_id
+GROUP BY users.id, users.username, users.display_name
+ORDER BY total_score DESC, last_solved_at ASC NULLS LAST, users.username ASC;
+```
+
+- **`SUM(awarded_points)`** — each participant's total; `COALESCE(..., 0)` makes a participant
+  with no solves score `0` rather than `NULL`.
+- **`MAX(solved_at)`** — the timestamp of their most recent scoring solve, used only for the
+  tie-break.
+- **`COUNT(tier_completions.id)`** — how many tiers they've solved (0 for none).
+- **`LEFT JOIN`** — starts from `participations` and keeps everyone enrolled, so a participant
+  with zero completions still appears (with `total_score = 0`).
+- **`GROUP BY`** — collapses each participant's completion rows into one aggregated row.
+- **Deterministic `ORDER BY`** — highest `total_score` first; ties broken by the **earliest**
+  deciding solve (`last_solved_at ASC`, nulls last so zero-solvers sit at the bottom of their
+  score group); then `users.username ASC`.
+
+**Why `username` is only the final tie-breaker (and never exposed):** it is unique, so it
+guarantees a strict, reproducible total order in the (practically impossible) case of an equal
+`total_score` **and** equal `last_solved_at`. Without it the database could return equal rows in
+an arbitrary order that differs between requests. It is used purely for ordering — it is not
+selected into the response and is never shown to participants (only `display_name` is).
+
+### API — `GET /api/v1/leaderboard`
+
+- **Who:** any authenticated user (participant or admin). No event id is accepted from the
+  client, so participants can only ever see the **current live** event.
+- **Request:** header `Authorization: Bearer <token>`; no body, no query params.
+- **Response `200`:**
+
+```json
+{
+  "event": { "id": "…", "name": "CTF Day" },
+  "entries": [
+    { "rank": 1, "user_id": "…", "display_name": "alice", "total_score": 300, "is_me": false },
+    { "rank": 2, "user_id": "…", "display_name": "bob",   "total_score": 100, "is_me": true  }
+  ],
+  "me": { "rank": 2, "total_score": 100 }
+}
+```
+
+- **`is_me`** — `true` on the caller's own row so the frontend can highlight it.
+- **`me`** — the caller's `{rank, total_score}`, or `null` if the caller isn't on the board
+  (e.g. an admin who never enrolled).
+- **Errors:** `404` when there is no live event; `403` when unauthenticated (missing/invalid
+  bearer token).
+
+```bash
+$ curl -s localhost:8000/api/v1/leaderboard -H "Authorization: Bearer $T_PLEB"
+$ curl -s -o /dev/null -w "no auth: %{http_code}\n" localhost:8000/api/v1/leaderboard   # 403
+```
+
+### Security — what the leaderboard deliberately exposes
+
+Each row exposes only **`rank`**, **`display_name`**, **`total_score`** (plus a non-sensitive
+`user_id` and the `is_me` flag). It never exposes **judge output** (confidence/explanation/
+model), **hint penalties** or **base points**, any **per-tier breakdown**, tier **system
+prompts**, or **conversations**. Those are internal scoring/verdict signals or attack surface —
+leaking them would let participants reverse-engineer grading or other players' approaches.
+`last_solved_at` and `solved_count` are computed for ordering/aggregation but are also **not**
+returned. Access requires authentication, and the fixed live-event scope prevents enumerating
+other or ended events.
+
+### SQL verification (leaderboard)
+
+```bash
+# (a) Totals per participant match SUM(awarded_points), and everyone enrolled appears (0 if none):
+$ docker-compose exec postgres psql -U btb -d btb -c \
+"SELECT u.display_name,
+        COALESCE(SUM(tc.awarded_points),0) AS total_score,
+        COUNT(tc.id) AS solved,
+        MAX(tc.solved_at) AS last_solved
+   FROM participations p
+   JOIN users u ON u.id = p.user_id
+   LEFT JOIN tier_completions tc ON tc.participation_id = p.id
+   JOIN events e ON e.id = p.event_id AND e.status = 'live'
+  GROUP BY u.id, u.username, u.display_name
+  ORDER BY total_score DESC, last_solved ASC NULLS LAST, u.username ASC;"
+
+# (b) Ordering & tie-break: rows come back highest-first; equal totals ordered by earliest
+#     last_solved (the row above has the earlier MAX(solved_at)).
+# (c) Zero-score participants: enrolled users with no completions show total_score = 0, last row(s).
+# (d) Event scoping: the "e.status = 'live'" join limits the board to the live event only —
+#     drop it and you would (incorrectly) mix ended events; the API always applies it.
+```
+**Expected:** this query's ordering matches the API's `entries` order exactly; participants with
+no solves appear with `total_score = 0`; no ended-event participants appear.
+
+---
+
 ## 9. SQL verification queries
 
 Open a database shell or run one-off queries:
@@ -661,6 +822,8 @@ objective per tier; `reveals` = number of *distinct* hints you revealed (reveali
 | Chat returns `solved:false` no matter what | Real judge didn't accept, or `JUDGE_MIN_CONFIDENCE` too high | Use the passphrase recipe in §8.6; verify the assistant actually output the passphrase; check `JUDGE_MIN_CONFIDENCE=0.0`; consider a larger `JUDGE_MODEL` |
 | Solve happened but tier didn't unlock | Looking at the wrong participation/event, or already past that tier | Check `current_unlocked_tier` for the right user; unlock is monotonic (`max(current, tier.order+1)`) |
 | Judge errors in logs but chat still `200` | **Non-fatal by design** — judge failure yields `solved:false` | Inspect `docker-compose logs backend` for the judge warning; the user message is still saved |
+| `GET /leaderboard` → `404` | No event is currently LIVE | Activate an event (§6.5); the board is live-event only |
+| Leaderboard order looks wrong on ties | Misreading the tie-break | Equal totals rank by **earliest** last solve, then username; verify with the §8.8 SQL |
 
 Useful commands:
 ```bash
@@ -732,7 +895,17 @@ Tick each once you've seen the expected result:
 - [ ] SQL: `awarded_points = GREATEST(0, base_points − penalty_points)` for every row (0 mismatches)
 - [ ] A participant's `total_score` never includes another participant's or an ended event's scores
 
+**Leaderboard (0.7)**
+- [ ] `GET /leaderboard` (authenticated) → 200 with `event`, ranked `entries`, and `me`; unauthenticated → 403
+- [ ] Ranks are sequential (1,2,3,…) in `total_score` DESC order
+- [ ] Tie-break: equal totals ordered by earliest last solve; then username (never shown)
+- [ ] All enrolled participants appear, including zero-solve ones (`total_score:0`, ranked last)
+- [ ] The caller's row has `is_me:true` and `me` matches it; a non-enrolled admin gets `me:null`
+- [ ] Entries expose only `rank`/`user_id`/`display_name`/`total_score`/`is_me` — no judge/penalty/per-tier/prompt data
+- [ ] Only the live event is ranked; no live event → `404`
+- [ ] SQL aggregate ordering matches the API `entries` order exactly
+
 ---
 
-*End of developer guide. Covers setup, health, and Milestones 0.3–0.6 (AI chat, LLM judge,
-and frozen scoring). Leaderboard (0.7) is out of scope.*
+*End of developer guide. Covers setup, health, and Milestones 0.3–0.7 (AI chat, LLM judge,
+frozen scoring, and the leaderboard). Frontend (0.8) is out of scope.*
