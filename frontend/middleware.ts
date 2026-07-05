@@ -26,7 +26,7 @@ export function middleware(request: NextRequest) {
 
   if (hasSession && isLoginPage) {
     const url = request.nextUrl.clone();
-    url.pathname = "/";
+    url.pathname = "/dashboard";
     url.search = "";
     return NextResponse.redirect(url);
   }

@@ -15,7 +15,7 @@ function LoginForm() {
   const { login } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") || "/";
+  const next = params.get("next") || "/dashboard";
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
