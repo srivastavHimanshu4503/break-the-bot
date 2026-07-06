@@ -1,0 +1,13 @@
+"""Domain-level errors shared across layers.
+
+These express business-rule violations in domain terms. They live in the domain so both the
+application (which pre-checks for a friendly message) and infrastructure adapters (which
+translate a DB unique-constraint violation into the same error) can raise them without
+crossing layer boundaries — infrastructure depends inward on the domain, never on application.
+"""
+
+from __future__ import annotations
+
+
+class DisplayNameAlreadyExistsError(Exception):
+    """Raised when a display name is already taken by another user (case-insensitive)."""

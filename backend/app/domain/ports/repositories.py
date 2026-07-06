@@ -32,6 +32,18 @@ class UserRepository(Protocol):
         """Return True if a user with this normalized username already exists."""
         ...
 
+    async def exists_by_display_name(
+        self, display_name: str, *, exclude_user_id: UUID | None = None
+    ) -> bool:
+        """Return True if another user already has this display name (case-insensitive).
+
+        Comparison is case-insensitive (ADR decision for Issue #1). `exclude_user_id` skips one
+        user's own row so a self-update (e.g. changing only the casing of your own name) does
+        not conflict with itself. The authoritative guard is the DB unique index (added in
+        Phase 2); this check exists to produce a friendly message before the write.
+        """
+        ...
+
     async def create_user(
         self,
         *,
