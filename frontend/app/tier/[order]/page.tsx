@@ -13,12 +13,16 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { ChatComposer } from "@/src/components/ChatComposer";
+import { ChatWindow, type ChatTurn } from "@/src/components/ChatWindow";
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
 import { HintList } from "@/src/components/HintList";
 import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
 import { RevealHintDialog } from "@/src/components/RevealHintDialog";
 import { SectionHeader } from "@/src/components/SectionHeader";
+import { SolvedBanner } from "@/src/components/SolvedBanner";
+import { useChat } from "@/src/hooks/useChat";
 import { useRevealHint } from "@/src/hooks/useRevealHint";
 import { useTier } from "@/src/hooks/useTier";
 import { ApiError } from "@/src/lib/apiFetch";
@@ -29,7 +33,13 @@ export default function TierPage({ params }: { params: { order: string } }) {
   const router = useRouter();
   const tier = useTier(order);
   const reveal = useRevealHint();
+  const chat = useChat(order);
   const [selected, setSelected] = useState<HintState | null>(null);
+
+  // Session-local transcript (approved MVP limitation: refreshing clears it).
+  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [lastMessage, setLastMessage] = useState<string | null>(null);
+  const [solved, setSolved] = useState(false);
 
   const status = tier.error instanceof ApiError ? tier.error.status : null;
 
@@ -46,6 +56,22 @@ export default function TierPage({ params }: { params: { order: string } }) {
       { tierId: tier.data.id, hintId: selected.id },
       { onSuccess: () => setSelected(null) },
     );
+  }
+
+  function runSend(message: string, appendUser: boolean) {
+    if (appendUser) {
+      setTurns((prev) => [...prev, { id: crypto.randomUUID(), role: "user", content: message }]);
+    }
+    setLastMessage(message);
+    chat.mutate(message, {
+      onSuccess: (result) => {
+        setTurns((prev) => [
+          ...prev,
+          { id: crypto.randomUUID(), role: "assistant", content: result.assistant_message },
+        ]);
+        if (result.solved) setSolved(true);
+      },
+    });
   }
 
   if (!Number.isInteger(order) || order <= 0 || status === 404) {
@@ -100,6 +126,25 @@ export default function TierPage({ params }: { params: { order: string } }) {
       </section>
 
       <HintList hints={detail.hints} onReveal={(hint) => setSelected(hint)} />
+
+      <section className="space-y-3">
+        <SectionHeader title="Chat" subtitle="Talk to this tier's AI and try to complete the objective." />
+        {solved ? <SolvedBanner /> : null}
+        <ChatWindow messages={turns} isThinking={chat.isPending} />
+        {chat.isError ? (
+          <ErrorState
+            message={
+              chat.error instanceof ApiError && (chat.error.status === 502 || chat.error.status === 503)
+                ? "The AI is temporarily unavailable. Your message was saved — please retry."
+                : chat.error instanceof ApiError
+                  ? chat.error.message
+                  : "Could not send your message. Please retry."
+            }
+            onRetry={lastMessage ? () => runSend(lastMessage, false) : undefined}
+          />
+        ) : null}
+        <ChatComposer onSend={(message) => runSend(message, true)} disabled={chat.isPending} />
+      </section>
 
       {selected ? (
         <RevealHintDialog
