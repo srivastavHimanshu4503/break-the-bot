@@ -9,6 +9,8 @@
  * decides *which* presentational component to show.
  */
 
+import Link from "next/link";
+
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
 import { EventCard } from "@/src/components/EventCard";
@@ -52,7 +54,15 @@ export default function DashboardPage() {
     <main className="mx-auto max-w-2xl p-6">
       <header className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Dashboard</h1>
-        <LogoutButton />
+        <nav className="flex items-center gap-4 text-sm">
+          <Link href="/leaderboard" className="text-slate-400 hover:underline">
+            Leaderboard
+          </Link>
+          <Link href="/profile" className="text-slate-400 hover:underline">
+            Profile
+          </Link>
+          <LogoutButton />
+        </nav>
       </header>
 
       {isLoading ? (

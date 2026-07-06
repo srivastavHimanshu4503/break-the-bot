@@ -7,4 +7,7 @@ export const queryKeys = {
   tierRoot: ["tier"] as const,
   tier: (order: number) => ["tier", order] as const,
   leaderboard: ["leaderboard"] as const,
+  profile: ["profile"] as const,
+  // Mirrors the AuthContext bootstrap key so a display-name change refreshes the app-wide user.
+  authMe: ["auth", "me"] as const,
 };
