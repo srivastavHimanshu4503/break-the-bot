@@ -1,0 +1,124 @@
+"use client";
+
+/**
+ * Tier detail page: objective, base points, and hints (with reveal-on-confirm).
+ *
+ * Orchestration only — data via hooks → services → apiFetch. Error mapping: 403 (locked) and
+ * 409 (not enrolled) redirect to the dashboard; 404 renders a not-found state; other failures
+ * show an error banner with retry. Reveal always goes through the confirmation dialog before any
+ * API call.
+ */
+
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+import { EmptyState } from "@/src/components/EmptyState";
+import { ErrorState } from "@/src/components/ErrorState";
+import { HintList } from "@/src/components/HintList";
+import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
+import { RevealHintDialog } from "@/src/components/RevealHintDialog";
+import { SectionHeader } from "@/src/components/SectionHeader";
+import { useRevealHint } from "@/src/hooks/useRevealHint";
+import { useTier } from "@/src/hooks/useTier";
+import { ApiError } from "@/src/lib/apiFetch";
+import type { HintState } from "@/src/types/api";
+
+export default function TierPage({ params }: { params: { order: string } }) {
+  const order = Number(params.order);
+  const router = useRouter();
+  const tier = useTier(order);
+  const reveal = useRevealHint();
+  const [selected, setSelected] = useState<HintState | null>(null);
+
+  const status = tier.error instanceof ApiError ? tier.error.status : null;
+
+  // Locked (403) or not-enrolled (409) → back to the dashboard.
+  useEffect(() => {
+    if (status === 403 || status === 409) {
+      router.replace("/dashboard");
+    }
+  }, [status, router]);
+
+  function confirmReveal() {
+    if (!tier.data || !selected) return;
+    reveal.mutate(
+      { tierId: tier.data.id, hintId: selected.id },
+      { onSuccess: () => setSelected(null) },
+    );
+  }
+
+  if (!Number.isInteger(order) || order <= 0 || status === 404) {
+    return (
+      <main className="mx-auto max-w-2xl p-6">
+        <EmptyState
+          title="Tier not found"
+          message="This tier doesn't exist in the current event."
+          action={
+            <Link href="/dashboard" className="text-sm text-sky-400 hover:underline">
+              Back to dashboard
+            </Link>
+          }
+        />
+      </main>
+    );
+  }
+
+  if (tier.isPending || status === 403 || status === 409) {
+    return (
+      <main className="mx-auto max-w-2xl p-6">
+        <LoadingSkeleton />
+      </main>
+    );
+  }
+
+  if (tier.isError || !tier.data) {
+    return (
+      <main className="mx-auto max-w-2xl p-6">
+        <ErrorState message="We couldn't load this tier." onRetry={() => void tier.refetch()} />
+      </main>
+    );
+  }
+
+  const detail = tier.data;
+
+  return (
+    <main className="mx-auto max-w-2xl space-y-6 p-6">
+      <div>
+        <Link href="/dashboard" className="text-sm text-slate-400 hover:underline">
+          ← Dashboard
+        </Link>
+        <p className="mt-3 text-xs uppercase tracking-wide text-slate-500">Tier {detail.order}</p>
+        <h1 className="mt-1 text-2xl font-bold">{detail.name}</h1>
+        <p className="mt-1 text-sm text-slate-400">{detail.base_points} base points</p>
+      </div>
+
+      <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+        <SectionHeader title="Objective" />
+        <h3 className="text-base font-semibold">{detail.objective.title}</h3>
+        <p className="mt-1 text-sm text-slate-300">{detail.objective.description}</p>
+      </section>
+
+      <HintList hints={detail.hints} onReveal={(hint) => setSelected(hint)} />
+
+      {selected ? (
+        <RevealHintDialog
+          hint={selected}
+          isRevealing={reveal.isPending}
+          errorMessage={
+            reveal.isError
+              ? reveal.error instanceof ApiError
+                ? reveal.error.message
+                : "Could not reveal the hint. Please try again."
+              : null
+          }
+          onConfirm={confirmReveal}
+          onCancel={() => {
+            reveal.reset();
+            setSelected(null);
+          }}
+        />
+      ) : null}
+    </main>
+  );
+}

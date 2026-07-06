@@ -61,6 +61,34 @@ export interface ParticipantTier {
   objective: ObjectiveInfo;
 }
 
+/** A hint as seen on the tier-detail view: `text` is present only once revealed. */
+export interface HintState {
+  id: string;
+  order: number;
+  penalty_points: number;
+  revealed: boolean;
+  text: string | null;
+}
+
+/** GET /tiers/{order} — player-facing tier detail (no system prompt / provider / model). */
+export interface TierDetail {
+  id: string; // the tier's UUID (used as tier_id when revealing a hint)
+  order: number;
+  name: string;
+  base_points: number;
+  objective: ObjectiveInfo;
+  hints: HintState[];
+}
+
+/** POST /tiers/{tier_id}/hints/{hint_id}/reveal */
+export interface RevealedHint {
+  id: string;
+  tier_id: string;
+  order: number;
+  text: string;
+  penalty_points: number;
+}
+
 /** POST /tiers/{order}/chat */
 export interface ChatResponse {
   conversation_id: string;
