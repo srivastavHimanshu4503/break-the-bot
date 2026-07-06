@@ -333,7 +333,7 @@ with (see `backend/.env`).
 ### 8.2 Backend → Ollama connectivity check (verification script)
 Confirm the backend can reach Ollama through the abstraction, *before* testing the endpoint:
 ```bash
-$ docker-compose exec backend python - <<'PY'
+$ docker-compose exec -T backend python - <<'PY'
 import asyncio
 from app.core.config import get_settings
 from app.api.dependencies import get_llm_provider

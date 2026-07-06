@@ -66,6 +66,8 @@ services:
   backend:
     build: ./backend
     container_name: btb-backend
+    volumes:
+      - ./backend:/app
     env_file: ./backend/.env
     environment:
       # Override the .env value so the container reaches Postgres by its compose
