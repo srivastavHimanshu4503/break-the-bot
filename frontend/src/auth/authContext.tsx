@@ -15,14 +15,15 @@ import { createContext, useContext, useEffect } from "react";
 
 import { ApiError } from "@/src/lib/apiFetch";
 import { authService } from "@/src/services/authService";
-import type { UserProfile } from "@/src/types/api";
+import type { AuthUser, UserProfile } from "@/src/types/api";
 
 type AuthStatus = "loading" | "authed" | "anon";
 
 interface AuthContextValue {
   user: UserProfile | null;
   status: AuthStatus;
-  login: (username: string, password: string) => Promise<void>;
+  // Returns the authenticated user so callers (the login page) can route by role.
+  login: (username: string, password: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
 }
 
@@ -75,7 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     user,
     status,
     login: async (username, password) => {
-      await loginMutation.mutateAsync({ username, password });
+      return await loginMutation.mutateAsync({ username, password });
     },
     logout: async () => {
       await logoutMutation.mutateAsync();

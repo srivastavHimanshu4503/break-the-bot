@@ -15,7 +15,6 @@ function LoginForm() {
   const { login } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") || "/dashboard";
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -27,8 +26,10 @@ function LoginForm() {
     setError(null);
     setSubmitting(true);
     try {
-      await login(username, password);
-      router.replace(next);
+      const user = await login(username, password);
+      // Honor an explicit deep-link `next`; otherwise route by role.
+      const dest = params.get("next") || (user.role === "admin" ? "/admin" : "/dashboard");
+      router.replace(dest);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(
