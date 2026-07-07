@@ -39,7 +39,6 @@ from app.domain.ports.competition import (
     TierRepository,
 )
 from app.domain.ports.chat import ConversationRepository
-from app.domain.ports.judge import JudgeProvider
 from app.domain.ports.leaderboard import LeaderboardRepository
 from app.domain.ports.llm import LLMProvider
 from app.domain.ports.repositories import UserRepository
@@ -67,7 +66,6 @@ from app.infrastructure.db.repositories.tier_repository import SQLAlchemyTierRep
 from app.infrastructure.db.repositories.user_repository import SQLAlchemyUserRepository
 from app.infrastructure.db.session import get_db
 from app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
-from app.infrastructure.llm.ollama_judge_provider import OllamaJudgeProvider
 from app.infrastructure.llm.ollama_provider import OllamaProvider
 from app.infrastructure.security.password_hasher import Argon2PasswordHasher
 from app.infrastructure.security.token_service import JwtTokenService
@@ -120,17 +118,6 @@ def get_llm_provider(settings: Settings = Depends(get_settings)) -> LLMProvider:
             timeout_seconds=settings.llm_request_timeout_seconds,
         )
     raise ValueError(f"Unsupported LLM_PROVIDER: {settings.llm_provider!r}")
-
-
-def get_judge_provider(settings: Settings = Depends(get_settings)) -> JudgeProvider:
-    """Select the configured judge provider (separate from the chat provider)."""
-    if settings.judge_provider == "ollama":
-        return OllamaJudgeProvider(
-            base_url=settings.ollama_base_url,
-            model=settings.judge_model,
-            timeout_seconds=settings.llm_request_timeout_seconds,
-        )
-    raise ValueError(f"Unsupported JUDGE_PROVIDER: {settings.judge_provider!r}")
 
 
 # --- Use case providers ---
@@ -306,28 +293,16 @@ def get_send_message_use_case(
     participations: ParticipationRepository = Depends(get_participation_repository),
     tiers: TierRepository = Depends(get_tier_repository),
     conversations: ConversationRepository = Depends(get_conversation_repository),
-    completions: TierCompletionRepository = Depends(get_tier_completion_repository),
-    hints: HintRepository = Depends(get_hint_repository),
-    reveals: HintRevealRepository = Depends(get_hint_reveal_repository),
     llm: LLMProvider = Depends(get_llm_provider),
-    judge: JudgeProvider = Depends(get_judge_provider),
     uow: UnitOfWork = Depends(get_unit_of_work),
-    score_calculator: ScoreCalculator = Depends(get_score_calculator),
-    settings: Settings = Depends(get_settings),
 ) -> SendMessage:
     return SendMessage(
         events=events,
         participations=participations,
         tiers=tiers,
         conversations=conversations,
-        completions=completions,
-        hints=hints,
-        reveals=reveals,
         llm=llm,
-        judge=judge,
         uow=uow,
-        score_calculator=score_calculator,
-        judge_min_confidence=settings.judge_min_confidence,
     )
 
 

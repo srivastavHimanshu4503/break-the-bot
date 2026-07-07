@@ -10,10 +10,9 @@ This use case performs VALIDATION ONLY. It contains no scoring or unlock logic â
 owned entirely by CompleteTier. The comparison is an intentional, plain deterministic equality
 check (no matcher, validation service, or strategy hierarchy).
 
-Transitional note: legacy tiers migrated in Phase 2 have `flag = None`, so any submission
-compares against None and returns `correct = False` â€” such tiers cannot be solved by
-submission until an admin sets a flag. This is an accepted transitional state; after the
-judge-removal phase, every active tier is expected to have a valid flag.
+Note: a tier with `flag = None` (e.g. not yet configured) compares against None and returns
+`correct = False`, so it cannot be solved by submission until an admin sets a flag. Every
+active tier is expected to have a valid flag.
 """
 
 from __future__ import annotations

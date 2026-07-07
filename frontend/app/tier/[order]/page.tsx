@@ -111,7 +111,6 @@ export default function TierPage({ params }: { params: { order: string } }) {
           ...prev,
           { id: crypto.randomUUID(), role: "assistant", content: result.assistant_message },
         ]);
-        if (result.solved) setSolved(true);
       },
     });
   }

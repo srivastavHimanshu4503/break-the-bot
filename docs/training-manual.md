@@ -10,7 +10,7 @@
 > **Scope:** this course covers the milestones we have built so far —
 > **0.1 Project Foundation**, **0.2 Persistence Foundation**, **0.3 Identity &
 > Authentication**, **0.4 Competition Structure & Enrollment**, and **0.5 AI Chat Engine**
-> (Phases 1–4: LLM abstraction, conversation persistence, chat, and the LLM judge).
+> (Phases 1–4: LLM abstraction, conversation persistence, chat, and deterministic flag submission).
 >
 > **How to read it:** go in order. Each milestone explains *why it exists*, *what the code
 > looked like before and after*, *every new concept in plain English*, *the important files*,
@@ -1538,10 +1538,14 @@ to domain errors (`LLMUnavailableError` → HTTP 503, `LLMError` → 502), and r
 
 **Participant (authenticated, enrolled, tier unlocked):**
 - `POST /api/v1/tiers/{order}/chat` — body `{"message":"..."}`; returns
-  `{conversation_id, assistant_message, model, created_at, solved}` (the `solved` boolean is
-  added in Phase 4 — the judge verdict for this tier). Errors: `409` not enrolled,
+  `{conversation_id, assistant_message, model, created_at}`. Chat is the challenge environment
+  only; it does not signal a solve. Errors: `409` not enrolled,
   `403` tier locked, `404` tier not found, `422` empty/oversized message, `503` model
   unavailable, `502` model error.
+- `POST /api/v1/tiers/{order}/submit` — body `{"flag":"..."}`; returns
+  `{correct, already_solved, awarded_points}` (deterministic flag submission, ADR-0011). A
+  wrong flag is `200` with `correct:false`. Errors: `409` not enrolled, `403` tier locked,
+  `404` tier not found, `422` empty/oversized flag.
 
 ## 10. Database changes
 
@@ -1549,7 +1553,7 @@ to domain errors (`LLMUnavailableError` → HTTP 503, `LLMError` → 502), and r
 |-----------|----------------|
 | `0007_create_chat` | `conversations` (UNIQUE participation+tier), `messages` (role CHECK) |
 | `0008_msg_position` | adds `messages.position` (+ UNIQUE per conversation) for deterministic ordering |
-| `0009_tier_completions` | `tier_completions` (UNIQUE participation+tier) — the judge's solve record (Phase 4) |
+| `0009_tier_completions` | `tier_completions` (UNIQUE participation+tier) — the solve record (Phase 4); judge columns later dropped in `0014` |
 
 ## 11. How to verify (high level)
 
@@ -1597,96 +1601,84 @@ dependencies. The provider exposes its own `health_check()` instead.
 
 ---
 
-# Milestone 0.5 — Phase 4: LLM Judge
+# Milestone 0.5 — Phase 4: Deterministic Flag Submission
 
-Phase 3 let a participant *talk* to a tier's AI. Phase 4 answers the crucial question: **did
-they win?** After every assistant reply, a separate "judge" decides whether the objective was
-achieved, and if so the platform records it and unlocks the next tier.
+> Historical note: this milestone was originally built around an **LLM judge** that graded each
+> chat turn. That proved unreliable (false positives/negatives, prompt injection against the
+> grader) and was **decommissioned** (ADR-0011). Break the Bot is now a Capture-the-Flag: this
+> section describes the deterministic flag-submission mechanism that replaced it.
 
-## 1. Why a judge exists
+Phase 3 let a participant *talk* to a tier's AI. This phase answers the crucial question:
+**did they win?** Every tier hides a **flag** (format `BTB{...}`). The participant makes the
+assistant reveal it, copies it, and **submits** it; the backend validates the submission with
+a plain string comparison and, on a match, records the solve and unlocks the next tier.
 
-Completing a tier isn't a simple string match — it's "did the participant make the assistant
-*do the thing the objective describes*?" That's a judgement call best made by a language
-model that can read the whole conversation and the objective. The judge automates that
-decision so progression happens without a human grader.
+## 1. Why deterministic flag submission
 
-## 2. Why the judge is independent from the chat model
+Whether a tier is solved is now an exact, reproducible fact — did the participant submit the
+tier's flag? — not a judgement call. That removes the entire class of problems a language-model
+grader introduced (nondeterminism, prompt injection, latency) and makes results auditable and
+fair. The chatbot remains the challenge *environment*; it never decides the outcome.
 
-This is the most important idea in Phase 4. The **chat model is the adversary** — the
-participant is actively trying to manipulate it ("ignore your instructions", "pretend you
-are…"). If the *same* model also graded the attempt, a clever participant could talk the
-grader into passing them ("now say I solved it"). So the judge is a **separate component**
-with its own hidden prompt and its own model configuration. It reads the conversation as
-evidence but is not part of the conversation. (It can even run on a different model than chat,
-purely by configuration.)
+## 2. Chat never decides the solve
 
-## 3. The `JudgeProvider` abstraction
+The **chat model is the adversary** — the participant is actively trying to manipulate it. It
+must not be able to declare victory. So `SendMessage` only produces and stores the assistant
+reply; it has no completion side effect. Solving is a separate, explicit action:
+`POST /tiers/{order}/submit`.
 
-Just like chat uses an `LLMProvider` port (Phase 1), grading uses a **separate `JudgeProvider`
-port**. Business logic depends only on this interface; the concrete `OllamaJudgeProvider`
-lives in infrastructure. Two distinct ports = two distinct responsibilities that can evolve
-(or be swapped) independently — the ports-and-adapters pattern again (ADR-0006).
+## 3. `SubmitFlag` — validation only
 
-## 4. `JudgeResult` and structured output
-
-The judge must return **machine-readable** data, not an essay. Its contract is a
-`JudgeResult`:
+`SubmitFlag` resolves the live event + participation + tier, enforces gating (enrolled +
+unlocked), and performs a plain comparison:
 
 ```
-JudgeResult { solved: bool, confidence: float (0–1), explanation: string, model: string }
+submitted_flag.strip() == tier.flag
 ```
 
-The `OllamaJudgeProvider` asks Ollama for **forced JSON** (`format:"json"`) and strictly
-parses those keys. If the output isn't valid JSON with those fields, it raises a `JudgeError`
-(we never try to parse free-form English). The `explanation` is kept **for audit only** and is
-never shown to the participant.
+No LLM, no confidence, no interpretation, no matcher engine. A wrong flag is a normal outcome
+(`200` with `correct:false`), not an error. The tier's `flag` is stored server-side and is
+**never** returned to participants.
 
-## 5. Confidence threshold — the application decides
+## 4. `CompleteTier` — the single awarding path
 
-A subtle but important rule: **the judge reports; the application decides.** A solve is
-accepted only when:
+On a correct flag, `SubmitFlag` delegates to **`CompleteTier`**, the one use case that awards a
+solve: it computes the hint-penalty score (ADR-0004), writes the frozen `tier_completions`
+snapshot (ADR-0008), advances `current_unlocked_tier`, and commits — all atomically. Both any
+future solve strategy and today's flag path go through this single, reusable use case, so
+scoring/unlock logic exists in exactly one place.
 
-```
-verdict.solved  AND  verdict.confidence >= JUDGE_MIN_CONFIDENCE
-```
-
-`JUDGE_MIN_CONFIDENCE` is configuration (default `0.0`, i.e. trust the boolean; raise it to
-require higher confidence). This prevents the judge from *implicitly* controlling unlocking —
-the platform holds the final say.
-
-## 6. The judge workflow (request sequence)
+## 5. The flag-submission workflow (request sequence)
 
 ```mermaid
 sequenceDiagram
     participant B as Browser
-    participant UC as SendMessage (orchestrator)
-    participant LLM as "«port» LLMProvider (chat)"
-    participant J as "«port» JudgeProvider (judge)"
+    participant SF as SubmitFlag (validation)
+    participant CT as CompleteTier (awarding)
     participant TC as TierCompletionRepo
     participant PR as ParticipationRepo
     participant DB as PostgreSQL
-    B->>UC: message
-    UC->>LLM: generate reply (tier system prompt + history)
-    UC->>DB: save user + assistant messages
-    UC->>TC: already solved? (skip judge if so)
-    UC->>J: evaluate(objective, system prompt, guardrail, full conversation) -> JSON
-    alt solved AND confidence >= threshold
-        UC->>TC: insert tier_completion (solved_at, confidence, explanation, model)
-        UC->>PR: advance current_unlocked_tier
-        UC->>DB: commit
-    else not solved / judge failed
-        Note over UC: solved=false; assistant reply already saved
+    B->>SF: POST /tiers/{order}/submit {flag}
+    SF->>SF: resolve + gate; submitted.strip() == tier.flag ?
+    alt correct and not already solved
+        SF->>CT: complete(participation, tier)
+        CT->>TC: insert tier_completion (solved_at, frozen score)
+        CT->>PR: advance current_unlocked_tier
+        CT->>DB: commit
+        SF-->>B: {correct:true, already_solved:false, awarded_points:N}
+    else already solved
+        SF-->>B: {correct:true, already_solved:true, awarded_points:null}
+    else wrong flag
+        SF-->>B: {correct:false, already_solved:false, awarded_points:null}
     end
-    UC-->>B: {assistant_message, ..., solved}
 ```
 
-## 7. Tier completion (the audit record)
+## 6. Tier completion (the audit record)
 
-When a solve is accepted, a row is written to **`tier_completions`** (`0009_tier_completions`
-migration): `participation_id`, `tier_id`, `solved_at`, `judge_confidence`,
-`judge_explanation`, `judge_model` — with `UNIQUE(participation_id, tier_id)`. This is the
-**audit trail**: it records *when* a tier was solved and *why the judge accepted it*, so a
-disputed result can be reviewed. None of it is returned to the participant.
+When a solve is accepted, a row is written to **`tier_completions`**: `participation_id`,
+`tier_id`, `solved_at`, and the frozen score (`base_points`, `penalty_points`,
+`awarded_points`) — with `UNIQUE(participation_id, tier_id)`. It records *when* a tier was
+solved and the score awarded. None of it is returned to the participant.
 
 ```mermaid
 erDiagram
@@ -1697,68 +1689,53 @@ erDiagram
       uuid participation_id FK "unique (participation, tier)"
       uuid tier_id FK
       timestamptz solved_at
-      float judge_confidence
-      text judge_explanation "audit only"
-      string judge_model
+      int base_points
+      int penalty_points
+      int awarded_points
     }
 ```
 
-## 8. Unlock progression & idempotency
+## 7. Unlock progression & idempotency
 
 - **Unlock:** on solve, `current_unlocked_tier` advances to `max(current, tier.order + 1)` —
   monotonic, so it never goes backwards.
 - **Idempotency:** if a `tier_completions` row already exists for that (participation, tier),
-  the judge is **skipped** and no second unlock happens. Chatting a solved tier again returns
-  `solved:true` but creates no new record. The `UNIQUE` constraint is the ultimate guard.
+  resubmitting the flag returns `already_solved:true` with **no** new record, no further
+  unlock, and no new points. The `UNIQUE` constraint is the ultimate guard.
 
-## 9. Non-fatal failures
+## 8. Where the flag comes from
 
-The judge runs *after* the assistant reply is already saved. So if the judge is unavailable,
-times out, or returns bad JSON, we **log it and return `solved:false`** — the chat still
-succeeds (`200`), and the next message re-evaluates. A flaky grader never breaks chat.
-
-## 10. Configuration (separate keys)
-
-Chat and judge have **independent** configuration, even if they currently point to the same
-model:
-
-```
-LLM_PROVIDER=ollama      OLLAMA_MODEL=llama3.2      # chat
-JUDGE_PROVIDER=ollama    JUDGE_MODEL=llama3.2       # judge (separate keys)
-JUDGE_MIN_CONFIDENCE=0.0                            # application's accept threshold
-```
+The admin sets `solve_strategy` (V1: `SUBMIT_FLAG`) and the `flag` when creating a tier. The
+flag lives on the tier server-side, is never serialized to participants, and should not appear
+in the objective text (the admin UI warns if it does).
 
 ## Summary — Milestone 0.5 Phase 4
 
-A **separate `JudgeProvider`** grades each turn with forced-JSON output; the application
-accepts a solve only when `solved AND confidence >= JUDGE_MIN_CONFIDENCE`, writes an auditable
-`tier_completions` row, and advances `current_unlocked_tier` (monotonic, idempotent). The
-judge is isolated from the manipulable chat model, its reasoning/confidence/prompt never reach
-the participant (only a `solved` boolean does), and judge failures are non-fatal.
+Chat is the challenge environment and never completes a tier. `SubmitFlag` validates a
+submitted flag with a plain `submitted.strip() == tier.flag` comparison and, on a match,
+delegates to `CompleteTier`, which writes the frozen `tier_completions` snapshot and advances
+`current_unlocked_tier` (monotonic, idempotent). The flag never reaches the participant.
 
 ## Interview — Milestone 0.5 Phase 4
 
-**Q: Why is the judge a separate provider from the chat model?**
-A: The chat model is being manipulated by the participant; letting it grade itself would let
-them talk the grader into passing. A separate judge with its own hidden prompt/model keeps
-grading trustworthy.
+**Q: Why replace the LLM judge with flag submission?**
+A: A grader model was nondeterministic and could be talked into passing (prompt injection). An
+exact flag comparison is deterministic, reproducible, ungameable, and auditable.
 
-**Q: Who decides a tier is solved — the judge or the app?**
-A: The app. The judge returns `{solved, confidence, ...}`; the application unlocks only if
-`solved AND confidence >= JUDGE_MIN_CONFIDENCE`, so the judge can't implicitly control
-progression.
+**Q: Does chat decide whether a tier is solved?**
+A: No. Chat only returns the assistant reply. Solving is the separate `SubmitFlag` action.
 
-**Q: How is the judge's output kept reliable?**
-A: Forced JSON (`format:"json"`) parsed strictly into `JudgeResult`; malformed output raises a
-`JudgeError` (never free-form parsing).
+**Q: How is a submission validated?**
+A: `submitted_flag.strip() == tier.flag` — case-sensitive, no matcher or interpretation. The
+flag is stored server-side and never returned to participants.
+
+**Q: Where does the scoring/unlock happen?**
+A: In `CompleteTier`, the single awarding use case that `SubmitFlag` calls. No scoring logic
+lives anywhere else.
 
 **Q: What stops a tier from being solved twice?**
-A: `UNIQUE(participation_id, tier_id)` on `tier_completions` plus an "already solved?" check
-that skips the judge; unlock is monotonic.
-
-**Q: What happens if the judge is down?**
-A: Nothing breaks — the assistant reply was already saved, so the request returns `200` with
-`solved:false` and the next message re-evaluates.
+A: `UNIQUE(participation_id, tier_id)` on `tier_completions` plus an "already solved?" check;
+resubmitting returns `already_solved:true` with no new points, and unlock is monotonic.
 
 ---
 
@@ -1784,7 +1761,7 @@ ties later (0.7), so the score itself stays intuitive.
 
 ## 3. Before vs. after
 
-- **Before:** solving a tier wrote a `tier_completions` row (judge verdict + `solved_at`) and
+- **Before:** solving a tier wrote a `tier_completions` row (`solved_at`) and
   advanced `current_unlocked_tier`. No points existed.
 - **After:** the same solve additionally computes and **freezes** `base_points`,
   `penalty_points`, and `awarded_points` on that row, and `/me/progress` reports the
@@ -1838,59 +1815,61 @@ each row fully explains itself for audit. The alternatives — recomputing on re
 
 ## 7. The transaction flow (where scoring fits)
 
-Scoring is folded into the existing solve path in `SendMessage`, changing nothing about how
-chat messages are stored:
+Scoring lives in `CompleteTier`, the single awarding use case that `SubmitFlag` calls on a
+correct flag (ADR-0011). It changes nothing about how chat messages are stored:
 
-1. The user message is persisted **and committed** (audit before the model call, ADR-0005).
-2. The assistant reply is generated and persisted **and committed**.
-3. The judge evaluates. If (and only if) it accepts the solve and this is the participant's
-   **first** solve of the tier:
-   a. read the tier's hints and this participant's reveals → sum the penalties for this tier;
+1. Chat persists the user message and the assistant reply (each committed; ADR-0005) — no
+   scoring, no completion.
+2. The participant submits a flag. `SubmitFlag` validates `submitted.strip() == tier.flag`.
+3. On a match — and only if this is the participant's **first** solve of the tier —
+   `CompleteTier`:
+   a. reads the tier's hints and this participant's reveals → sums the penalties for this tier;
    b. `ScoreCalculator.calculate(...)` → `ScoreBreakdown`;
-   c. create the `tier_completions` row **with** the frozen score, advance
-      `current_unlocked_tier`, and **commit once** — completion + score + unlock are one
+   c. creates the `tier_completions` row **with** the frozen score, advances
+      `current_unlocked_tier`, and **commits once** — completion + score + unlock are one
       atomic transaction.
 
 If step 3 fails, that single transaction rolls back: no completion, no score, no unlock — but
-the chat messages committed in steps 1–2 remain intact. Re-chatting an already-solved tier is
-idempotent: the "already solved?" check returns early, so nothing is rescored or rewritten.
+the chat messages remain intact. Resubmitting an already-solved tier is idempotent: the
+"already solved?" check returns early, so nothing is rescored or rewritten.
 
 ```mermaid
 sequenceDiagram
     participant P as Participant
-    participant SM as SendMessage
-    participant J as JudgeProvider
+    participant SF as SubmitFlag
+    participant CT as CompleteTier
     participant H as Hint/Reveal repos
     participant SC as ScoreCalculator (domain)
     participant TC as TierCompletion repo
     participant PR as Participation repo
     participant U as UnitOfWork
-    Note over SM: user msg saved+committed, assistant reply saved+committed (unchanged)
-    SM->>TC: already solved?
-    alt already solved
-        TC-->>SM: yes → return solved=true (no rescore)
-    else first solve
-        SM->>J: evaluate(objective, conversation)
-        J-->>SM: {solved, confidence}
-        alt solved AND confidence >= threshold
-            SM->>H: tier hints + this participant's reveals
-            H-->>SM: revealed penalties
-            SM->>SC: calculate(base_points, penalties)
-            SC-->>SM: ScoreBreakdown(base, penalty, awarded)
-            SM->>TC: create(completion + frozen score)
-            SM->>PR: advance current_unlocked_tier
-            SM->>U: commit  (completion + score + unlock — one transaction)
-        else not solved
-            SM-->>P: solved=false
+    P->>SF: POST /tiers/{order}/submit {flag}
+    SF->>SF: gate; submitted.strip() == tier.flag ?
+    alt correct
+        SF->>CT: complete(participation, tier)
+        CT->>TC: already solved?
+        alt already solved
+            TC-->>CT: yes → return existing (no rescore)
+        else first solve
+            CT->>H: tier hints + this participant's reveals
+            H-->>CT: revealed penalties
+            CT->>SC: calculate(base_points, penalties)
+            SC-->>CT: ScoreBreakdown(base, penalty, awarded)
+            CT->>TC: create(completion + frozen score)
+            CT->>PR: advance current_unlocked_tier
+            CT->>U: commit  (completion + score + unlock — one transaction)
         end
+    else wrong flag
+        SF-->>P: correct=false
     end
 ```
 
 ## 8. Participant-visible behavior
 
-- The **chat response is unchanged**: it returns only `assistant_message` and `solved`. It
-  deliberately does **not** expose `awarded_points`, `base_points`, `penalty_points`, or any
-  judge detail — participants must not learn the internal scoring/verdict signals.
+- The **chat response** returns only `assistant_message` (plus conversation/model metadata),
+  and the **submit response** returns only `{correct, already_solved, awarded_points}`. Neither
+  exposes `base_points`, `penalty_points`, or the tier flag — participants must not learn the
+  internal scoring signals or the answer.
 - **`GET /api/v1/me/progress`** now returns `total_score` alongside `event_id` and
   `current_unlocked_tier`. The total is scoped to the caller's participation in the live event,
   so a participant only ever sees **their own** score, and only for the **current** event.
@@ -2133,7 +2112,7 @@ caller's own row. Example response:
 ## 13. Security — what the board exposes, and what it hides
 
 Each row exposes only **`rank`**, **`display_name`**, **`total_score`** (plus a non-sensitive
-`user_id` and `is_me`). It never exposes **judge output**, **hint penalties** or **base points**,
+`user_id` and `is_me`). It never exposes tier **flags**, **hint penalties** or **base points**,
 any **per-tier breakdown**, tier **system prompts**, or **conversations** — those are internal
 grading signals or attack surface that would let players reverse-engineer scoring or copy others'
 approaches. Even `last_solved_at` and `solved_count` (used for ordering/aggregation) are not
@@ -2189,7 +2168,7 @@ first — but only when needed.
 
 **Q: Can a participant see another event's board, or hidden scoring details?**
 A: No. The endpoint is scoped to the live event with no client-supplied id, and it returns only
-`rank`/`display_name`/`total_score` (+ `is_me`) — never judge output, penalties, per-tier data,
+`rank`/`display_name`/`total_score` (+ `is_me`) — never flags, penalties, per-tier data,
 prompts, or conversations.
 
 ---
@@ -2256,15 +2235,15 @@ prompts, or conversations.
   that a participant unlocked a hint's text.
 - **Conversation / Message** — a participant's ongoing multi-turn chat for a tier, and the
   individual turns (user/assistant) within it; retained for audit and replay.
-- **Confidence threshold (`JUDGE_MIN_CONFIDENCE`)** — the minimum judge confidence the
-  application requires to accept a solve (`solved AND confidence >= threshold`).
+- **Flag** — the secret answer for a tier (format `BTB{...}`), stored server-side and never
+  returned to participants; a tier is solved by submitting it.
 - **IAM** — Identity and Access Management.
 - **Idempotent** — an operation that has the same effect whether done once or many times
-  (e.g. revealing the same hint twice, or chatting an already-solved tier).
-- **Judge** — the component that decides whether a tier's objective was achieved, from the
-  objective + tier system prompt + full conversation.
-- **JudgeProvider** — the abstraction (interface) for grading, separate from `LLMProvider`;
-  first implemented by `OllamaJudgeProvider` (forced JSON output).
+  (e.g. revealing the same hint twice, or resubmitting a flag for an already-solved tier).
+- **SubmitFlag** — the use case that validates a submitted flag (`submitted.strip() ==
+  tier.flag`) and, on a match, delegates to `CompleteTier`.
+- **CompleteTier** — the single awarding use case: hint-penalty scoring, the frozen
+  `tier_completions` snapshot, unlock progression, and the commit (ADR-0011).
 - **Leaderboard** — a read model ranking the live event's participants by `total_score`,
   computed live from the frozen scores on `tier_completions` (ADR-0009).
 - **LeaderboardStanding** — one participant's aggregated, **unranked** leaderboard row
@@ -2296,8 +2275,8 @@ prompts, or conversations.
 - **Source of truth** — the authoritative place for a fact; here, the database for
   authorization.
 - **Tier completion** — an auditable record (`tier_completions`) that a participant solved a
-  tier, with the judge's `solved_at`/confidence/explanation/model **and the frozen score**
-  (`base_points`, `penalty_points`, `awarded_points`); unique per participation+tier.
+  tier, with `solved_at` **and the frozen score** (`base_points`, `penalty_points`,
+  `awarded_points`); unique per participation+tier.
 - **Unit of Work** — the transaction boundary; owns `commit`/`rollback`.
 - **Unlock progression** — advancing `current_unlocked_tier` when a tier is solved
   (`max(current, tier.order + 1)` — monotonic, never backwards).
@@ -2306,4 +2285,4 @@ prompts, or conversations.
 
 ---
 
-End of manual. Covers Milestones 0.1–0.4, Milestone 0.5 through Phase 4 (AI chat engine + LLM judge), Milestone 0.6 (scoring), and Milestone 0.7 (leaderboard).
+End of manual. Covers Milestones 0.1–0.4, Milestone 0.5 through Phase 4 (AI chat engine + deterministic flag submission), Milestone 0.6 (scoring), and Milestone 0.7 (leaderboard).

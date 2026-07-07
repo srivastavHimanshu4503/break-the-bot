@@ -1,17 +1,14 @@
 """CompleteTier use case — the single, reusable path for awarding a solved tier.
 
-This is an EXACT extraction of the awarding behavior that lives inside
-`SendMessage._evaluate_and_progress` today (ADR-0011): idempotency, hint-penalty scoring
-(ADR-0004), the frozen score snapshot (ADR-0008), unlock progression, and the single atomic
-commit — reproduced unchanged. It deliberately does not improve or redesign that logic.
+Encapsulates the awarding behavior (ADR-0011): idempotency, hint-penalty scoring (ADR-0004),
+the frozen score snapshot (ADR-0008), unlock progression, and the single atomic commit.
 
 The caller is responsible for resolving the event/participation/tier, gating, and deciding
 that a solve is legitimate (e.g. a validated flag). CompleteTier assumes a valid solve and
 receives the already-loaded `participation` and `tier` entities, so it performs no extra
-lookups for them. Unlike the judge path, it records no judge verdict.
+lookups for them.
 
-No production workflow calls this yet; its first consumer is SubmitFlag (a later phase). The
-existing judge path is left untouched and will be deleted, not migrated.
+Its consumer is SubmitFlag — deterministic flag submission is the only completion mechanism.
 """
 
 from __future__ import annotations
@@ -73,8 +70,7 @@ class CompleteTier:
         )
 
         # Record the solve (unique per participation+tier), with the frozen score, and advance
-        # progression. The completion, score, and unlock share one commit below (atomic). No
-        # judge verdict is recorded (the judge fields default to NULL).
+        # progression. The completion, score, and unlock share one commit below (atomic).
         completion = await self._completions.create(
             participation_id=participation.id,
             tier_id=tier.id,

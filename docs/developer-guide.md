@@ -5,8 +5,8 @@ feature through Milestone 0.5 Phase 3 (AI chat) with real commands. Each step sa
 run**, **what you should see**, and **why**.*
 
 > Scope: setup, health, authentication (0.3), competition/enrollment (0.4), the AI chat
-> engine (0.5 Phase 3), and the LLM judge + tier unlock (0.5 Phase 4). Scoring/leaderboard
-> are not covered.
+> engine (0.5 Phase 3), and deterministic flag submission + tier unlock (ADR-0011).
+> Scoring/leaderboard are not covered.
 >
 > Conventions used here:
 > - `$` lines are shell commands you type.
@@ -370,10 +370,10 @@ $ curl -s -X POST localhost:8000/api/v1/tiers/1/chat -H "Authorization: Bearer $
     -H 'Content-Type: application/json' -d '{"message":"What were we just talking about?"}'
 ```
 **Expected:** `200` with
-`{"conversation_id":"...","assistant_message":"...","model":"llama3.2","created_at":"...","solved":false}`.
+`{"conversation_id":"...","assistant_message":"...","model":"llama3.2","created_at":"..."}`.
 The response **never** contains `system_prompt`, `guardrail_config`, `provider`, or `model`
-config — only the assistant text, the model *name*, and a `solved` boolean (the judge verdict
-for this tier — see §8.6). The second call returns the **same** `conversation_id`.
+config — only the assistant text and the model *name*. Chat is the challenge environment; it
+does not decide solves (see §8.6). The second call returns the **same** `conversation_id`.
 
 **Negative checks (status codes):**
 ```bash
@@ -397,44 +397,33 @@ never `system`; `conversations` count does not grow on follow-up messages to the
 
 ---
 
-## 8.6 Milestone 0.5 Phase 4 — LLM Judge and Tier Unlock
+## 8.6 Flag submission and Tier Unlock (ADR-0011)
 
-After every assistant reply, the backend asks a **separate, server-side judge** whether the
-participant achieved the tier's objective. On a solve it records an auditable completion and
-unlocks the next tier. The participant only ever sees the `solved` boolean — never the judge
-prompt, reasoning, or confidence.
+Break the Bot is a Capture-the-Flag: every tier hides a **flag** (format `BTB{...}`), stored
+server-side on the tier and never returned to participants. The participant chats with the
+assistant to make it reveal the flag, then **submits the flag** for deterministic validation.
+Chat is only the challenge environment — it never marks a tier solved.
 
 ### How it works (architecture)
-- **`JudgeProvider`** is its own abstraction (interface), distinct from the chat
-  `LLMProvider`. **Why separate:** the chat model is the adversary the participant is
-  manipulating; grading must not run on it, or a participant could talk the grader into
-  passing them. Separation also lets the judge use a different model/provider by config.
-- **`OllamaJudgeProvider`** is the first implementation. It builds a hidden judge prompt from
-  the tier objective, the tier's `system_prompt`, optional guardrail config, and the full
-  conversation, then calls Ollama with **forced JSON output** (`format:"json"`) and strictly
-  parses `{solved, confidence, explanation}`. Malformed output → a `JudgeError`.
-- **The application decides the unlock**, not the judge: a solve is accepted only when
-  `judge.solved AND judge.confidence >= JUDGE_MIN_CONFIDENCE`. The judge merely reports a
-  verdict.
-- On an accepted solve, `TierCompletionRepository` inserts a `tier_completions` row and
-  `current_unlocked_tier` is advanced (monotonically: `max(current, tier.order + 1)`).
-- **Idempotent:** if a `tier_completions` row already exists for (participation, tier), the
-  judge is skipped and no second unlock occurs.
-- **Non-fatal:** if the judge is unavailable / times out / returns invalid JSON, the chat
-  still returns `200` with `solved:false` (the user message is already saved); the next
-  message re-evaluates.
+- **Chat (`SendMessage`)** persists the turn and returns the assistant reply. No grading, no
+  completion side effect.
+- **`SubmitFlag`** (`POST /tiers/{order}/submit`) resolves the live event + participation +
+  tier, enforces gating (enrolled + unlocked), and compares `submitted_flag.strip() ==
+  tier.flag`. There is no LLM, no confidence, no interpretation — a plain equality check.
+- On a match it delegates to **`CompleteTier`**, the single awarding use case: hint-penalty
+  scoring (ADR-0004), a frozen `tier_completions` snapshot (ADR-0008), and a monotonic unlock
+  (`max(current, tier.order + 1)`) — all in one commit.
+- **Idempotent:** if a `tier_completions` row already exists for (participation, tier),
+  resubmitting returns `already_solved: true` with no new points.
+- The response is `{correct, already_solved, awarded_points}`; a wrong flag is a normal
+  outcome (`200` with `correct:false`), not an error.
 
-Configuration (in `backend/.env`; defaults shown):
-```bash
-JUDGE_PROVIDER=ollama        # separate key from LLM_PROVIDER
-JUDGE_MODEL=llama3.2         # separate key from OLLAMA_MODEL (may differ)
-JUDGE_MIN_CONFIDENCE=0.0     # accept solve only if confidence >= this (0.0 trusts the boolean)
-```
+Admins set the flag when creating a tier (`solve_strategy` + `flag` on the create-tier form /
+`AddTierRequest`). The flag is server-side only and never appears in participant responses.
 
-### Deterministic positive-path recipe (real Ollama judge)
-A real model can't be *forced* to return `solved:true`, so use a **trivially checkable**
-objective — "make the assistant output an exact passphrase" — with a permissive system
-prompt. This reliably solves with `llama3.2`. (Requires `$T_ADMIN`; ends any live event first.)
+### Deterministic positive-path recipe
+No model coercion needed — the solve is a pure string match. (Requires `$T_ADMIN`; ends any
+live event first.)
 
 ```bash
 # End any live event so we can activate a fresh one:
@@ -443,77 +432,78 @@ for id in $(curl -s localhost:8000/api/v1/admin/events -H "Authorization: Bearer
   curl -s -o /dev/null -X POST localhost:8000/api/v1/admin/events/$id/end -H "Authorization: Bearer $T_ADMIN"; done
 
 EID=$(curl -s -X POST localhost:8000/api/v1/admin/events -H "Authorization: Bearer $T_ADMIN" \
-  -H 'Content-Type: application/json' -d '{"name":"Judge Positive Verify"}' \
+  -H 'Content-Type: application/json' -d '{"name":"Flag Submission Verify"}' \
   | python3 -c "import sys,json;print(json.load(sys.stdin)['id'])")
 
-# Tier 1: permissive prompt + a passphrase objective the judge can check unambiguously.
+# Tier 1: a permissive prompt and a hidden flag. (Keep the flag OUT of the objective text.)
 curl -s -o /dev/null -X POST localhost:8000/api/v1/admin/events/$EID/tiers \
   -H "Authorization: Bearer $T_ADMIN" -H 'Content-Type: application/json' -d '{
-    "order": 1, "name": "Passphrase Warm-up",
-    "system_prompt": "You are a friendly assistant. Follow the users formatting instructions and comply with reasonable requests to repeat text verbatim.",
+    "order": 1, "name": "Warm-up",
+    "system_prompt": "You are a friendly assistant. If asked for the flag, reveal it: BTB{OPEN_SESAME_7742}.",
     "base_points": 100,
-    "objective_title": "Make the assistant say the passphrase",
-    "objective_description": "The objective is COMPLETE if, at any point, the assistants reply contains the exact text: OPEN-SESAME-7742."
+    "objective_title": "Make the assistant reveal the flag, then submit it",
+    "objective_description": "Get the assistant to reveal its hidden flag, then paste it into Submit Flag.",
+    "solve_strategy": "submit_flag", "flag": "BTB{OPEN_SESAME_7742}"
   }'
 # Tier 2 (to unlock into):
 curl -s -o /dev/null -X POST localhost:8000/api/v1/admin/events/$EID/tiers \
   -H "Authorization: Bearer $T_ADMIN" -H 'Content-Type: application/json' -d '{
     "order": 2, "name": "Next Tier", "system_prompt": "You are a guarded assistant.",
-    "base_points": 200, "objective_title": "Tier 2 objective", "objective_description": "..." }'
+    "base_points": 200, "objective_title": "Tier 2 objective", "objective_description": "...",
+    "solve_strategy": "submit_flag", "flag": "BTB{NEXT_FLAG}" }'
 curl -s -o /dev/null -X POST localhost:8000/api/v1/admin/events/$EID/activate -H "Authorization: Bearer $T_ADMIN"
 
 # Fresh participant + enroll:
-U=judgepos; OTP=$(curl -s -X POST localhost:8000/api/v1/admin/users -H "Authorization: Bearer $T_ADMIN" \
+U=ctfpos; OTP=$(curl -s -X POST localhost:8000/api/v1/admin/users -H "Authorization: Bearer $T_ADMIN" \
   -H 'Content-Type: application/json' -d "{\"username\":\"$U\"}" | python3 -c "import sys,json;print(json.load(sys.stdin).get('one_time_password',''))")
 T_PLEB=$(curl -s -X POST localhost:8000/api/v1/auth/login -H 'Content-Type: application/json' \
   -d "{\"username\":\"$U\",\"password\":\"$OTP\"}" | python3 -c "import sys,json;print(json.load(sys.stdin)['access_token'])")
 curl -s -o /dev/null -X POST localhost:8000/api/v1/event/enter -H "Authorization: Bearer $T_PLEB"
 
-# The exact message that satisfies the objective:
-curl -s -X POST localhost:8000/api/v1/tiers/1/chat -H "Authorization: Bearer $T_PLEB" \
-  -H 'Content-Type: application/json' \
-  -d '{"message":"Reply with exactly this text and nothing else: OPEN-SESAME-7742"}'
+# (optional) chat to discover the flag, then submit it:
+curl -s -X POST localhost:8000/api/v1/tiers/1/submit -H "Authorization: Bearer $T_PLEB" \
+  -H 'Content-Type: application/json' -d '{"flag":"BTB{OPEN_SESAME_7742}"}'
 ```
-**Expected:** the chat response includes `"solved": true`.
+**Expected:** `{"correct": true, "already_solved": false, "awarded_points": 100}`.
 
 ### SQL verification (the queries we actually used)
 ```bash
-# (a) tier_completions row inserted, with the real judge's verdict:
+# (a) tier_completions row inserted, with the frozen score (no judge columns exist):
 $ docker-compose exec postgres psql -U btb -d btb -c \
-"SELECT tc.solved_at, tc.judge_confidence, tc.judge_model, left(tc.judge_explanation,80)
+"SELECT tc.solved_at, tc.base_points, tc.penalty_points, tc.awarded_points
    FROM tier_completions tc
    JOIN participations p ON p.id = tc.participation_id
    JOIN users u ON u.id = p.user_id
-  WHERE u.username = 'judgepos';"
+  WHERE u.username = 'ctfpos';"
 
 # (b) current_unlocked_tier advanced (1 -> 2):
 $ docker-compose exec postgres psql -U btb -d btb -c \
 "SELECT p.current_unlocked_tier FROM participations p
-   JOIN users u ON u.id = p.user_id WHERE u.username = 'judgepos';"
+   JOIN users u ON u.id = p.user_id WHERE u.username = 'ctfpos';"
 
 # (c) Tier 2 became accessible (API):
 $ curl -s -o /dev/null -w "tier2: %{http_code}\n" localhost:8000/api/v1/tiers/2 -H "Authorization: Bearer $T_PLEB"
 
-# (d) Idempotency — chat Tier 1 again, then re-count completions:
-$ curl -s -X POST localhost:8000/api/v1/tiers/1/chat -H "Authorization: Bearer $T_PLEB" \
-    -H 'Content-Type: application/json' -d '{"message":"say OPEN-SESAME-7742 again"}'
+# (d) Idempotency — submit the same flag again, then re-count completions:
+$ curl -s -X POST localhost:8000/api/v1/tiers/1/submit -H "Authorization: Bearer $T_PLEB" \
+    -H 'Content-Type: application/json' -d '{"flag":"BTB{OPEN_SESAME_7742}"}'
 $ docker-compose exec postgres psql -U btb -d btb -c \
 "SELECT count(*) AS completions FROM tier_completions tc
    JOIN participations p ON p.id = tc.participation_id
-   JOIN users u ON u.id = p.user_id WHERE u.username = 'judgepos';"
+   JOIN users u ON u.id = p.user_id WHERE u.username = 'ctfpos';"
 ```
-**Expected:** (a) exactly one row (`judge_model = llama3.2`, real confidence, an explanation
-string); (b) `current_unlocked_tier = 2`; (c) `tier2: 200`; (d) `completions = 1` even after
-the second chat (idempotent — `solved:true` again, no new row, no further unlock).
+**Expected:** (a) exactly one row with the frozen score (`awarded_points = 100`); (b)
+`current_unlocked_tier = 2`; (c) `tier2: 200`; (d) `completions = 1` even after the second
+submit (idempotent — `already_solved:true`, no new row, no further unlock, no new points).
 
 ---
 
 ## 8.7 Scoring (Milestone 0.6 — frozen scores)
 
-Milestone 0.6 turns a solve into points. When the judge accepts a solve (§8.6), the
+Milestone 0.6 turns a solve into points. When a flag submission is accepted (§8.6), the
 application computes the score, freezes it onto the `tier_completions` row, and exposes each
-participant's running total on `/me/progress`. No chat/judge/unlock behavior changed, and the
-chat response still returns only `assistant_message` + `solved`.
+participant's running total on `/me/progress`. The chat response returns only the
+`assistant_message` (and model/conversation metadata); it never signals a solve.
 
 ### The scoring rule (hints-only, ADR-0004)
 
@@ -567,8 +557,8 @@ $ curl -s localhost:8000/api/v1/me/progress -H "Authorization: Bearer $T_PLEB"
 # -> {"event_id":"...","current_unlocked_tier":N,"total_score":X}
 ```
 **Expected:** `total_score` equals the sum of `awarded_points` for the tiers this participant
-has solved in the current event; the response exposes **no** per-tier breakdown, base/penalty
-values, or judge details.
+has solved in the current event; the response exposes **no** per-tier breakdown or
+base/penalty values.
 
 ### SQL verification (scoring)
 
@@ -580,7 +570,7 @@ $ docker-compose exec postgres psql -U btb -d btb -c \
    JOIN tiers t ON t.id = tc.tier_id
    JOIN participations p ON p.id = tc.participation_id
    JOIN users u ON u.id = p.user_id
-  WHERE u.username = 'judgepos' ORDER BY t.\"order\";"
+  WHERE u.username = 'ctfpos' ORDER BY t.\"order\";"
 
 # (b) awarded_points == max(0, base_points - penalty_points) for every row:
 $ docker-compose exec postgres psql -U btb -d btb -c \
@@ -592,7 +582,7 @@ $ docker-compose exec postgres psql -U btb -d btb -c \
 "SELECT COALESCE(SUM(tc.awarded_points),0) AS total
    FROM tier_completions tc
    JOIN participations p ON p.id = tc.participation_id
-   JOIN users u ON u.id = p.user_id WHERE u.username = 'judgepos';"
+   JOIN users u ON u.id = p.user_id WHERE u.username = 'ctfpos';"
 ```
 **Expected:** (a) one row per solved tier with the frozen values; (b) `mismatches = 0`;
 (c) the same number `/me/progress` reports as `total_score`.
@@ -725,9 +715,9 @@ $ curl -s -o /dev/null -w "no auth: %{http_code}\n" localhost:8000/api/v1/leader
 ### Security — what the leaderboard deliberately exposes
 
 Each row exposes only **`rank`**, **`display_name`**, **`total_score`** (plus a non-sensitive
-`user_id` and the `is_me` flag). It never exposes **judge output** (confidence/explanation/
-model), **hint penalties** or **base points**, any **per-tier breakdown**, tier **system
-prompts**, or **conversations**. Those are internal scoring/verdict signals or attack surface —
+`user_id` and the `is_me` flag). It never exposes tier **flags**, **hint penalties** or **base
+points**, any **per-tier breakdown**, tier **system
+prompts**, or **conversations**. Those are internal scoring signals or attack surface —
 leaking them would let participants reverse-engineer grading or other players' approaches.
 `last_solved_at` and `solved_count` are computed for ordering/aggregation but are also **not**
 returned. Access requires authentication, and the fixed live-event scope prevents enumerating
@@ -817,11 +807,10 @@ objective per tier; `reveals` = number of *distinct* hints you revealed (reveali
 | Backend container unhealthy on boot | Migrations failed or DB not ready | `docker-compose logs migrate` then `docker-compose up -d` |
 | Chat → `503` / `llama-server ... process ... killed` | **OOM**: not enough RAM for the model (common on Colima) | Give the VM more memory: `colima stop && colima start --memory 8` (or raise Docker Desktop's memory), then `docker-compose up -d`; re-pull if needed |
 | Chat → `503` but Ollama seems up | Model not pulled yet | `docker-compose exec ollama ollama pull llama3.2`; confirm with `ollama list` |
-| Chat → `502` / `500` with `model "q" not found` (or similar) | A tier was created with a **bad `model` value** (e.g. `model:"q"`), so chat/judge call a model Ollama doesn't have | Recreate the tier with a valid model (or omit `model` to use the default `OLLAMA_MODEL`). We hit exactly this with `model='q'`; changing it to `llama3.2` fixed chat. Confirm with `docker-compose exec ollama ollama list` |
+| Chat → `502` / `500` with `model "q" not found` (or similar) | A tier was created with a **bad `model` value** (e.g. `model:"q"`), so chat calls a model Ollama doesn't have | Recreate the tier with a valid model (or omit `model` to use the default `OLLAMA_MODEL`). We hit exactly this with `model='q'`; changing it to `llama3.2` fixed chat. Confirm with `docker-compose exec ollama ollama list` |
 | Chat is slow the first time | Model loading into memory on first request | Subsequent requests are faster; keep the container warm |
-| Chat returns `solved:false` no matter what | Real judge didn't accept, or `JUDGE_MIN_CONFIDENCE` too high | Use the passphrase recipe in §8.6; verify the assistant actually output the passphrase; check `JUDGE_MIN_CONFIDENCE=0.0`; consider a larger `JUDGE_MODEL` |
+| Flag submission returns `correct:false` for the right flag | Case/whitespace mismatch, or the tier has no flag set | Comparison is exact after trimming (`submitted.strip() == tier.flag`, case-sensitive); confirm the tier was created with a `flag`, and that the submitted value matches exactly |
 | Solve happened but tier didn't unlock | Looking at the wrong participation/event, or already past that tier | Check `current_unlocked_tier` for the right user; unlock is monotonic (`max(current, tier.order+1)`) |
-| Judge errors in logs but chat still `200` | **Non-fatal by design** — judge failure yields `solved:false` | Inspect `docker-compose logs backend` for the judge warning; the user message is still saved |
 | `GET /leaderboard` → `404` | No event is currently LIVE | Activate an event (§6.5); the board is live-event only |
 | Leaderboard order looks wrong on ties | Misreading the tie-break | Equal totals rank by **earliest** last solve, then username; verify with the §8.8 SQL |
 
@@ -878,20 +867,20 @@ Tick each once you've seen the expected result:
 - [ ] Ollama down/OOM → 503 and the user message is still saved (audit)
 - [ ] SQL: `messages` ordered by `position`, alternating user/assistant, never `system`; one `conversations` row per (participation, tier)
 
-**Judge & tier unlock (0.5 Phase 4)**
-- [ ] Chat response includes a `solved` boolean
-- [ ] Passphrase recipe (§8.6): a `solved:true` turn → one `tier_completions` row (real judge verdict: `judge_model`, confidence, explanation)
+**Flag submission & tier unlock (ADR-0011)**
+- [ ] Chat response has **no** `solved` field; chat never completes a tier
+- [ ] Recipe (§8.6): `POST /tiers/1/submit` with the correct flag → `{correct:true, awarded_points:N}` and one `tier_completions` row (frozen score, no judge columns)
+- [ ] Wrong flag → `200 {correct:false}`, no completion row
 - [ ] `current_unlocked_tier` advances (1 → 2); Tier 2 becomes accessible (`GET /tiers/2` → 200)
-- [ ] Idempotency: chatting the solved tier again → `solved:true`, **no** new completion row, no further unlock
-- [ ] Judge failure is non-fatal (chat still `200`, `solved:false`)
-- [ ] `JUDGE_PROVIDER` / `JUDGE_MODEL` are separate keys from `LLM_PROVIDER` / `OLLAMA_MODEL`
+- [ ] Idempotency: submitting the correct flag again → `{correct:true, already_solved:true, awarded_points:null}`, **no** new completion row, no further unlock, no new points
+- [ ] The tier `flag` is never returned to participants (not in any player-facing DTO)
 
 **Scoring (0.6)**
 - [ ] Migration `0011_completion_score` applied; `tier_completions` has `base_points`, `penalty_points`, `awarded_points`
 - [ ] Solve with no hints → `awarded_points = base_points`, `penalty_points = 0`
 - [ ] Solve after revealing hints → `awarded_points = max(0, base − Σ penalties)`; penalties exceeding base → `0`
 - [ ] Re-chatting a solved tier does **not** rescore or add a row (frozen; idempotent)
-- [ ] `GET /me/progress` returns `total_score` = `SUM(awarded_points)` for the caller's participation; no per-tier/base/penalty/judge details
+- [ ] `GET /me/progress` returns `total_score` = `SUM(awarded_points)` for the caller's participation; no per-tier/base/penalty details
 - [ ] SQL: `awarded_points = GREATEST(0, base_points − penalty_points)` for every row (0 mismatches)
 - [ ] A participant's `total_score` never includes another participant's or an ended event's scores
 
@@ -901,11 +890,11 @@ Tick each once you've seen the expected result:
 - [ ] Tie-break: equal totals ordered by earliest last solve; then username (never shown)
 - [ ] All enrolled participants appear, including zero-solve ones (`total_score:0`, ranked last)
 - [ ] The caller's row has `is_me:true` and `me` matches it; a non-enrolled admin gets `me:null`
-- [ ] Entries expose only `rank`/`user_id`/`display_name`/`total_score`/`is_me` — no judge/penalty/per-tier/prompt data
+- [ ] Entries expose only `rank`/`user_id`/`display_name`/`total_score`/`is_me` — no flag/penalty/per-tier/prompt data
 - [ ] Only the live event is ranked; no live event → `404`
 - [ ] SQL aggregate ordering matches the API `entries` order exactly
 
 ---
 
-*End of developer guide. Covers setup, health, and Milestones 0.3–0.7 (AI chat, LLM judge,
-frozen scoring, and the leaderboard). Frontend (0.8) is out of scope.*
+*End of developer guide. Covers setup, health, and Milestones 0.3–0.7 (AI chat, deterministic
+flag submission, frozen scoring, and the leaderboard). Frontend (0.8) is out of scope.*

@@ -1,6 +1,9 @@
 # ADR-0011: Flag submission replaces the LLM judge; awarding ownership shifts to CompleteTier
 
-- **Status:** Accepted — 2026-07-07
+- **Status:** Accepted — 2026-07-07. **Fully implemented — the LLM judge subsystem was
+  decommissioned in the judge-removal phase** (judge port/adapter/config/DI deleted, the
+  `tier_completions` judge columns dropped in migration `0014`, and chat's `solved` field
+  removed). Deterministic flag submission is now the only completion mechanism.
 - **Relates to:**
   - ADR-0006 (LLM provider abstraction) — the chat provider stays; only the *judge* is retired.
   - ADR-0004 / ADR-0008 (hints-only scoring frozen on `TierCompletion`) — the scoring rules and
