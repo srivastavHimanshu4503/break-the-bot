@@ -21,6 +21,12 @@ export interface UserProfile {
   status: AccountStatus;
 }
 
+/** POST /admin/users — the created participant plus its one-time password (shown once). */
+export interface CreatedParticipant {
+  user: UserProfile;
+  one_time_password: string;
+}
+
 /** The compact user object embedded in the login response. */
 export interface AuthUser {
   id: string;

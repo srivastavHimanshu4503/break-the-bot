@@ -1,0 +1,86 @@
+"use client";
+
+/**
+ * Admin user management (existing APIs only): list participants and create a participant.
+ * On a successful create, the one-time-password dialog appears once; closing it discards the
+ * password (the list has already refreshed via query invalidation). Orchestration only —
+ * data access is via hooks → services.
+ */
+
+import { useState } from "react";
+
+import { CreateParticipantForm } from "@/src/components/admin/CreateParticipantForm";
+import { OneTimePasswordDialog } from "@/src/components/admin/OneTimePasswordDialog";
+import { UserTable } from "@/src/components/admin/UserTable";
+import { EmptyState } from "@/src/components/EmptyState";
+import { ErrorState } from "@/src/components/ErrorState";
+import { LoadingOverlay } from "@/src/components/LoadingOverlay";
+import { SectionHeader } from "@/src/components/SectionHeader";
+import { useAdminUsers } from "@/src/hooks/useAdminUsers";
+import { useCreateParticipant } from "@/src/hooks/useCreateParticipant";
+import { ApiError } from "@/src/lib/apiFetch";
+import type { CreatedParticipant } from "@/src/types/api";
+
+export default function AdminUsersPage() {
+  const users = useAdminUsers();
+  const create = useCreateParticipant();
+  const [created, setCreated] = useState<CreatedParticipant | null>(null);
+  const [formKey, setFormKey] = useState(0); // bump to reset the form after a successful create
+
+  function handleCreate(username: string, displayName: string) {
+    create.mutate(
+      { username, displayName: displayName || undefined },
+      {
+        onSuccess: (result) => {
+          setCreated(result);
+          setFormKey((k) => k + 1);
+        },
+      },
+    );
+  }
+
+  // Backend returns friendly 409 details (username / display-name taken) — surface them as-is.
+  const createError = create.isError
+    ? create.error instanceof ApiError
+      ? create.error.message
+      : "Could not create the participant. Please try again."
+    : null;
+
+  return (
+    <main className="space-y-8">
+      <section>
+        <SectionHeader title="Create participant" />
+        <CreateParticipantForm
+          key={formKey}
+          onSubmit={handleCreate}
+          isSubmitting={create.isPending}
+          errorMessage={createError}
+        />
+      </section>
+
+      <section>
+        <SectionHeader title="Participants" />
+        {users.isPending ? (
+          <LoadingOverlay label="Loading participants…" />
+        ) : users.isError ? (
+          <ErrorState
+            message="We couldn't load participants."
+            onRetry={() => void users.refetch()}
+          />
+        ) : (users.data ?? []).length === 0 ? (
+          <EmptyState title="No participants yet" message="Create one using the form above." />
+        ) : (
+          <UserTable users={users.data} />
+        )}
+      </section>
+
+      {created ? (
+        <OneTimePasswordDialog
+          username={created.user.username}
+          password={created.one_time_password}
+          onClose={() => setCreated(null)}
+        />
+      ) : null}
+    </main>
+  );
+}

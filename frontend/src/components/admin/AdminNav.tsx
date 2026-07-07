@@ -3,8 +3,8 @@ import Link from "next/link";
 import { LogoutButton } from "@/src/components/LogoutButton";
 
 /**
- * Persistent admin header. Section links are added as their pages land in later phases (users,
- * events) — no links to routes that don't exist yet.
+ * Persistent admin header. Section links are added as their pages land in later phases
+ * (events next) — no links to routes that don't exist yet.
  */
 export function AdminNav() {
   return (
@@ -13,7 +13,12 @@ export function AdminNav() {
         <Link href="/admin" className="font-bold">
           Break the Bot — Admin
         </Link>
-        <LogoutButton />
+        <nav className="flex items-center gap-4 text-sm">
+          <Link href="/admin/users" className="text-slate-400 hover:underline">
+            Users
+          </Link>
+          <LogoutButton />
+        </nav>
       </div>
     </header>
   );
