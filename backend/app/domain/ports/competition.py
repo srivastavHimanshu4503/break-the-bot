@@ -111,14 +111,17 @@ class TierCompletionRepository(Protocol):
         participation_id: UUID,
         tier_id: UUID,
         solved_at: datetime,
-        judge_confidence: float,
-        judge_explanation: str,
-        judge_model: str,
+        judge_confidence: float | None = None,
+        judge_explanation: str | None = None,
+        judge_model: str | None = None,
         base_points: int,
         penalty_points: int,
         awarded_points: int,
     ) -> TierCompletion:
-        """Record a solved tier (unique per participation+tier), with the frozen score."""
+        """Record a solved tier (unique per participation+tier), with the frozen score.
+
+        The judge verdict is optional (ADR-0011): non-judge solves (e.g. SUBMIT_FLAG via
+        CompleteTier) leave it unset; the existing judge path still passes it explicitly."""
         ...
 
 
