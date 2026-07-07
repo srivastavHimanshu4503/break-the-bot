@@ -46,6 +46,15 @@ class TierModel(Base):
     provider: Mapped[str | None] = mapped_column(String(100), nullable=True)
     model: Mapped[str | None] = mapped_column(String(100), nullable=True)
     base_points: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # How the tier is solved (ADR-0011). Stored as the SolveStrategy enum value string.
+    # server_default backfills existing rows and lets the current create path (which does not
+    # set this column) rely on the DB default during the transition.
+    solve_strategy: Mapped[str] = mapped_column(
+        String(32), nullable=False, server_default="submit_flag"
+    )
+    # Secret answer for SUBMIT_FLAG tiers (e.g. "BTB{OPEN_SESAME_7742}"). Server-side only;
+    # never serialized to participants. Nullable: legacy tiers have none.
+    flag: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

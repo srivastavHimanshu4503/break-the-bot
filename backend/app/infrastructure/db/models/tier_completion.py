@@ -42,9 +42,11 @@ class TierCompletionModel(Base):
         Uuid(), ForeignKey("tiers.id"), nullable=False, index=True
     )
     solved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    judge_confidence: Mapped[float] = mapped_column(Float, nullable=False)
-    judge_explanation: Mapped[str] = mapped_column(Text, nullable=False)
-    judge_model: Mapped[str] = mapped_column(String(100), nullable=False)
+    # Judge verdict — nullable as of ADR-0011: solves recorded by non-judge strategies
+    # (e.g. SUBMIT_FLAG via CompleteTier) leave these NULL. Historical rows retain their values.
+    judge_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    judge_explanation: Mapped[str | None] = mapped_column(Text, nullable=True)
+    judge_model: Mapped[str | None] = mapped_column(String(100), nullable=True)
     # Score frozen at solve time (ADR-0008): snapshots, immune to later config/hint edits.
     base_points: Mapped[int] = mapped_column(Integer, nullable=False)
     penalty_points: Mapped[int] = mapped_column(Integer, nullable=False)
