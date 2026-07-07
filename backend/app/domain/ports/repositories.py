@@ -58,6 +58,15 @@ class UserRepository(Protocol):
 
     async def update_display_name(self, user_id: UUID, display_name: str) -> None: ...
 
+    async def admin_exists(self) -> bool:
+        """Return True if at least one admin-role account already exists.
+
+        Used to enforce the single-administrator rule at the application layer (Issue #2):
+        admin creation is refused when one already exists. Implemented by the adapter in
+        Phase 2; nothing calls it until the CreateAdmin use case lands in Phase 3.
+        """
+        ...
+
     async def list_participants(self) -> list[User]:
         """Return all participant-role accounts (for admin listing)."""
         ...
