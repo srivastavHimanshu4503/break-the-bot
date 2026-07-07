@@ -16,14 +16,16 @@ import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
 import { LoadingOverlay } from "@/src/components/LoadingOverlay";
 import { SectionHeader } from "@/src/components/SectionHeader";
+import { useToast } from "@/src/components/ToastProvider";
 import { useAdminUsers } from "@/src/hooks/useAdminUsers";
 import { useCreateParticipant } from "@/src/hooks/useCreateParticipant";
-import { ApiError } from "@/src/lib/apiFetch";
+import { apiErrorMessage } from "@/src/lib/apiFetch";
 import type { CreatedParticipant } from "@/src/types/api";
 
 export default function AdminUsersPage() {
   const users = useAdminUsers();
   const create = useCreateParticipant();
+  const { showToast } = useToast();
   const [created, setCreated] = useState<CreatedParticipant | null>(null);
   const [formKey, setFormKey] = useState(0); // bump to reset the form after a successful create
 
@@ -34,6 +36,7 @@ export default function AdminUsersPage() {
         onSuccess: (result) => {
           setCreated(result);
           setFormKey((k) => k + 1);
+          showToast("Participant created.");
         },
       },
     );
@@ -41,9 +44,7 @@ export default function AdminUsersPage() {
 
   // Backend returns friendly 409 details (username / display-name taken) — surface them as-is.
   const createError = create.isError
-    ? create.error instanceof ApiError
-      ? create.error.message
-      : "Could not create the participant. Please try again."
+    ? apiErrorMessage(create.error, "Could not create the participant. Please try again.")
     : null;
 
   return (

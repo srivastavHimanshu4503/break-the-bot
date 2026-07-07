@@ -20,11 +20,7 @@ import { useActivateEvent } from "@/src/hooks/useActivateEvent";
 import { useAdminEvents } from "@/src/hooks/useAdminEvents";
 import { useCreateEvent } from "@/src/hooks/useCreateEvent";
 import { useEndEvent } from "@/src/hooks/useEndEvent";
-import { ApiError } from "@/src/lib/apiFetch";
-
-function errorText(err: unknown, fallback: string): string {
-  return err instanceof ApiError ? err.message : fallback;
-}
+import { apiErrorMessage } from "@/src/lib/apiFetch";
 
 export default function AdminEventsPage() {
   const events = useAdminEvents();
@@ -49,18 +45,18 @@ export default function AdminEventsPage() {
   function handleActivate(eventId: string) {
     activate.mutate(eventId, {
       onSuccess: () => showToast("Event activated."),
-      onError: (err) => showToast(errorText(err, "Could not activate the event."), "error"),
+      onError: (err) => showToast(apiErrorMessage(err, "Could not activate the event."), "error"),
     });
   }
 
   function handleEnd(eventId: string) {
     end.mutate(eventId, {
       onSuccess: () => showToast("Event ended."),
-      onError: (err) => showToast(errorText(err, "Could not end the event."), "error"),
+      onError: (err) => showToast(apiErrorMessage(err, "Could not end the event."), "error"),
     });
   }
 
-  const createError = create.isError ? errorText(create.error, "Could not create the event.") : null;
+  const createError = create.isError ? apiErrorMessage(create.error, "Could not create the event.") : null;
   const pendingId = activate.isPending
     ? activate.variables
     : end.isPending

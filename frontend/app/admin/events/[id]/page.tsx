@@ -19,12 +19,8 @@ import { useToast } from "@/src/components/ToastProvider";
 import { useAddHint } from "@/src/hooks/useAddHint";
 import { useCreateTier } from "@/src/hooks/useCreateTier";
 import { useEventSummary } from "@/src/hooks/useEventSummary";
-import { ApiError } from "@/src/lib/apiFetch";
+import { apiErrorMessage } from "@/src/lib/apiFetch";
 import type { CreateTierPayload } from "@/src/types/api";
-
-function errorText(err: unknown, fallback: string): string {
-  return err instanceof ApiError ? err.message : fallback;
-}
 
 export default function AdminEventDetailPage({ params }: { params: { id: string } }) {
   const eventId = params.id;
@@ -57,13 +53,13 @@ export default function AdminEventDetailPage({ params }: { params: { id: string 
           showToast("Hint added.");
           setHintResetTick((t) => t + 1);
         },
-        onError: (err) => showToast(errorText(err, "Could not add the hint."), "error"),
+        onError: (err) => showToast(apiErrorMessage(err, "Could not add the hint."), "error"),
       },
     );
   }
 
   const createTierError = createTier.isError
-    ? errorText(createTier.error, "Could not create the tier.")
+    ? apiErrorMessage(createTier.error, "Could not create the tier.")
     : null;
   const addingTierId = addHint.isPending ? (addHint.variables?.tierId ?? null) : null;
 

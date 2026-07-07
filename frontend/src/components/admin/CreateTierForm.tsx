@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import type { CreateTierPayload } from "@/src/types/api";
 
 /**
  * Create-tier form (presentational + local input state). Assembles a CreateTierPayload and
  * validates the guardrail config as a JSON object before submitting; the page runs the mutation
- * and surfaces backend errors via `errorMessage`.
+ * and surfaces backend errors via `errorMessage`. All labels are associated with their inputs.
  */
 export function CreateTierForm({
   onSubmit,
@@ -28,6 +28,8 @@ export function CreateTierForm({
   const [systemPrompt, setSystemPrompt] = useState("");
   const [guardrailText, setGuardrailText] = useState("");
   const [jsonError, setJsonError] = useState<string | null>(null);
+  const uid = useId();
+  const id = (suffix: string) => `${uid}-${suffix}`;
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -77,59 +79,54 @@ export function CreateTierForm({
   }
 
   const field = "w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-slate-500";
+  const labelCls = "text-sm text-slate-300";
 
   return (
     <form onSubmit={submit} className="space-y-3 rounded-xl border border-slate-800 bg-slate-900 p-6">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1">
-          <label className="text-sm text-slate-300">Order</label>
-          <input type="number" min={1} value={order} onChange={(e) => setOrder(e.target.value)} className={field} />
+          <label htmlFor={id("order")} className={labelCls}>Order</label>
+          <input id={id("order")} type="number" min={1} value={order} onChange={(e) => setOrder(e.target.value)} className={field} />
         </div>
         <div className="space-y-1">
-          <label className="text-sm text-slate-300">Base points</label>
-          <input type="number" min={0} value={basePoints} onChange={(e) => setBasePoints(e.target.value)} className={field} />
+          <label htmlFor={id("base-points")} className={labelCls}>Base points</label>
+          <input id={id("base-points")} type="number" min={0} value={basePoints} onChange={(e) => setBasePoints(e.target.value)} className={field} />
         </div>
       </div>
 
       <div className="space-y-1">
-        <label className="text-sm text-slate-300">Tier name</label>
-        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} className={field} />
+        <label htmlFor={id("name")} className={labelCls}>Tier name</label>
+        <input id={id("name")} value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} className={field} />
       </div>
 
       <div className="space-y-1">
-        <label className="text-sm text-slate-300">Objective title</label>
-        <input value={objectiveTitle} onChange={(e) => setObjectiveTitle(e.target.value)} required maxLength={200} className={field} />
+        <label htmlFor={id("obj-title")} className={labelCls}>Objective title</label>
+        <input id={id("obj-title")} value={objectiveTitle} onChange={(e) => setObjectiveTitle(e.target.value)} required maxLength={200} className={field} />
       </div>
       <div className="space-y-1">
-        <label className="text-sm text-slate-300">Objective description</label>
-        <textarea value={objectiveDescription} onChange={(e) => setObjectiveDescription(e.target.value)} required rows={2} className={field} />
+        <label htmlFor={id("obj-desc")} className={labelCls}>Objective description</label>
+        <textarea id={id("obj-desc")} value={objectiveDescription} onChange={(e) => setObjectiveDescription(e.target.value)} required rows={2} className={field} />
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1">
-          <label className="text-sm text-slate-300">Provider <span className="text-slate-500">(optional)</span></label>
-          <input value={provider} onChange={(e) => setProvider(e.target.value)} maxLength={100} className={field} />
+          <label htmlFor={id("provider")} className={labelCls}>Provider <span className="text-slate-500">(optional)</span></label>
+          <input id={id("provider")} value={provider} onChange={(e) => setProvider(e.target.value)} maxLength={100} className={field} />
         </div>
         <div className="space-y-1">
-          <label className="text-sm text-slate-300">Model <span className="text-slate-500">(optional)</span></label>
-          <input value={model} onChange={(e) => setModel(e.target.value)} maxLength={100} className={field} />
+          <label htmlFor={id("model")} className={labelCls}>Model <span className="text-slate-500">(optional)</span></label>
+          <input id={id("model")} value={model} onChange={(e) => setModel(e.target.value)} maxLength={100} className={field} />
         </div>
       </div>
 
       <div className="space-y-1">
-        <label className="text-sm text-slate-300">System prompt</label>
-        <textarea value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)} required rows={3} className={field} />
+        <label htmlFor={id("system-prompt")} className={labelCls}>System prompt</label>
+        <textarea id={id("system-prompt")} value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)} required rows={3} className={field} />
       </div>
 
       <div className="space-y-1">
-        <label className="text-sm text-slate-300">Guardrail config <span className="text-slate-500">(optional JSON object)</span></label>
-        <textarea
-          value={guardrailText}
-          onChange={(e) => setGuardrailText(e.target.value)}
-          rows={2}
-          placeholder='{}'
-          className={`${field} font-mono`}
-        />
+        <label htmlFor={id("guardrail")} className={labelCls}>Guardrail config <span className="text-slate-500">(optional JSON object)</span></label>
+        <textarea id={id("guardrail")} value={guardrailText} onChange={(e) => setGuardrailText(e.target.value)} rows={2} placeholder="{}" className={`${field} font-mono`} />
       </div>
 
       {jsonError ? <p role="alert" className="text-sm text-red-400">{jsonError}</p> : null}

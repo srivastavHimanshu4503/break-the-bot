@@ -1,9 +1,12 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
 /**
  * Shown once after a participant is created: the generated one-time password to hand off. The
  * password is never persisted client-side; closing the dialog discards it (the list has
- * already refreshed in the background).
+ * already refreshed in the background). Keyboard-accessible: focus moves to the close button on
+ * open, and Escape closes.
  */
 export function OneTimePasswordDialog({
   username,
@@ -14,6 +17,17 @@ export function OneTimePasswordDialog({
   password: string;
   onClose: () => void;
 }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
@@ -42,6 +56,7 @@ export function OneTimePasswordDialog({
 
         <div className="mt-5 flex justify-end">
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
             className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500"

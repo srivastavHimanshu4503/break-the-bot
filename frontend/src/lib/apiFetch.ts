@@ -79,3 +79,12 @@ export const api = client("/api/backend");
 
 /** Auth/session client for the cookie-managing BFF handlers. */
 export const authApi = client("/api");
+
+/**
+ * Extract a user-facing message from a thrown error: the backend's friendly `ApiError` detail
+ * when available, otherwise a caller-provided fallback. Shared so pages don't each re-implement
+ * the `err instanceof ApiError ? err.message : fallback` branch.
+ */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof ApiError ? error.message : fallback;
+}
