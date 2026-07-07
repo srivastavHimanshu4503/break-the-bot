@@ -7,10 +7,10 @@
  * data access is via hooks → services.
  */
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { CreateParticipantForm } from "@/src/components/admin/CreateParticipantForm";
-import { OneTimePasswordDialog } from "@/src/components/admin/OneTimePasswordDialog";
 import { UserTable } from "@/src/components/admin/UserTable";
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
@@ -21,6 +21,14 @@ import { useAdminUsers } from "@/src/hooks/useAdminUsers";
 import { useCreateParticipant } from "@/src/hooks/useCreateParticipant";
 import { apiErrorMessage } from "@/src/lib/apiFetch";
 import type { CreatedParticipant } from "@/src/types/api";
+
+// Interaction-only modal (shown only after a successful create) — deferred from the initial
+// /admin/users chunk until it's first needed.
+const OneTimePasswordDialog = dynamic(
+  () =>
+    import("@/src/components/admin/OneTimePasswordDialog").then((m) => m.OneTimePasswordDialog),
+  { ssr: false },
+);
 
 export default function AdminUsersPage() {
   const users = useAdminUsers();

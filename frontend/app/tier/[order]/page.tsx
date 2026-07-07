@@ -9,6 +9,7 @@
  * API call.
  */
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -19,7 +20,6 @@ import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
 import { HintList } from "@/src/components/HintList";
 import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
-import { RevealHintDialog } from "@/src/components/RevealHintDialog";
 import { SectionHeader } from "@/src/components/SectionHeader";
 import { SolvedBanner } from "@/src/components/SolvedBanner";
 import { useChat } from "@/src/hooks/useChat";
@@ -27,6 +27,13 @@ import { useRevealHint } from "@/src/hooks/useRevealHint";
 import { useTier } from "@/src/hooks/useTier";
 import { ApiError } from "@/src/lib/apiFetch";
 import type { HintState } from "@/src/types/api";
+
+// Interaction-only modal (shown only when a hint reveal is initiated) — deferred from the
+// initial /tier/[order] chunk until it's first opened.
+const RevealHintDialog = dynamic(
+  () => import("@/src/components/RevealHintDialog").then((m) => m.RevealHintDialog),
+  { ssr: false },
+);
 
 export default function TierPage({ params }: { params: { order: string } }) {
   const order = Number(params.order);
