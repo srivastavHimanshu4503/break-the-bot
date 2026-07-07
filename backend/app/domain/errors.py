@@ -11,3 +11,11 @@ from __future__ import annotations
 
 class DisplayNameAlreadyExistsError(Exception):
     """Raised when a display name is already taken by another user (case-insensitive)."""
+
+
+class InvalidDisplayNameError(Exception):
+    """Raised when a display name is blank after normalization (e.g. whitespace-only input)."""
+
+
+class AdminAlreadyExistsError(Exception):
+    """Raised when creating an administrator but one already exists (single-admin rule)."""

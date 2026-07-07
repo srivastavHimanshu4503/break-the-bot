@@ -17,10 +17,12 @@ import string
 from dataclasses import dataclass
 
 from app.domain.entities.user import User
+from app.domain.errors import DisplayNameAlreadyExistsError
 from app.domain.ports.repositories import UserRepository
 from app.domain.ports.security import PasswordHasher
 from app.domain.ports.unit_of_work import UnitOfWork
 from app.domain.value_objects.account_status import AccountStatus
+from app.domain.value_objects.display_name import normalize_display_name
 from app.domain.value_objects.role import Role
 
 # Cryptographically strong source (NOT the `random` module) for generated passwords.
@@ -74,7 +76,12 @@ class CreateUser:
 
         plaintext = password or _generate_password()
         # Display name defaults to the username until the user changes it (decision).
-        resolved_display_name = (display_name or "").strip() or normalized
+        resolved_display_name = normalize_display_name(display_name or "") or normalized
+        # Friendly pre-check; the DB unique index is the authoritative guard (race-safe).
+        if await self._users.exists_by_display_name(resolved_display_name):
+            raise DisplayNameAlreadyExistsError(
+                f"Display name '{resolved_display_name}' is already taken."
+            )
 
         user = await self._users.create_user(
             username=normalized,

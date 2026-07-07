@@ -20,6 +20,7 @@ from app.api.schemas.participation import ProgressResponse
 from app.api.schemas.users import ProfileResponse, UpdateDisplayNameRequest
 from app.application.users.update_display_name import UpdateDisplayName
 from app.domain.entities.user import User
+from app.domain.errors import DisplayNameAlreadyExistsError, InvalidDisplayNameError
 from app.domain.ports.competition import (
     EventRepository,
     ParticipationRepository,
@@ -44,7 +45,17 @@ async def update_my_display_name(
     current_user: User = Depends(get_current_user),
     use_case: UpdateDisplayName = Depends(get_update_display_name_use_case),
 ) -> ProfileResponse:
-    updated = await use_case.execute(user=current_user, display_name=payload.display_name)
+    try:
+        updated = await use_case.execute(user=current_user, display_name=payload.display_name)
+    except InvalidDisplayNameError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Display name must not be blank.",
+        ) from exc
+    except DisplayNameAlreadyExistsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="That display name is already taken."
+        ) from exc
     return ProfileResponse.from_entity(updated)
 
 

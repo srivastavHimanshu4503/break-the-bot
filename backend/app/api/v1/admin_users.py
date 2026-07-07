@@ -21,6 +21,7 @@ from app.application.users.create_user import (
     InvalidUsernameError,
     UsernameAlreadyExistsError,
 )
+from app.domain.errors import DisplayNameAlreadyExistsError
 from app.domain.ports.repositories import UserRepository
 from app.domain.value_objects.role import Role
 
@@ -50,6 +51,10 @@ async def create_participant(
     except InvalidUsernameError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid username."
+        ) from exc
+    except DisplayNameAlreadyExistsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="That display name is already taken."
         ) from exc
 
     return CreatedUserResponse(
