@@ -11,4 +11,5 @@ export const queryKeys = {
   // Mirrors the AuthContext bootstrap key so a display-name change refreshes the app-wide user.
   authMe: ["auth", "me"] as const,
   adminUsers: ["admin", "users"] as const,
+  adminEvents: ["admin", "events"] as const,
 };
