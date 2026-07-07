@@ -112,5 +112,10 @@ follow as separate, independently reviewable phases.
   rows until a later cleanup migration removes them, and completions will exist in two shapes.
 - No submission audit or rate-limiting in V1 (no `flag_submissions` table); flag entropy is the
   only brute-force defense until this is revisited.
+- **Transitional flag state:** legacy judge-based tiers migrated in Phase 2 have `flag = NULL`,
+  so any flag submission compares against `None` and returns `correct = false` — those tiers
+  remain solvable only via the still-present judge path until the dedicated judge-removal phase.
+  This is an accepted, temporary state; after judge removal, every active tier is expected to
+  have a valid flag, and a tier without one is a configuration error rather than a normal state.
 - The admin UI only *warns* if an objective appears to contain its flag; it does not block, so a
   careless objective can still leak the answer (a product-quality risk, not a security hole).

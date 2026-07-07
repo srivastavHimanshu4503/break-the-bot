@@ -16,9 +16,11 @@ from app.api.dependencies import (
     get_list_visible_tiers_use_case,
     get_reveal_hint_use_case,
     get_send_message_use_case,
+    get_submit_flag_use_case,
     get_tier_detail_use_case,
 )
 from app.api.schemas.chat import ChatRequest, ChatResponse
+from app.api.schemas.flag import SubmitFlagRequest, SubmitFlagResponse
 from app.api.schemas.participation import (
     ParticipantTierResponse,
     RevealedHintResponse,
@@ -35,6 +37,7 @@ from app.application.participation.errors import (
 from app.application.participation.get_tier_detail import GetTierDetail
 from app.application.participation.list_visible_tiers import ListVisibleTiers
 from app.application.participation.reveal_hint import RevealHint
+from app.application.participation.submit_flag import SubmitFlag
 from app.domain.entities.user import User
 from app.domain.ports.llm import LLMError, LLMUnavailableError
 
@@ -175,4 +178,42 @@ async def chat(
         model=result.model,
         created_at=result.created_at,
         solved=result.solved,
+    )
+
+
+@router.post(
+    "/{order}/submit",
+    response_model=SubmitFlagResponse,
+    summary="Submit a flag for an unlocked tier; solves it on an exact match",
+)
+async def submit_flag(
+    order: int,
+    payload: SubmitFlagRequest,
+    current_user: User = Depends(get_current_user),
+    use_case: SubmitFlag = Depends(get_submit_flag_use_case),
+) -> SubmitFlagResponse:
+    try:
+        result = await use_case.execute(
+            user_id=current_user.id, order=order, submitted_flag=payload.flag
+        )
+    except NoLiveEventError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No live event.") from exc
+    except NotEnrolledError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="You are not enrolled in the current event.",
+        ) from exc
+    except TierNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Tier not found in the current event."
+        ) from exc
+    except TierLockedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="This tier is locked."
+        ) from exc
+    # A wrong flag is a normal outcome, not an error: 200 with correct=false.
+    return SubmitFlagResponse(
+        correct=result.correct,
+        already_solved=result.already_solved,
+        awarded_points=result.awarded_points,
     )

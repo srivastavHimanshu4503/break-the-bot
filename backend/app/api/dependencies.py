@@ -18,10 +18,12 @@ from app.application.events.create_event import CreateEvent
 from app.application.leaderboard.get_leaderboard import GetLeaderboard
 from app.application.events.set_event_status import SetEventStatus
 from app.application.chat.send_message import SendMessage
+from app.application.completion.complete_tier import CompleteTier
 from app.application.participation.enroll import EnrollInEvent
 from app.application.participation.get_tier_detail import GetTierDetail
 from app.application.participation.list_visible_tiers import ListVisibleTiers
 from app.application.participation.reveal_hint import RevealHint
+from app.application.participation.submit_flag import SubmitFlag
 from app.application.tiers.add_hint import AddHint
 from app.application.tiers.add_tier import AddTier
 from app.application.users.create_user import CreateUser
@@ -326,6 +328,40 @@ def get_send_message_use_case(
         uow=uow,
         score_calculator=score_calculator,
         judge_min_confidence=settings.judge_min_confidence,
+    )
+
+
+def get_complete_tier_use_case(
+    completions: TierCompletionRepository = Depends(get_tier_completion_repository),
+    hints: HintRepository = Depends(get_hint_repository),
+    reveals: HintRevealRepository = Depends(get_hint_reveal_repository),
+    participations: ParticipationRepository = Depends(get_participation_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+    score_calculator: ScoreCalculator = Depends(get_score_calculator),
+) -> CompleteTier:
+    return CompleteTier(
+        completions=completions,
+        hints=hints,
+        reveals=reveals,
+        participations=participations,
+        uow=uow,
+        score_calculator=score_calculator,
+    )
+
+
+def get_submit_flag_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    participations: ParticipationRepository = Depends(get_participation_repository),
+    tiers: TierRepository = Depends(get_tier_repository),
+    completions: TierCompletionRepository = Depends(get_tier_completion_repository),
+    complete_tier: CompleteTier = Depends(get_complete_tier_use_case),
+) -> SubmitFlag:
+    return SubmitFlag(
+        events=events,
+        participations=participations,
+        tiers=tiers,
+        completions=completions,
+        complete_tier=complete_tier,
     )
 
 
