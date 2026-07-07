@@ -95,6 +95,60 @@ export interface RevealedHint {
   penalty_points: number;
 }
 
+/**
+ * Admin tier-authoring view (GET /admin/events/{id}/summary). Includes authoring-only fields
+ * (system_prompt, guardrail_config) — admin-only; these must never render on participant pages.
+ */
+export interface AdminTier {
+  id: string;
+  event_id: string;
+  order: number;
+  name: string;
+  system_prompt: string;
+  guardrail_config: Record<string, unknown>;
+  provider: string | null;
+  model: string | null;
+  base_points: number;
+  objective: ObjectiveInfo;
+}
+
+export interface AdminHint {
+  id: string;
+  tier_id: string;
+  order: number;
+  text: string;
+  penalty_points: number;
+}
+
+export interface AdminTierSummary {
+  tier: AdminTier;
+  hints: AdminHint[];
+}
+
+export interface AdminEventSummary {
+  event: EventInfo;
+  tiers: AdminTierSummary[];
+}
+
+/** Request bodies mirroring the backend AddTierRequest / AddHintRequest (not invented). */
+export interface CreateTierPayload {
+  order: number;
+  name: string;
+  system_prompt: string;
+  guardrail_config: Record<string, unknown>;
+  provider?: string | null;
+  model?: string | null;
+  base_points: number;
+  objective_title: string;
+  objective_description: string;
+}
+
+export interface AddHintPayload {
+  order: number;
+  text: string;
+  penalty_points: number;
+}
+
 /** POST /tiers/{order}/chat */
 export interface ChatResponse {
   conversation_id: string;

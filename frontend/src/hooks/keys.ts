@@ -12,4 +12,5 @@ export const queryKeys = {
   authMe: ["auth", "me"] as const,
   adminUsers: ["admin", "users"] as const,
   adminEvents: ["admin", "events"] as const,
+  adminEventSummary: (eventId: string) => ["admin", "events", eventId, "summary"] as const,
 };

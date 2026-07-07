@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Badge } from "@/src/components/Badge";
 import type { EventInfo } from "@/src/types/api";
 
@@ -41,7 +43,11 @@ export function EventTable({
             const busy = pendingId === event.id;
             return (
               <tr key={event.id}>
-                <td className="px-4 py-2 text-sm">{event.name}</td>
+                <td className="px-4 py-2 text-sm">
+                  <Link href={`/admin/events/${event.id}`} className="text-sky-400 hover:underline">
+                    {event.name}
+                  </Link>
+                </td>
                 <td className="px-4 py-2 text-sm">
                   <Badge variant={event.status === "live" ? "success" : "muted"}>
                     {event.status}
