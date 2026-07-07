@@ -21,6 +21,7 @@ from app.domain.entities.participation import Participation
 from app.domain.entities.tier_completion import TierCompletion
 from app.domain.entities.tier import Tier
 from app.domain.value_objects.event_status import EventStatus
+from app.domain.value_objects.solve_strategy import SolveStrategy
 
 
 class EventRepository(Protocol):
@@ -53,6 +54,8 @@ class TierRepository(Protocol):
         base_points: int,
         objective_title: str,
         objective_description: str,
+        solve_strategy: SolveStrategy = SolveStrategy.SUBMIT_FLAG,
+        flag: str | None = None,
     ) -> Tier:
         """Create a tier together with its single objective (MVP)."""
         ...

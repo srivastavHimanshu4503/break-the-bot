@@ -15,6 +15,7 @@ from app.domain.entities.objective import Objective
 from app.domain.entities.tier import Tier
 from app.domain.ports.competition import EventRepository, TierRepository
 from app.domain.ports.unit_of_work import UnitOfWork
+from app.domain.value_objects.solve_strategy import SolveStrategy
 
 
 class EventNotFoundError(Exception):
@@ -52,6 +53,8 @@ class AddTier:
         base_points: int,
         objective_title: str,
         objective_description: str,
+        solve_strategy: SolveStrategy = SolveStrategy.SUBMIT_FLAG,
+        flag: str | None = None,
     ) -> AddTierResult:
         if await self._events.get_by_id(event_id) is None:
             raise EventNotFoundError("Event not found.")
@@ -70,6 +73,8 @@ class AddTier:
             base_points=base_points,
             objective_title=objective_title,
             objective_description=objective_description,
+            solve_strategy=solve_strategy,
+            flag=flag,
         )
         await self._uow.commit()
 

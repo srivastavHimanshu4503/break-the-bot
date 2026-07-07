@@ -99,6 +99,9 @@ export interface RevealedHint {
  * Admin tier-authoring view (GET /admin/events/{id}/summary). Includes authoring-only fields
  * (system_prompt, guardrail_config) — admin-only; these must never render on participant pages.
  */
+/** How a tier is solved. V1 supports only SUBMIT_FLAG; kept as the future extension point. */
+export type SolveStrategy = "submit_flag";
+
 export interface AdminTier {
   id: string;
   event_id: string;
@@ -109,6 +112,9 @@ export interface AdminTier {
   provider: string | null;
   model: string | null;
   base_points: number;
+  // Admin-only (never on participant pages): how the tier is solved and its stored flag.
+  solve_strategy: SolveStrategy;
+  flag: string | null;
   objective: ObjectiveInfo;
 }
 
@@ -141,6 +147,9 @@ export interface CreateTierPayload {
   base_points: number;
   objective_title: string;
   objective_description: string;
+  solve_strategy: SolveStrategy;
+  // The secret flag (e.g. "BTB{...}"); server-side only, never returned to participants.
+  flag?: string | null;
 }
 
 export interface AddHintPayload {
@@ -156,6 +165,13 @@ export interface ChatResponse {
   model: string;
   created_at: string;
   solved: boolean;
+}
+
+/** POST /tiers/{order}/submit — deterministic flag submission (ADR-0011). */
+export interface SubmitFlagResponse {
+  correct: boolean;
+  already_solved: boolean;
+  awarded_points: number | null;
 }
 
 /** GET /leaderboard */

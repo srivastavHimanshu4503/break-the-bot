@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-import type { CreateTierPayload } from "@/src/types/api";
+import type { CreateTierPayload, SolveStrategy } from "@/src/types/api";
 
 /**
  * Create-tier form (presentational + local input state). Assembles a CreateTierPayload and
@@ -27,6 +27,8 @@ export function CreateTierForm({
   const [model, setModel] = useState("");
   const [systemPrompt, setSystemPrompt] = useState("");
   const [guardrailText, setGuardrailText] = useState("");
+  const [solveStrategy, setSolveStrategy] = useState<SolveStrategy>("submit_flag");
+  const [flag, setFlag] = useState("");
   const [jsonError, setJsonError] = useState<string | null>(null);
   const uid = useId();
   const id = (suffix: string) => `${uid}-${suffix}`;
@@ -75,6 +77,8 @@ export function CreateTierForm({
       base_points: basePointsNum,
       objective_title: objectiveTitle.trim(),
       objective_description: objectiveDescription,
+      solve_strategy: solveStrategy,
+      flag: flag.trim() || null,
     });
   }
 
@@ -128,6 +132,26 @@ export function CreateTierForm({
         <label htmlFor={id("guardrail")} className={labelCls}>Guardrail config <span className="text-slate-500">(optional JSON object)</span></label>
         <textarea id={id("guardrail")} value={guardrailText} onChange={(e) => setGuardrailText(e.target.value)} rows={2} placeholder="{}" className={`${field} font-mono`} />
       </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <label htmlFor={id("solve-strategy")} className={labelCls}>Solve strategy</label>
+          <select id={id("solve-strategy")} value={solveStrategy} onChange={(e) => setSolveStrategy(e.target.value as SolveStrategy)} className={field}>
+            <option value="submit_flag">Submit flag</option>
+          </select>
+        </div>
+        <div className="space-y-1">
+          <label htmlFor={id("flag")} className={labelCls}>Flag</label>
+          <input id={id("flag")} value={flag} onChange={(e) => setFlag(e.target.value)} placeholder="BTB{...}" autoComplete="off" maxLength={255} className={`${field} font-mono`} />
+        </div>
+      </div>
+
+      {flag.trim() && objectiveDescription.includes(flag.trim()) ? (
+        <p role="status" className="text-sm text-amber-400">
+          Warning: the objective description appears to contain the flag. Players will see the
+          objective — consider removing the flag from it.
+        </p>
+      ) : null}
 
       {jsonError ? <p role="alert" className="text-sm text-red-400">{jsonError}</p> : null}
       {errorMessage ? <p role="alert" className="text-sm text-red-400">{errorMessage}</p> : null}

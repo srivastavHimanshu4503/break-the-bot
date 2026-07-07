@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from app.domain.entities.hint import Hint
 from app.domain.entities.objective import Objective
 from app.domain.entities.tier import Tier
+from app.domain.value_objects.solve_strategy import SolveStrategy
 
 
 class AddHintRequest(BaseModel):
@@ -51,6 +52,12 @@ class AddTierRequest(BaseModel):
     base_points: int = Field(default=0, ge=0)
     objective_title: str = Field(min_length=1, max_length=200)
     objective_description: str = Field(min_length=1)
+    # How the tier is solved (ADR-0011). V1 supports only SUBMIT_FLAG; the enum default keeps
+    # existing admin clients working without sending it.
+    solve_strategy: SolveStrategy = SolveStrategy.SUBMIT_FLAG
+    # Secret answer for SUBMIT_FLAG tiers (e.g. "BTB{OPEN_SESAME_7742}"). Server-side only;
+    # never returned to participants.
+    flag: str | None = Field(default=None, max_length=255)
 
 
 class ObjectiveResponse(BaseModel):
@@ -79,6 +86,10 @@ class TierAdminResponse(BaseModel):
     provider: str | None
     model: str | None
     base_points: int
+    # Admin-only view: the solve strategy and the stored flag are returned here (this endpoint
+    # is behind require_admin) so an admin can confirm what they configured.
+    solve_strategy: SolveStrategy
+    flag: str | None
     objective: ObjectiveResponse
 
     @classmethod
@@ -93,5 +104,7 @@ class TierAdminResponse(BaseModel):
             provider=tier.provider,
             model=tier.model,
             base_points=tier.base_points,
+            solve_strategy=tier.solve_strategy,
+            flag=tier.flag,
             objective=ObjectiveResponse.from_entity(objective),
         )

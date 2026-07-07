@@ -65,6 +65,8 @@ class SQLAlchemyTierRepository:
         base_points: int,
         objective_title: str,
         objective_description: str,
+        solve_strategy: SolveStrategy = SolveStrategy.SUBMIT_FLAG,
+        flag: str | None = None,
     ) -> Tier:
         tier = TierModel(
             event_id=event_id,
@@ -75,6 +77,8 @@ class SQLAlchemyTierRepository:
             provider=provider,
             model=model,
             base_points=base_points,
+            solve_strategy=solve_strategy.value,
+            flag=flag,
         )
         # Set the child through the relationship so SQLAlchemy manages the foreign key.
         tier.objective = ObjectiveModel(
