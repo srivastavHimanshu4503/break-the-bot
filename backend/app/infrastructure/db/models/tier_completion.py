@@ -1,8 +1,8 @@
 """TierCompletion ORM model — the `tier_completions` table.
 
-An audit record of a solved tier, unique per (participation, tier). Stores the judge's
-verdict (confidence, explanation, model), when it was solved, and the score frozen at solve
-time (base points, total hint penalty applied, and the final awarded points — ADR-0008).
+An audit record of a solved tier, unique per (participation, tier). Stores when it was solved
+and the score frozen at solve time (base points, total hint penalty applied, and the final
+awarded points — ADR-0008).
 """
 
 from __future__ import annotations
@@ -12,11 +12,8 @@ from datetime import datetime
 
 from sqlalchemy import (
     DateTime,
-    Float,
     ForeignKey,
     Integer,
-    String,
-    Text,
     UniqueConstraint,
     Uuid,
     func,
@@ -42,9 +39,6 @@ class TierCompletionModel(Base):
         Uuid(), ForeignKey("tiers.id"), nullable=False, index=True
     )
     solved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    judge_confidence: Mapped[float] = mapped_column(Float, nullable=False)
-    judge_explanation: Mapped[str] = mapped_column(Text, nullable=False)
-    judge_model: Mapped[str] = mapped_column(String(100), nullable=False)
     # Score frozen at solve time (ADR-0008): snapshots, immune to later config/hint edits.
     base_points: Mapped[int] = mapped_column(Integer, nullable=False)
     penalty_points: Mapped[int] = mapped_column(Integer, nullable=False)

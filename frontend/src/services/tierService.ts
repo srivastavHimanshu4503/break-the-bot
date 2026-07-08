@@ -9,7 +9,12 @@
  */
 
 import { api, ApiError } from "@/src/lib/apiFetch";
-import type { ParticipantTier, RevealedHint, TierDetail } from "@/src/types/api";
+import type {
+  ParticipantTier,
+  RevealedHint,
+  SubmitFlagResponse,
+  TierDetail,
+} from "@/src/types/api";
 
 export const tierService = {
   getTiers: async (): Promise<ParticipantTier[]> => {
@@ -25,4 +30,7 @@ export const tierService = {
 
   revealHint: (tierId: string, hintId: string): Promise<RevealedHint> =>
     api.post<RevealedHint>(`/tiers/${tierId}/hints/${hintId}/reveal`),
+
+  submitFlag: (order: number, flag: string): Promise<SubmitFlagResponse> =>
+    api.post<SubmitFlagResponse>(`/tiers/${order}/submit`, { flag }),
 };

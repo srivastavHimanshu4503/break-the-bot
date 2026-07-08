@@ -64,6 +64,8 @@ async def add_tier(
             base_points=payload.base_points,
             objective_title=payload.objective_title,
             objective_description=payload.objective_description,
+            solve_strategy=payload.solve_strategy,
+            flag=payload.flag,
         )
     except EventNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.") from exc

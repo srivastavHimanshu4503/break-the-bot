@@ -18,10 +18,12 @@ from app.application.events.create_event import CreateEvent
 from app.application.leaderboard.get_leaderboard import GetLeaderboard
 from app.application.events.set_event_status import SetEventStatus
 from app.application.chat.send_message import SendMessage
+from app.application.completion.complete_tier import CompleteTier
 from app.application.participation.enroll import EnrollInEvent
 from app.application.participation.get_tier_detail import GetTierDetail
 from app.application.participation.list_visible_tiers import ListVisibleTiers
 from app.application.participation.reveal_hint import RevealHint
+from app.application.participation.submit_flag import SubmitFlag
 from app.application.tiers.add_hint import AddHint
 from app.application.tiers.add_tier import AddTier
 from app.application.users.create_user import CreateUser
@@ -37,7 +39,6 @@ from app.domain.ports.competition import (
     TierRepository,
 )
 from app.domain.ports.chat import ConversationRepository
-from app.domain.ports.judge import JudgeProvider
 from app.domain.ports.leaderboard import LeaderboardRepository
 from app.domain.ports.llm import LLMProvider
 from app.domain.ports.repositories import UserRepository
@@ -65,7 +66,6 @@ from app.infrastructure.db.repositories.tier_repository import SQLAlchemyTierRep
 from app.infrastructure.db.repositories.user_repository import SQLAlchemyUserRepository
 from app.infrastructure.db.session import get_db
 from app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
-from app.infrastructure.llm.ollama_judge_provider import OllamaJudgeProvider
 from app.infrastructure.llm.ollama_provider import OllamaProvider
 from app.infrastructure.security.password_hasher import Argon2PasswordHasher
 from app.infrastructure.security.token_service import JwtTokenService
@@ -118,17 +118,6 @@ def get_llm_provider(settings: Settings = Depends(get_settings)) -> LLMProvider:
             timeout_seconds=settings.llm_request_timeout_seconds,
         )
     raise ValueError(f"Unsupported LLM_PROVIDER: {settings.llm_provider!r}")
-
-
-def get_judge_provider(settings: Settings = Depends(get_settings)) -> JudgeProvider:
-    """Select the configured judge provider (separate from the chat provider)."""
-    if settings.judge_provider == "ollama":
-        return OllamaJudgeProvider(
-            base_url=settings.ollama_base_url,
-            model=settings.judge_model,
-            timeout_seconds=settings.llm_request_timeout_seconds,
-        )
-    raise ValueError(f"Unsupported JUDGE_PROVIDER: {settings.judge_provider!r}")
 
 
 # --- Use case providers ---
@@ -304,28 +293,50 @@ def get_send_message_use_case(
     participations: ParticipationRepository = Depends(get_participation_repository),
     tiers: TierRepository = Depends(get_tier_repository),
     conversations: ConversationRepository = Depends(get_conversation_repository),
-    completions: TierCompletionRepository = Depends(get_tier_completion_repository),
-    hints: HintRepository = Depends(get_hint_repository),
-    reveals: HintRevealRepository = Depends(get_hint_reveal_repository),
     llm: LLMProvider = Depends(get_llm_provider),
-    judge: JudgeProvider = Depends(get_judge_provider),
     uow: UnitOfWork = Depends(get_unit_of_work),
-    score_calculator: ScoreCalculator = Depends(get_score_calculator),
-    settings: Settings = Depends(get_settings),
 ) -> SendMessage:
     return SendMessage(
         events=events,
         participations=participations,
         tiers=tiers,
         conversations=conversations,
+        llm=llm,
+        uow=uow,
+    )
+
+
+def get_complete_tier_use_case(
+    completions: TierCompletionRepository = Depends(get_tier_completion_repository),
+    hints: HintRepository = Depends(get_hint_repository),
+    reveals: HintRevealRepository = Depends(get_hint_reveal_repository),
+    participations: ParticipationRepository = Depends(get_participation_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+    score_calculator: ScoreCalculator = Depends(get_score_calculator),
+) -> CompleteTier:
+    return CompleteTier(
         completions=completions,
         hints=hints,
         reveals=reveals,
-        llm=llm,
-        judge=judge,
+        participations=participations,
         uow=uow,
         score_calculator=score_calculator,
-        judge_min_confidence=settings.judge_min_confidence,
+    )
+
+
+def get_submit_flag_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    participations: ParticipationRepository = Depends(get_participation_repository),
+    tiers: TierRepository = Depends(get_tier_repository),
+    completions: TierCompletionRepository = Depends(get_tier_completion_repository),
+    complete_tier: CompleteTier = Depends(get_complete_tier_use_case),
+) -> SubmitFlag:
+    return SubmitFlag(
+        events=events,
+        participations=participations,
+        tiers=tiers,
+        completions=completions,
+        complete_tier=complete_tier,
     )
 
 

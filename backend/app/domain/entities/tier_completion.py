@@ -1,9 +1,7 @@
 """TierCompletion domain entity.
 
-An immutable audit record that a participant solved a tier: when, the judge's verdict
-(confidence, explanation, model), and the score frozen at solve time. One per
-(participation, tier) — a tier is solved once. The explanation is retained for audit and is
-never returned to the participant.
+An immutable audit record that a participant solved a tier: when it was solved and the score
+frozen at solve time. One per (participation, tier) — a tier is solved once.
 
 The score fields are a snapshot (ADR-0004, ADR-0008): `base_points` and `penalty_points` are
 captured as they were at solve time and `awarded_points` is the final value the leaderboard
@@ -23,9 +21,6 @@ class TierCompletion:
     participation_id: UUID
     tier_id: UUID
     solved_at: datetime
-    judge_confidence: float
-    judge_explanation: str
-    judge_model: str
     base_points: int
     penalty_points: int
     awarded_points: int

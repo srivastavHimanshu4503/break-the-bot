@@ -2,8 +2,8 @@
 
 Deliberately minimal: each row exposes only `rank`, `user_id`, `display_name`, and
 `total_score`, plus `is_me` so the frontend can highlight the caller. It does NOT expose
-per-tier breakdown, base/penalty points, judge details, or `last_solved_at` — those are
-internal scoring/tie-break signals.
+per-tier breakdown, base/penalty points, or `last_solved_at` — those are internal
+scoring/tie-break signals.
 """
 
 from __future__ import annotations

@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities.objective import Objective
 from app.domain.entities.tier import Tier
+from app.domain.value_objects.solve_strategy import SolveStrategy
 from app.infrastructure.db.models.tier import ObjectiveModel, TierModel
 
 
@@ -34,6 +35,8 @@ class SQLAlchemyTierRepository:
             provider=model.provider,
             model=model.model,
             base_points=model.base_points,
+            solve_strategy=SolveStrategy(model.solve_strategy),
+            flag=model.flag,
             created_at=model.created_at,
             updated_at=model.updated_at,
         )
@@ -62,6 +65,8 @@ class SQLAlchemyTierRepository:
         base_points: int,
         objective_title: str,
         objective_description: str,
+        solve_strategy: SolveStrategy = SolveStrategy.SUBMIT_FLAG,
+        flag: str | None = None,
     ) -> Tier:
         tier = TierModel(
             event_id=event_id,
@@ -72,6 +77,8 @@ class SQLAlchemyTierRepository:
             provider=provider,
             model=model,
             base_points=base_points,
+            solve_strategy=solve_strategy.value,
+            flag=flag,
         )
         # Set the child through the relationship so SQLAlchemy manages the foreign key.
         tier.objective = ObjectiveModel(

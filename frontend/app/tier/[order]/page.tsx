@@ -9,6 +9,7 @@
  * API call.
  */
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -19,14 +20,22 @@ import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
 import { HintList } from "@/src/components/HintList";
 import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
-import { RevealHintDialog } from "@/src/components/RevealHintDialog";
 import { SectionHeader } from "@/src/components/SectionHeader";
 import { SolvedBanner } from "@/src/components/SolvedBanner";
+import { SubmitFlagForm } from "@/src/components/SubmitFlagForm";
 import { useChat } from "@/src/hooks/useChat";
 import { useRevealHint } from "@/src/hooks/useRevealHint";
+import { useSubmitFlag } from "@/src/hooks/useSubmitFlag";
 import { useTier } from "@/src/hooks/useTier";
-import { ApiError } from "@/src/lib/apiFetch";
+import { ApiError, apiErrorMessage } from "@/src/lib/apiFetch";
 import type { HintState } from "@/src/types/api";
+
+// Interaction-only modal (shown only when a hint reveal is initiated) — deferred from the
+// initial /tier/[order] chunk until it's first opened.
+const RevealHintDialog = dynamic(
+  () => import("@/src/components/RevealHintDialog").then((m) => m.RevealHintDialog),
+  { ssr: false },
+);
 
 export default function TierPage({ params }: { params: { order: string } }) {
   const order = Number(params.order);
@@ -34,12 +43,16 @@ export default function TierPage({ params }: { params: { order: string } }) {
   const tier = useTier(order);
   const reveal = useRevealHint();
   const chat = useChat(order);
+  const submit = useSubmitFlag(order);
   const [selected, setSelected] = useState<HintState | null>(null);
 
   // Session-local transcript (approved MVP limitation: refreshing clears it).
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [lastMessage, setLastMessage] = useState<string | null>(null);
   const [solved, setSolved] = useState(false);
+  const [flagFeedback, setFlagFeedback] = useState<
+    { tone: "success" | "error"; text: string } | null
+  >(null);
 
   const status = tier.error instanceof ApiError ? tier.error.status : null;
 
@@ -58,6 +71,35 @@ export default function TierPage({ params }: { params: { order: string } }) {
     );
   }
 
+  function runSubmitFlag(flag: string) {
+    setFlagFeedback(null);
+    submit.mutate(flag, {
+      onSuccess: (result) => {
+        if (result.already_solved) {
+          setSolved(true);
+          setFlagFeedback({ tone: "success", text: "This tier is already solved." });
+        } else if (result.correct) {
+          setSolved(true);
+          setFlagFeedback({
+            tone: "success",
+            text:
+              result.awarded_points != null
+                ? `Correct! Tier solved (+${result.awarded_points} points).`
+                : "Correct! Tier solved.",
+          });
+        } else {
+          setFlagFeedback({ tone: "error", text: "Incorrect flag. Keep trying." });
+        }
+      },
+      onError: (err) => {
+        setFlagFeedback({
+          tone: "error",
+          text: apiErrorMessage(err, "Could not submit the flag. Please try again."),
+        });
+      },
+    });
+  }
+
   function runSend(message: string, appendUser: boolean) {
     if (appendUser) {
       setTurns((prev) => [...prev, { id: crypto.randomUUID(), role: "user", content: message }]);
@@ -69,7 +111,6 @@ export default function TierPage({ params }: { params: { order: string } }) {
           ...prev,
           { id: crypto.randomUUID(), role: "assistant", content: result.assistant_message },
         ]);
-        if (result.solved) setSolved(true);
       },
     });
   }
@@ -144,6 +185,18 @@ export default function TierPage({ params }: { params: { order: string } }) {
           />
         ) : null}
         <ChatComposer onSend={(message) => runSend(message, true)} disabled={chat.isPending} />
+      </section>
+
+      <section className="space-y-3">
+        <SectionHeader
+          title="Submit Flag"
+          subtitle="Found the flag in the chat? Paste it here to solve this tier."
+        />
+        <SubmitFlagForm
+          onSubmit={runSubmitFlag}
+          isSubmitting={submit.isPending}
+          feedback={flagFeedback}
+        />
       </section>
 
       {selected ? (
