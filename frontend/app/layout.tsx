@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
+import Header from "@/src/components/Header";
 
 export const metadata: Metadata = {
   title: "Break the Bot",
@@ -17,10 +18,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-slate-950 text-slate-100 antialiased">
-        <Providers>{children}</Providers>
-      </body>
-    </html>
-  );
+  <html lang="en" className="dark">
+    <body className="flex min-h-screen flex-col bg-slate-950 text-slate-100 antialiased">
+      <Providers>
+        <Header />
+        <main className="flex-1">{children}</main>
+      </Providers>
+    </body>
+  </html>
+);
 }
+
