@@ -30,6 +30,8 @@ import { useTier } from "@/src/hooks/useTier";
 import { ApiError, apiErrorMessage } from "@/src/lib/apiFetch";
 import type { HintState } from "@/src/types/api";
 
+import confetti from "canvas-confetti";
+
 // Interaction-only modal (shown only when a hint reveal is initiated) — deferred from the
 // initial /tier/[order] chunk until it's first opened.
 const RevealHintDialog = dynamic(
@@ -71,12 +73,39 @@ export default function TierPage({ params }: { params: { order: string } }) {
     );
   }
 
+  function celebrate() {
+  const defaults = {
+    spread: 70,
+    ticks: 200,
+    gravity: 1.2,
+    startVelocity: 55,
+    zIndex: 9999,
+  };
+
+  // Bottom-left
+  confetti({
+    ...defaults,
+    particleCount: 150,
+    angle: 60,
+    origin: { x: 0, y: 1 },
+  });
+
+  // Bottom-right
+  confetti({
+    ...defaults,
+    particleCount: 150,
+    angle: 120,
+    origin: { x: 1, y: 1 },
+  });
+}
+
   function runSubmitFlag(flag: string) {
     setFlagFeedback(null);
     submit.mutate(flag, {
       onSuccess: (result) => {
         if (result.already_solved) {
           setSolved(true);
+          celebrate();
           setFlagFeedback({ tone: "success", text: "This tier is already solved." });
         } else if (result.correct) {
           setSolved(true);
@@ -87,6 +116,7 @@ export default function TierPage({ params }: { params: { order: string } }) {
                 ? `Correct! Tier solved (+${result.awarded_points} points).`
                 : "Correct! Tier solved.",
           });
+          celebrate();
         } else {
           setFlagFeedback({ tone: "error", text: "Incorrect flag. Keep trying." });
         }

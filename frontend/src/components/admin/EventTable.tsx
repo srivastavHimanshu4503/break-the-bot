@@ -75,7 +75,12 @@ export function EventTable({
                       {busy ? "Ending…" : "End"}
                     </button>
                   ) : (
-                    <span className="text-slate-600">—</span>
+                    <button
+                      type="button"
+                      className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-60"
+                    >
+                      {"Ended"}
+                    </button>
                   )}
                 </td>
               </tr>
