@@ -152,6 +152,9 @@ export interface CreateTierPayload {
   flag?: string | null;
 }
 
+/** Request body for PUT /admin/tiers/{id} — the editable representation (no `order`). */
+export type UpdateTierPayload = Omit<CreateTierPayload, "order">;
+
 export interface AddHintPayload {
   order: number;
   text: string;

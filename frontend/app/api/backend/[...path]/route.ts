@@ -57,6 +57,10 @@ export function POST(request: NextRequest, { params }: { params: { path: string[
   return proxy(request, params.path);
 }
 
+export function PUT(request: NextRequest, { params }: { params: { path: string[] } }) {
+  return proxy(request, params.path);
+}
+
 export function PATCH(request: NextRequest, { params }: { params: { path: string[] } }) {
   return proxy(request, params.path);
 }

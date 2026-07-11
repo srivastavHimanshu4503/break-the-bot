@@ -12,6 +12,7 @@ import type {
   AdminHint,
   AdminTier,
   CreateTierPayload,
+  UpdateTierPayload,
 } from "@/src/types/api";
 
 export const adminTierService = {
@@ -20,6 +21,9 @@ export const adminTierService = {
 
   createTier: (eventId: string, payload: CreateTierPayload): Promise<AdminTier> =>
     api.post<AdminTier>(`/admin/events/${eventId}/tiers`, payload),
+
+  updateTier: (tierId: string, payload: UpdateTierPayload): Promise<AdminTier> =>
+    api.put<AdminTier>(`/admin/tiers/${tierId}`, payload),
 
   addHint: (tierId: string, payload: AddHintPayload): Promise<AdminHint> =>
     api.post<AdminHint>(`/admin/tiers/${tierId}/hints`, payload),

@@ -66,6 +66,11 @@ function client(base: string) {
         method: "POST",
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
+    put: <T>(path: string, body?: unknown) =>
+      request<T>(base, path, {
+        method: "PUT",
+        body: body === undefined ? undefined : JSON.stringify(body),
+      }),
     patch: <T>(path: string, body?: unknown) =>
       request<T>(base, path, {
         method: "PATCH",
