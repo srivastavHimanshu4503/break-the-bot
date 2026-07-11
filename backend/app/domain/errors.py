@@ -19,3 +19,11 @@ class InvalidDisplayNameError(Exception):
 
 class AdminAlreadyExistsError(Exception):
     """Raised when creating an administrator but one already exists (single-admin rule)."""
+
+
+class TierObjectiveMissingError(Exception):
+    """Raised when a tier exists but has no objective row.
+
+    Every tier is created with exactly one objective (`add_tier`), enforced by the schema
+    (`objectives.tier_id` is NOT NULL UNIQUE, 1:1 cascade). Hitting this signals database
+    corruption, not a normal 'not found' case, so it must fail loudly rather than silently."""
