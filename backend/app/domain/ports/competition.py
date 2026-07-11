@@ -60,6 +60,25 @@ class TierRepository(Protocol):
         """Create a tier together with its single objective (MVP)."""
         ...
 
+    async def update_tier(
+        self,
+        *,
+        tier_id: UUID,
+        name: str,
+        system_prompt: str,
+        guardrail_config: dict[str, Any],
+        provider: str | None,
+        model: str | None,
+        base_points: int,
+        objective_title: str,
+        objective_description: str,
+        solve_strategy: SolveStrategy = SolveStrategy.SUBMIT_FLAG,
+        flag: str | None = None,
+    ) -> Tier | None:
+        """Update an existing tier and its objective in place. Returns the updated tier, or
+        None if no tier with `tier_id` exists. `order` and `event_id` are not editable."""
+        ...
+
     async def get_by_id(self, tier_id: UUID) -> Tier | None: ...
 
     async def get_by_event(self, event_id: UUID) -> list[Tier]:

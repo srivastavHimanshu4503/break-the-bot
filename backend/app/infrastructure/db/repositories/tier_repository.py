@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities.objective import Objective
 from app.domain.entities.tier import Tier
+from app.domain.errors import TierObjectiveMissingError
 from app.domain.value_objects.solve_strategy import SolveStrategy
 from app.infrastructure.db.models.tier import ObjectiveModel, TierModel
 
@@ -85,6 +86,49 @@ class SQLAlchemyTierRepository:
             title=objective_title, description=objective_description
         )
         self._session.add(tier)
+        await self._session.flush()
+        await self._session.refresh(tier)
+        return self._to_tier(tier)
+
+    async def update_tier(
+        self,
+        *,
+        tier_id: UUID,
+        name: str,
+        system_prompt: str,
+        guardrail_config: dict[str, Any],
+        provider: str | None,
+        model: str | None,
+        base_points: int,
+        objective_title: str,
+        objective_description: str,
+        solve_strategy: SolveStrategy = SolveStrategy.SUBMIT_FLAG,
+        flag: str | None = None,
+    ) -> Tier | None:
+        # Update in place; `order`/`event_id`/timestamps are not touched here. Does not commit —
+        # the use case owns the transaction via the UnitOfWork (same as add_tier).
+        tier = await self._session.get(TierModel, tier_id)
+        if tier is None:
+            return None
+        tier.name = name
+        tier.system_prompt = system_prompt
+        tier.guardrail_config = guardrail_config
+        tier.provider = provider
+        tier.model = model
+        tier.base_points = base_points
+        tier.solve_strategy = solve_strategy.value
+        tier.flag = flag
+        # Update the linked objective (queried the same way as get_objective, avoiding an async
+        # lazy-load). Every tier has exactly one objective (created by add_tier, enforced by the
+        # schema), so a missing one is corruption — fail loudly rather than silently succeed.
+        stmt = select(ObjectiveModel).where(ObjectiveModel.tier_id == tier_id)
+        objective = (await self._session.execute(stmt)).scalar_one_or_none()
+        if objective is None:
+            raise TierObjectiveMissingError(
+                f"Tier {tier_id} exists but has no objective row (data integrity violation)."
+            )
+        objective.title = objective_title
+        objective.description = objective_description
         await self._session.flush()
         await self._session.refresh(tier)
         return self._to_tier(tier)
