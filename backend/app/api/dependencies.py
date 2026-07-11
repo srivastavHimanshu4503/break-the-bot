@@ -26,6 +26,7 @@ from app.application.participation.reveal_hint import RevealHint
 from app.application.participation.submit_flag import SubmitFlag
 from app.application.tiers.add_hint import AddHint
 from app.application.tiers.add_tier import AddTier
+from app.application.tiers.update_tier import UpdateTier
 from app.application.users.create_user import CreateUser
 from app.application.users.update_display_name import UpdateDisplayName
 from app.core.config import Settings, get_settings
@@ -194,6 +195,13 @@ def get_add_tier_use_case(
     uow: UnitOfWork = Depends(get_unit_of_work),
 ) -> AddTier:
     return AddTier(events=events, tiers=tiers, uow=uow)
+
+
+def get_update_tier_use_case(
+    tiers: TierRepository = Depends(get_tier_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> UpdateTier:
+    return UpdateTier(tiers=tiers, uow=uow)
 
 
 # --- Competition: enrollment / participant view ---

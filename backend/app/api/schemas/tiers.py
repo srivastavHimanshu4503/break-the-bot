@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.domain.entities.hint import Hint
 from app.domain.entities.objective import Objective
@@ -42,22 +42,43 @@ class HintAdminResponse(BaseModel):
         )
 
 
-class AddTierRequest(BaseModel):
-    order: int = Field(ge=1)
+class TierFieldsBase(BaseModel):
+    """The editable fields shared by creating and updating a tier, with their validation.
+
+    `AddTierRequest` extends this with `order`; `UpdateTierRequest` is this base as-is. Keeping
+    the fields and rules here means the validation is defined once and applies to both."""
+
     name: str = Field(min_length=1, max_length=100)
+    objective_title: str = Field(min_length=1, max_length=200)
+    objective_description: str = Field(min_length=1)
     system_prompt: str = Field(min_length=1)
     guardrail_config: dict[str, Any] = Field(default_factory=dict)
     provider: str | None = Field(default=None, max_length=100)
     model: str | None = Field(default=None, max_length=100)
     base_points: int = Field(default=0, ge=0)
-    objective_title: str = Field(min_length=1, max_length=200)
-    objective_description: str = Field(min_length=1)
-    # How the tier is solved (ADR-0011). V1 supports only SUBMIT_FLAG; the enum default keeps
-    # existing admin clients working without sending it.
+    # How the tier is solved (ADR-0011). V1 supports only SUBMIT_FLAG.
     solve_strategy: SolveStrategy = SolveStrategy.SUBMIT_FLAG
     # Secret answer for SUBMIT_FLAG tiers (e.g. "BTB{OPEN_SESAME_7742}"). Server-side only;
     # never returned to participants.
     flag: str | None = Field(default=None, max_length=255)
+
+    @model_validator(mode="after")
+    def _require_flag_for_submit_flag(self) -> "TierFieldsBase":
+        # Since SUBMIT_FLAG is the only solve strategy, a tier is unsolvable without a flag, so
+        # the flag must not be empty/whitespace. Defined once here → enforced for create + update.
+        if self.solve_strategy == SolveStrategy.SUBMIT_FLAG and (
+            self.flag is None or not self.flag.strip()
+        ):
+            raise ValueError("A flag is required for SUBMIT_FLAG tiers.")
+        return self
+
+
+class AddTierRequest(TierFieldsBase):
+    order: int = Field(ge=1)
+
+
+class UpdateTierRequest(TierFieldsBase):
+    pass
 
 
 class ObjectiveResponse(BaseModel):

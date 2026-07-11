@@ -16,6 +16,7 @@ from app.api.dependencies import (
     get_event_repository,
     get_hint_repository,
     get_tier_repository,
+    get_update_tier_use_case,
     require_admin,
 )
 from app.api.schemas.admin import AdminEventSummaryResponse, AdminTierSummary
@@ -25,6 +26,7 @@ from app.api.schemas.tiers import (
     AddTierRequest,
     HintAdminResponse,
     TierAdminResponse,
+    UpdateTierRequest,
 )
 from app.application.tiers.add_hint import (
     AddHint,
@@ -36,6 +38,7 @@ from app.application.tiers.add_tier import (
     DuplicateTierOrderError,
     EventNotFoundError,
 )
+from app.application.tiers.update_tier import UpdateTier
 from app.domain.ports.competition import EventRepository, HintRepository, TierRepository
 
 router = APIRouter(dependencies=[Depends(require_admin)])
@@ -97,6 +100,36 @@ async def list_tiers(
         assert objective is not None  # every tier has exactly one objective (MVP)
         responses.append(TierAdminResponse.from_entities(tier, objective))
     return responses
+
+
+@router.put(
+    "/tiers/{tier_id}",
+    response_model=TierAdminResponse,
+    summary="Update an existing tier (full editable representation; order is not editable)",
+)
+async def update_tier(
+    tier_id: UUID,
+    payload: UpdateTierRequest,
+    use_case: UpdateTier = Depends(get_update_tier_use_case),
+) -> TierAdminResponse:
+    try:
+        result = await use_case.execute(
+            tier_id=tier_id,
+            name=payload.name,
+            system_prompt=payload.system_prompt,
+            guardrail_config=payload.guardrail_config,
+            provider=payload.provider,
+            model=payload.model,
+            base_points=payload.base_points,
+            objective_title=payload.objective_title,
+            objective_description=payload.objective_description,
+            solve_strategy=payload.solve_strategy,
+            flag=payload.flag,
+        )
+    except TierNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tier not found.") from exc
+    # TierObjectiveMissingError (data-integrity) is intentionally NOT caught -> HTTP 500.
+    return TierAdminResponse.from_entities(result.tier, result.objective)
 
 
 @router.post(
