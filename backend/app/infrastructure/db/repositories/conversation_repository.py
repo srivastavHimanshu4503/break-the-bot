@@ -8,13 +8,14 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities.conversation import Conversation
 from app.domain.entities.message import Message
 from app.domain.value_objects.message_role import MessageRole
 from app.infrastructure.db.models.conversation import ConversationModel, MessageModel
+from app.infrastructure.db.models.participation import ParticipationModel
 
 
 class SQLAlchemyConversationRepository:
@@ -86,3 +87,21 @@ class SQLAlchemyConversationRepository:
         )
         models = (await self._session.execute(stmt)).scalars().all()
         return [self._to_message(m) for m in models]
+
+    async def delete_for_event(self, event_id: UUID) -> None:
+        # Scope by the event's participations only. Delete messages first (FK -> conversations),
+        # then the conversations. Does not commit — the use case owns the transaction.
+        participation_ids = select(ParticipationModel.id).where(
+            ParticipationModel.event_id == event_id
+        )
+        conversation_ids = select(ConversationModel.id).where(
+            ConversationModel.participation_id.in_(participation_ids)
+        )
+        await self._session.execute(
+            delete(MessageModel).where(MessageModel.conversation_id.in_(conversation_ids))
+        )
+        await self._session.execute(
+            delete(ConversationModel).where(
+                ConversationModel.participation_id.in_(participation_ids)
+            )
+        )

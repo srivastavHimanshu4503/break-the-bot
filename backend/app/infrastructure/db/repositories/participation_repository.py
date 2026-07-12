@@ -56,3 +56,12 @@ class SQLAlchemyParticipationRepository:
             .where(ParticipationModel.id == participation_id)
             .values(current_unlocked_tier=current_unlocked_tier)
         )
+
+    async def reset_progress_for_event(self, event_id: UUID) -> None:
+        # Resets gameplay progress only; participation rows are neither created nor deleted.
+        # Does not commit — the use case owns the transaction via the UnitOfWork.
+        await self._session.execute(
+            update(ParticipationModel)
+            .where(ParticipationModel.event_id == event_id)
+            .values(current_unlocked_tier=1)
+        )

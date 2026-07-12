@@ -7,12 +7,13 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities.hint import Hint
 from app.domain.entities.hint_reveal import HintReveal
 from app.infrastructure.db.models.hint import HintModel, HintRevealModel
+from app.infrastructure.db.models.participation import ParticipationModel
 
 
 class SQLAlchemyHintRepository:
@@ -86,3 +87,14 @@ class SQLAlchemyHintRevealRepository:
         )
         models = (await self._session.execute(stmt)).scalars().all()
         return [self._to_entity(m) for m in models]
+
+    async def delete_for_event(self, event_id: UUID) -> None:
+        # Scope by the event's participations only. Does not commit — the use case owns the tx.
+        participation_ids = select(ParticipationModel.id).where(
+            ParticipationModel.event_id == event_id
+        )
+        await self._session.execute(
+            delete(HintRevealModel).where(
+                HintRevealModel.participation_id.in_(participation_ids)
+            )
+        )

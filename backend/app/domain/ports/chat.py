@@ -32,3 +32,8 @@ class ConversationRepository(Protocol):
     async def list_messages(self, conversation_id: UUID) -> list[Message]:
         """Return the conversation's messages ordered oldest-first."""
         ...
+
+    async def delete_for_event(self, event_id: UUID) -> None:
+        """Delete all conversations (and their messages) belonging to the event's
+        participations. Messages are removed before conversations (FK order)."""
+        ...

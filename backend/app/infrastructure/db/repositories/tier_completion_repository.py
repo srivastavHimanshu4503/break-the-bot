@@ -8,10 +8,11 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities.tier_completion import TierCompletion
+from app.infrastructure.db.models.participation import ParticipationModel
 from app.infrastructure.db.models.tier_completion import TierCompletionModel
 
 
@@ -70,3 +71,15 @@ class SQLAlchemyTierCompletionRepository:
         await self._session.flush()
         await self._session.refresh(model)
         return self._to_entity(model)
+
+    async def delete_for_event(self, event_id: UUID) -> None:
+        # Scope by the event's participations only, so no other event's data is touched.
+        # Does not commit — the use case owns the transaction.
+        participation_ids = select(ParticipationModel.id).where(
+            ParticipationModel.event_id == event_id
+        )
+        await self._session.execute(
+            delete(TierCompletionModel).where(
+                TierCompletionModel.participation_id.in_(participation_ids)
+            )
+        )

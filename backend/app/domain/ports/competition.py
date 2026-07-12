@@ -117,6 +117,11 @@ class ParticipationRepository(Protocol):
         """Set the participant's unlocked tier (used to advance progression on solve)."""
         ...
 
+    async def reset_progress_for_event(self, event_id: UUID) -> None:
+        """Reset gameplay progress for every participation in the event (set
+        current_unlocked_tier back to 1). Does NOT create or delete participations."""
+        ...
+
 
 class TierCompletionRepository(Protocol):
     async def get_for_participation_and_tier(
@@ -140,6 +145,10 @@ class TierCompletionRepository(Protocol):
         """Record a solved tier (unique per participation+tier), with the frozen score."""
         ...
 
+    async def delete_for_event(self, event_id: UUID) -> None:
+        """Delete all tier completions belonging to the event's participations."""
+        ...
+
 
 class HintRevealRepository(Protocol):
     async def is_revealed(self, participation_id: UUID, hint_id: UUID) -> bool: ...
@@ -149,3 +158,7 @@ class HintRevealRepository(Protocol):
         ...
 
     async def list_for_participation(self, participation_id: UUID) -> list[HintReveal]: ...
+
+    async def delete_for_event(self, event_id: UUID) -> None:
+        """Delete all hint reveals belonging to the event's participations."""
+        ...
