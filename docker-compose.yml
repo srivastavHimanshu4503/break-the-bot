@@ -37,8 +37,8 @@ services:
     container_name: btb-migrate
     command: ["alembic", "upgrade", "head"]
     env_file: ./backend/.env
-    environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://btb:btb@postgres:5432/btb}
+    # environment:
+    #   DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://btb:btb@postgres:5432/btb}
     depends_on:
       postgres:
         condition: service_healthy
@@ -72,7 +72,7 @@ services:
     environment:
       # Override the .env value so the container reaches Postgres by its compose
       # service name. The .env default targets localhost for non-Docker dev.
-      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://btb:btb@postgres:5432/btb}
+      # DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://btb:btb@postgres:5432/btb}
       # Reach the Ollama service by its compose name (chat is used from Phase 3 onward).
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
     ports:
