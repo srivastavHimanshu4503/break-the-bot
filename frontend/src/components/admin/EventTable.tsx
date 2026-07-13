@@ -19,11 +19,13 @@ export function EventTable({
   events,
   onActivate,
   onEnd,
+  onRestart,
   pendingId,
 }: {
   events: EventInfo[];
   onActivate: (eventId: string) => void;
   onEnd: (eventId: string) => void;
+  onRestart: (eventId: string) => void;
   pendingId?: string | null;
 }) {
   return (
@@ -56,32 +58,38 @@ export function EventTable({
                 <td className="px-4 py-2 text-sm text-slate-400">{formatWhen(event.starts_at)}</td>
                 <td className="px-4 py-2 text-sm text-slate-400">{formatWhen(event.ends_at)}</td>
                 <td className="px-4 py-2 text-right text-sm">
-                  {event.status === "draft" ? (
-                    <button
-                      type="button"
-                      onClick={() => onActivate(event.id)}
-                      disabled={busy}
-                      className="rounded-md bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-500 disabled:opacity-60"
-                    >
-                      {busy ? "Activating…" : "Activate"}
-                    </button>
-                  ) : event.status === "live" ? (
-                    <button
-                      type="button"
-                      onClick={() => onEnd(event.id)}
-                      disabled={busy}
-                      className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-60"
-                    >
-                      {busy ? "Ending…" : "End"}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-60"
-                    >
-                      {"Ended"}
-                    </button>
-                  )}
+                  <div className="flex justify-end gap-2">
+                    {event.status === "draft" ? (
+                      <button
+                        type="button"
+                        onClick={() => onActivate(event.id)}
+                        disabled={busy}
+                        className="rounded-md bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-500 disabled:opacity-60"
+                      >
+                        {busy ? "Activating…" : "Activate"}
+                      </button>
+                    ) : null}
+                    {event.status === "live" ? (
+                      <button
+                        type="button"
+                        onClick={() => onEnd(event.id)}
+                        disabled={busy}
+                        className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-60"
+                      >
+                        {busy ? "Ending…" : "End"}
+                      </button>
+                    ) : null}
+                    {event.status === "live" || event.status === "ended" ? (
+                      <button
+                        type="button"
+                        onClick={() => onRestart(event.id)}
+                        disabled={busy}
+                        className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-60"
+                      >
+                        Restart
+                      </button>
+                    ) : null}
+                  </div>
                 </td>
               </tr>
             );

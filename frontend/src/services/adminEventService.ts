@@ -23,4 +23,7 @@ export const adminEventService = {
 
   endEvent: (eventId: string): Promise<EventInfo> =>
     api.post<EventInfo>(`/admin/events/${eventId}/end`),
+
+  restartEvent: (eventId: string): Promise<EventInfo> =>
+    api.post<EventInfo>(`/admin/events/${eventId}/restart`),
 };
