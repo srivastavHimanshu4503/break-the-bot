@@ -35,6 +35,8 @@ services:
   migrate:
     build: ./backend
     container_name: btb-migrate
+    volumes:
+    - ./backend:/app
     command: ["alembic", "upgrade", "head"]
     env_file: ./backend/.env
     # environment:
