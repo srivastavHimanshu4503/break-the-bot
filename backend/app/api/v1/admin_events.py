@@ -9,11 +9,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.api.dependencies import (
     get_create_event_use_case,
     get_event_repository,
+    get_restart_event_use_case,
     get_set_event_status_use_case,
     require_admin,
 )
 from app.api.schemas.events import CreateEventRequest, EventResponse
 from app.application.events.create_event import CreateEvent
+from app.application.events.restart_event import CannotRestartDraftEventError, RestartEvent
 from app.application.events.set_event_status import (
     AnotherEventAlreadyLiveError,
     EventNotFoundError,
@@ -81,4 +83,29 @@ async def end_event(
         event = await use_case.execute(event_id=event_id, status=EventStatus.ENDED)
     except EventNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.") from exc
+    return EventResponse.from_entity(event)
+
+
+@router.post(
+    "/events/{event_id}/restart",
+    response_model=EventResponse,
+    summary="Restart an event (reset gameplay progress and re-open it LIVE)",
+)
+async def restart_event(
+    event_id: UUID,
+    use_case: RestartEvent = Depends(get_restart_event_use_case),
+) -> EventResponse:
+    try:
+        event = await use_case.execute(event_id=event_id)
+    except EventNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.") from exc
+    except CannotRestartDraftEventError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A draft event cannot be restarted; activate it instead.",
+        ) from exc
+    except AnotherEventAlreadyLiveError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Another event is already live."
+        ) from exc
     return EventResponse.from_entity(event)

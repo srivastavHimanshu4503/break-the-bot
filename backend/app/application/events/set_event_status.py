@@ -12,15 +12,19 @@ from uuid import UUID
 from app.domain.entities.event import Event
 from app.domain.ports.competition import EventRepository
 from app.domain.ports.unit_of_work import UnitOfWork
+from app.domain.services.single_live_event import (
+    AnotherEventAlreadyLiveError,
+    ensure_single_live,
+)
 from app.domain.value_objects.event_status import EventStatus
+
+# Re-exported from the domain service so existing imports of AnotherEventAlreadyLiveError from
+# this module keep working; the single-LIVE rule now lives in one place (ensure_single_live).
+__all__ = ["EventNotFoundError", "AnotherEventAlreadyLiveError", "SetEventStatus"]
 
 
 class EventNotFoundError(Exception):
     """Raised when the target event does not exist."""
-
-
-class AnotherEventAlreadyLiveError(Exception):
-    """Raised when activating an event while a different event is already LIVE."""
 
 
 class SetEventStatus:
@@ -34,9 +38,9 @@ class SetEventStatus:
             raise EventNotFoundError("Event not found.")
 
         if status is EventStatus.LIVE:
-            live = await self._events.get_live()
-            if live is not None and live.id != event_id:
-                raise AnotherEventAlreadyLiveError("Another event is already live.")
+            ensure_single_live(
+                target_event_id=event_id, live_event=await self._events.get_live()
+            )
 
         await self._events.set_status(event_id, status)
         await self._uow.commit()

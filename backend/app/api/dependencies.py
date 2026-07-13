@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.auth.authenticate import AuthenticateUser
 from app.application.events.create_event import CreateEvent
+from app.application.events.restart_event import RestartEvent
 from app.application.leaderboard.get_leaderboard import GetLeaderboard
 from app.application.events.set_event_status import SetEventStatus
 from app.application.chat.send_message import SendMessage
@@ -294,6 +295,24 @@ def get_tier_completion_repository(
     session: AsyncSession = Depends(get_db),
 ) -> TierCompletionRepository:
     return SQLAlchemyTierCompletionRepository(session)
+
+
+def get_restart_event_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    participations: ParticipationRepository = Depends(get_participation_repository),
+    completions: TierCompletionRepository = Depends(get_tier_completion_repository),
+    conversations: ConversationRepository = Depends(get_conversation_repository),
+    reveals: HintRevealRepository = Depends(get_hint_reveal_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> RestartEvent:
+    return RestartEvent(
+        events=events,
+        participations=participations,
+        completions=completions,
+        conversations=conversations,
+        reveals=reveals,
+        uow=uow,
+    )
 
 
 def get_send_message_use_case(
