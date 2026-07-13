@@ -43,7 +43,10 @@ from app.domain.ports.competition import (
 from app.domain.ports.chat import ConversationRepository
 from app.domain.ports.leaderboard import LeaderboardRepository
 from app.domain.ports.llm import LLMProvider
-from app.domain.ports.repositories import UserRepository
+from app.domain.ports.repositories import (
+    UserRepository,
+    OTPRepository,
+)
 from app.domain.ports.security import InvalidTokenError, PasswordHasher, TokenService
 from app.domain.ports.unit_of_work import UnitOfWork
 from app.domain.services.score_calculator import ScoreCalculator
@@ -66,6 +69,9 @@ from app.infrastructure.db.repositories.tier_completion_repository import (
 )
 from app.infrastructure.db.repositories.tier_repository import SQLAlchemyTierRepository
 from app.infrastructure.db.repositories.user_repository import SQLAlchemyUserRepository
+from app.infrastructure.db.repositories.otp_repository import (
+    SQLAlchemyOTPRepository,
+)
 from app.infrastructure.db.session import get_db
 from app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
 from app.infrastructure.llm.ollama_provider import OllamaProvider
@@ -87,6 +93,8 @@ _score_calculator = ScoreCalculator()
 def get_user_repository(session: AsyncSession = Depends(get_db)) -> UserRepository:
     return SQLAlchemyUserRepository(session)
 
+def get_otp_repository(session: AsyncSession = Depends(get_db)) -> OTPRepository:
+    return SQLAlchemyOTPRepository(session)
 
 def get_password_hasher() -> PasswordHasher:
     return _password_hasher
@@ -143,10 +151,16 @@ def get_update_display_name_use_case(
 
 def get_create_user_use_case(
     users: UserRepository = Depends(get_user_repository),
+    otp: OTPRepository = Depends(get_otp_repository),
     password_hasher: PasswordHasher = Depends(get_password_hasher),
     uow: UnitOfWork = Depends(get_unit_of_work),
 ) -> CreateUser:
-    return CreateUser(users=users, password_hasher=password_hasher, uow=uow)
+    return CreateUser(
+        users=users,
+        otp=otp,
+        password_hasher=password_hasher,
+        uow=uow,
+    )
 
 
 # --- Competition: events ---

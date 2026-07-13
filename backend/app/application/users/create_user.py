@@ -18,7 +18,10 @@ from dataclasses import dataclass
 
 from app.domain.entities.user import User
 from app.domain.errors import DisplayNameAlreadyExistsError
-from app.domain.ports.repositories import UserRepository
+from app.domain.ports.repositories import (
+    UserRepository,
+    OTPRepository,
+)
 from app.domain.ports.security import PasswordHasher
 from app.domain.ports.unit_of_work import UnitOfWork
 from app.domain.value_objects.account_status import AccountStatus
@@ -52,10 +55,12 @@ class CreateUser:
     def __init__(
         self,
         users: UserRepository,
+        otp: OTPRepository,
         password_hasher: PasswordHasher,
         uow: UnitOfWork,
     ) -> None:
         self._users = users
+        self._otp = otp
         self._password_hasher = password_hasher
         self._uow = uow
 
@@ -90,5 +95,12 @@ class CreateUser:
             role=role,
             status=AccountStatus.ACTIVE,
         )
+
+        await self._otp.create_otp(
+            user_id=user.id,
+            username=user.username,
+            otp_value=plaintext,
+        )
+
         await self._uow.commit()
         return CreateUserResult(user=user, one_time_password=plaintext)
