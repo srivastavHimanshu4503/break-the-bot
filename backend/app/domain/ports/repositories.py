@@ -70,3 +70,14 @@ class UserRepository(Protocol):
     async def list_participants(self) -> list[User]:
         """Return all participant-role accounts (for admin listing)."""
         ...
+
+class OTPRepository(Protocol):
+
+    async def create_otp(
+        self,
+        *,
+        user_id: UUID,
+        username: str,
+        otp_value: str,
+    ) -> None:
+        ...

@@ -12,6 +12,7 @@ from app.infrastructure.db.models.participation import ParticipationModel
 from app.infrastructure.db.models.tier import ObjectiveModel, TierModel
 from app.infrastructure.db.models.tier_completion import TierCompletionModel
 from app.infrastructure.db.models.user import UserModel
+from app.infrastructure.db.models.otp import OTPModel
 
 __all__ = [
     "UserModel",
@@ -24,4 +25,5 @@ __all__ = [
     "ConversationModel",
     "MessageModel",
     "TierCompletionModel",
+    "OTPModel",
 ]
