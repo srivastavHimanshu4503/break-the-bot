@@ -36,6 +36,9 @@ from app.infrastructure.db.engine import close_engine, get_sessionmaker, open_en
 from app.infrastructure.db.repositories.user_repository import SQLAlchemyUserRepository  # noqa: E402
 from app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork  # noqa: E402
 from app.infrastructure.security.password_hasher import Argon2PasswordHasher  # noqa: E402
+from app.infrastructure.db.repositories.otp_repository import (
+    SQLAlchemyOTPRepository,
+)
 
 
 async def _run(username: str, password: str | None) -> int:
@@ -44,10 +47,12 @@ async def _run(username: str, password: str | None) -> int:
         sessionmaker = get_sessionmaker()
         async with sessionmaker() as session:
             repo = SQLAlchemyUserRepository(session)
+            otp_repo = SQLAlchemyOTPRepository(session)
             use_case = CreateAdmin(
                 users=repo,
                 create_user=CreateUser(
                     users=repo,
+                    otp=otp_repo,
                     password_hasher=Argon2PasswordHasher(),
                     uow=SqlAlchemyUnitOfWork(session),
                 ),
