@@ -12,6 +12,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from app.application.participation.errors import (
+    HintLockedError,
     HintNotFoundError,
     NoLiveEventError,
     NotEnrolledError,
@@ -68,9 +69,20 @@ class RevealHint:
         if hint is None or hint.tier_id != tier_id:
             raise HintNotFoundError("Hint not found for this tier.")
 
-        # Idempotent: only record (and commit) a first-time reveal.
-        if not await self._reveals.is_revealed(participation.id, hint_id):
-            await self._reveals.reveal(participation_id=participation.id, hint_id=hint_id)
-            await self._uow.commit()
+        revealed_ids = {
+            r.hint_id for r in await self._reveals.list_for_participation(participation.id)
+        }
 
+        # Idempotent: re-revealing an already-revealed hint returns its text, no error, no write.
+        if hint.id in revealed_ids:
+            return hint
+
+        # Sequential gate: every hint of this tier with a LOWER order must already be revealed.
+        # Compared by order (not contiguous numbering), so gaps in `order` are handled correctly.
+        for other in await self._hints.list_for_tier(tier_id):
+            if other.order < hint.order and other.id not in revealed_ids:
+                raise HintLockedError("Reveal the previous hint first.")
+
+        await self._reveals.reveal(participation_id=participation.id, hint_id=hint_id)
+        await self._uow.commit()
         return hint

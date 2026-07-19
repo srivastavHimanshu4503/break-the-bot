@@ -25,3 +25,10 @@ class TierLockedError(Exception):
 
 class HintNotFoundError(Exception):
     """Raised when a hint does not exist or does not belong to the given tier."""
+
+
+class HintLockedError(Exception):
+    """Raised when revealing a hint before all lower-order hints of the tier are revealed.
+
+    Hints unlock sequentially: a hint is revealable only once every hint with a smaller
+    `order` in the same tier has already been revealed by this participant."""

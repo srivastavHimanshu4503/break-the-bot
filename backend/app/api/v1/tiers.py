@@ -28,6 +28,7 @@ from app.api.schemas.participation import (
 )
 from app.application.chat.send_message import SendMessage
 from app.application.participation.errors import (
+    HintLockedError,
     HintNotFoundError,
     NoLiveEventError,
     NotEnrolledError,
@@ -128,6 +129,10 @@ async def reveal_hint(
     except HintNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Hint not found for this tier."
+        ) from exc
+    except HintLockedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Reveal the previous hint first."
         ) from exc
     return RevealedHintResponse.from_entity(hint)
 
