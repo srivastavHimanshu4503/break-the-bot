@@ -30,9 +30,9 @@ export function ChatWindow({
   }, [messages, isThinking]);
 
   return (
-    <div className="h-80 space-y-3 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950 p-4">
+    <div className="h-80 space-y-3 overflow-y-auto rounded-lg border border-border bg-overlay p-4">
       {messages.length === 0 && !isThinking ? (
-        <p className="text-sm text-slate-500">Start chatting to break this tier&apos;s bot.</p>
+        <p className="text-sm text-subtle-foreground">Start chatting to break this tier&apos;s bot.</p>
       ) : null}
       {messages.map((message) => (
         <MessageBubble key={message.id} role={message.role} content={message.content} />

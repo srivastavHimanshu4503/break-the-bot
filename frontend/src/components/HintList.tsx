@@ -23,7 +23,7 @@ export function HintList({
     <section>
       <SectionHeader title="Hints" subtitle="Revealing a hint reduces the points you can earn." />
       {ordered.length === 0 ? (
-        <p className="text-sm text-slate-500">This tier has no hints.</p>
+        <p className="text-sm text-subtle-foreground">This tier has no hints.</p>
       ) : (
         <div className="space-y-3">
           {ordered.map((hint) => {

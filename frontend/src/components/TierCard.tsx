@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Badge } from "@/src/components/Badge";
+import { StatusBadge } from "@/src/components/ui/StatusBadge";
 
 /**
  * A single unlocked tier (presentational). Navigates to /tier/[order]. `solved` is computed by
@@ -20,14 +20,14 @@ export function TierCard({
   return (
     <Link
       href={`/tier/${order}`}
-      className="block rounded-xl border border-slate-800 bg-slate-900 p-5 transition-colors hover:border-slate-600"
+      className="block rounded-xl border border-border bg-surface p-5 shadow-card transition-colors hover:border-border-strong"
     >
       <div className="flex items-center justify-between">
-        <span className="text-xs uppercase tracking-wide text-slate-500">Tier {order}</span>
-        {solved ? <Badge variant="success">Solved</Badge> : <Badge>Current</Badge>}
+        <span className="text-xs uppercase tracking-wide text-subtle-foreground">Tier {order}</span>
+        <StatusBadge status={solved ? "solved" : "current"} />
       </div>
-      <h3 className="mt-2 text-base font-semibold">{name}</h3>
-      <p className="mt-1 text-sm text-slate-400">{basePoints} base points</p>
+      <h3 className="mt-2 text-base font-semibold text-foreground">{name}</h3>
+      <p className="mt-1 text-sm text-muted-foreground">{basePoints} base points</p>
     </Link>
   );
 }

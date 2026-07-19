@@ -45,10 +45,11 @@ export default function LeaderboardPage() {
       ) : (
         <div className="space-y-4">
           {leaderboard.data.me ? (
-            <p className="text-sm text-slate-300">
+            <p className="text-sm text-muted-foreground">
               You are{" "}
-              <span className="font-semibold text-sky-300">#{leaderboard.data.me.rank}</span> with{" "}
-              <span className="font-semibold">{leaderboard.data.me.total_score}</span> points.
+              <span className="font-semibold text-primary">#{leaderboard.data.me.rank}</span> with{" "}
+              <span className="font-semibold text-foreground">{leaderboard.data.me.total_score}</span>{" "}
+              points.
             </p>
           ) : null}
           <LeaderboardTable entries={leaderboard.data.entries} />

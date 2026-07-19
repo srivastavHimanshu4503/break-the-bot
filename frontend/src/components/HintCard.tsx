@@ -1,4 +1,8 @@
-import { Badge } from "@/src/components/Badge";
+import { Lock } from "lucide-react";
+
+import { Badge } from "@/src/components/ui/Badge";
+import { Button } from "@/src/components/ui/Button";
+import { Card } from "@/src/components/ui/Card";
 import type { HintState } from "@/src/types/api";
 
 /**
@@ -18,31 +22,36 @@ export function HintCard({
   onReveal: (hint: HintState) => void;
 }) {
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-900 p-4">
+    <Card className="p-4">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium">Hint {hint.order}</span>
+        <span className="text-sm font-medium text-foreground">Hint {hint.order}</span>
         {hint.revealed ? (
           <Badge variant="muted">Revealed</Badge>
         ) : locked ? (
-          <Badge variant="muted">🔒 Locked</Badge>
+          <Badge variant="muted">
+            <Lock className="h-3 w-3" aria-hidden="true" />
+            Locked
+          </Badge>
         ) : (
-          <Badge>−{hint.penalty_points} pts</Badge>
+          <Badge variant="neutral">−{hint.penalty_points} pts</Badge>
         )}
       </div>
 
       {hint.revealed ? (
-        <p className="mt-2 text-sm text-slate-300">{hint.text}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{hint.text}</p>
       ) : locked ? (
-        <p className="mt-2 text-xs text-slate-500">Reveal the previous hint first.</p>
+        <p className="mt-2 text-xs text-subtle-foreground">Reveal the previous hint first.</p>
       ) : (
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           onClick={() => onReveal(hint)}
-          className="mt-3 rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
+          className="mt-3"
         >
           Reveal hint
-        </button>
+        </Button>
       )}
-    </div>
+    </Card>
   );
 }

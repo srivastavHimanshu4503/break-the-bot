@@ -1,3 +1,7 @@
+import { Button } from "@/src/components/ui/Button";
+import { Card } from "@/src/components/ui/Card";
+import { FormMessage } from "@/src/components/ui/Form";
+import { StatusBadge } from "@/src/components/ui/StatusBadge";
 import type { EventInfo } from "@/src/types/api";
 
 /**
@@ -16,25 +20,22 @@ export function EventCard({
   errorMessage?: string | null;
 }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-6">
-      <p className="text-xs uppercase tracking-wide text-slate-500">Live event</p>
-      <h2 className="mt-1 text-xl font-semibold">{event.name}</h2>
-      <p className="mt-1 text-sm text-slate-400">Status: {event.status}</p>
+    <Card className="p-6">
+      <div className="flex items-center gap-2">
+        <p className="text-xs uppercase tracking-wide text-subtle-foreground">Live event</p>
+        <StatusBadge status={event.status} />
+      </div>
+      <h2 className="mt-1 text-xl font-semibold text-foreground">{event.name}</h2>
 
-      <button
-        type="button"
-        onClick={onEnter}
-        disabled={isEntering}
-        className="mt-4 rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-60"
-      >
+      <Button type="button" onClick={onEnter} loading={isEntering} className="mt-4">
         {isEntering ? "Entering…" : "Enter Competition"}
-      </button>
+      </Button>
 
       {errorMessage ? (
-        <p role="alert" className="mt-2 text-sm text-red-400">
-          {errorMessage}
-        </p>
+        <div className="mt-2">
+          <FormMessage>{errorMessage}</FormMessage>
+        </div>
       ) : null}
-    </div>
+    </Card>
   );
 }

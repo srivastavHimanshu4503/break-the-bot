@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 
 import { AddHintForm } from "@/src/components/admin/AddHintForm";
 import { TierForm } from "@/src/components/admin/TierForm";
-import { Badge } from "@/src/components/Badge";
+import { ActionBar } from "@/src/components/ui/ActionBar";
+import { Badge } from "@/src/components/ui/Badge";
+import { Button } from "@/src/components/ui/Button";
+import { Card } from "@/src/components/ui/Card";
 import type { AdminTierSummary, UpdateTierPayload } from "@/src/types/api";
 
 /**
@@ -44,38 +47,37 @@ export function AdminTierList({
   return (
     <div className="space-y-3">
       {tiers.map(({ tier, hints }) => (
-        <div key={tier.id} className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <span className="text-xs uppercase tracking-wide text-slate-500">
-                Tier {tier.order}
-              </span>
-              <h3 className="text-base font-semibold">{tier.name}</h3>
-              <p className="text-sm text-slate-400">{tier.objective.title}</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <Badge>{tier.base_points} pts</Badge>
-              <Badge variant="muted">
-                {hints.length} hint{hints.length === 1 ? "" : "s"}
-              </Badge>
-            </div>
-          </div>
+        <Card key={tier.id} className="p-4">
+          <ActionBar
+            title={`Tier ${tier.order} · ${tier.name}`}
+            description={tier.objective.title}
+            actions={
+              <>
+                <Badge variant="neutral">{tier.base_points} pts</Badge>
+                <Badge variant="muted">
+                  {hints.length} hint{hints.length === 1 ? "" : "s"}
+                </Badge>
+              </>
+            }
+          />
 
           <div className="mt-3 flex flex-wrap gap-2">
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => setOpenTierId(openTierId === tier.id ? null : tier.id)}
-              className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
             >
               {openTierId === tier.id ? "Cancel" : "Add hint"}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => setOpenEditTierId(openEditTierId === tier.id ? null : tier.id)}
-              className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
             >
               {openEditTierId === tier.id ? "Close" : "Edit"}
-            </button>
+            </Button>
           </div>
 
           {openTierId === tier.id ? (
@@ -89,7 +91,7 @@ export function AdminTierList({
           ) : null}
 
           {openEditTierId === tier.id ? (
-            <div className="mt-3">
+            <div className="mt-3 rounded-lg border border-border bg-surface-2 p-4">
               <TierForm
                 key={`${tier.id}-edit-${editResetTick}`}
                 submitLabel="Save changes"
@@ -113,7 +115,7 @@ export function AdminTierList({
               />
             </div>
           ) : null}
-        </div>
+        </Card>
       ))}
     </div>
   );

@@ -14,6 +14,8 @@ import { useEffect } from "react";
 
 import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
 import { PageContainer, PageHeader } from "@/src/components/layout";
+import { Button } from "@/src/components/ui/Button";
+import { Card } from "@/src/components/ui/Card";
 import { useEvent } from "@/src/hooks/useEvent";
 import { useProgress } from "@/src/hooks/useProgress";
 
@@ -45,17 +47,13 @@ export default function BriefingPage() {
     <PageContainer size="sm">
       <PageHeader eyebrow="Mission Briefing" title={event.data.name} />
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900 p-6">
-        <p className="whitespace-pre-line text-sm leading-relaxed text-slate-300">{story}</p>
-      </div>
+      <Card className="p-6">
+        <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{story}</p>
+      </Card>
 
-      <button
-        type="button"
-        onClick={() => router.push(resumeHref)}
-        className="mt-6 rounded-md bg-sky-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-sky-500"
-      >
+      <Button type="button" onClick={() => router.push(resumeHref)} className="mt-6">
         Begin Mission
-      </button>
+      </Button>
     </PageContainer>
   );
 }

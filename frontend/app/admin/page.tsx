@@ -48,7 +48,7 @@ export default function AdminOverviewPage() {
           />
         ) : (
           <div className="space-y-2">
-            <p className="text-sm text-slate-400">{leaderboard.data.event.name}</p>
+            <p className="text-sm text-muted-foreground">{leaderboard.data.event.name}</p>
             <LeaderboardTable entries={leaderboard.data.entries} />
           </div>
         )}

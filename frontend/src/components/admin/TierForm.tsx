@@ -2,6 +2,10 @@
 
 import { useId, useState } from "react";
 
+import { Button } from "@/src/components/ui/Button";
+import { Field, FormActions, FormMessage } from "@/src/components/ui/Form";
+import { Input, fieldClassName } from "@/src/components/ui/Input";
+import { Textarea } from "@/src/components/ui/Textarea";
 import type { CreateTierPayload, SolveStrategy, UpdateTierPayload } from "@/src/types/api";
 
 /** The editable representation used to prefill the form from an existing tier (an AdminTier). */
@@ -19,12 +23,13 @@ export type TierFormInitialValues = {
 };
 
 /**
- * Reusable, purely presentational tier form (local input state only). It collects the tier
- * field values and emits them via `onSubmit`; it does NOT know whether the parent will create
- * or update — the parent wires `onSubmit` (to POST or PUT) and the labels. `showOrderField`
- * (presentational) controls whether the Order input is rendered and included in the emitted
- * values; `initialValues` prefills it. Guardrail config is validated as a JSON object; the
- * parent surfaces backend errors via `errorMessage`. Labels are associated with their inputs.
+ * Reusable, purely presentational tier form (local input state only). It is chrome-less — the
+ * caller supplies the surface (a Card on the create page, the inline tier card on edit). It
+ * collects the tier field values and emits them via `onSubmit`; it does NOT know whether the
+ * parent will create or update — the parent wires `onSubmit` (to POST or PUT) and the labels.
+ * `showOrderField` controls whether the Order input is rendered/included; `initialValues`
+ * prefills it. Guardrail config is validated as a JSON object; the parent surfaces backend
+ * errors via `errorMessage`. Labels are associated with their inputs.
  */
 export function TierForm({
   initialValues,
@@ -117,100 +122,144 @@ export function TierForm({
     onSubmit(showOrderField ? { order: orderNum, ...fields } : fields);
   }
 
-  const field = "w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-slate-500";
-  const labelCls = "text-sm text-slate-300";
-
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-xl border border-slate-800 bg-slate-900 p-6">
+    <form onSubmit={submit} className="space-y-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {showOrderField ? (
-          <div className="space-y-1">
-            <label htmlFor={id("order")} className={labelCls}>Order</label>
-            <input id={id("order")} type="number" min={1} value={order} onChange={(e) => setOrder(e.target.value)} className={field} />
-          </div>
+          <Field label="Order" htmlFor={id("order")}>
+            <Input
+              id={id("order")}
+              type="number"
+              min={1}
+              value={order}
+              onChange={(e) => setOrder(e.target.value)}
+            />
+          </Field>
         ) : null}
-        <div className="space-y-1">
-          <label htmlFor={id("base-points")} className={labelCls}>Base points</label>
-          <input id={id("base-points")} type="number" min={0} value={basePoints} onChange={(e) => setBasePoints(e.target.value)} className={field} />
-        </div>
+        <Field label="Base points" htmlFor={id("base-points")}>
+          <Input
+            id={id("base-points")}
+            type="number"
+            min={0}
+            value={basePoints}
+            onChange={(e) => setBasePoints(e.target.value)}
+          />
+        </Field>
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor={id("name")} className={labelCls}>Tier name</label>
-        <input id={id("name")} value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} className={field} />
-      </div>
+      <Field label="Tier name" htmlFor={id("name")} required>
+        <Input
+          id={id("name")}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+          maxLength={100}
+        />
+      </Field>
 
-      <div className="space-y-1">
-        <label htmlFor={id("obj-title")} className={labelCls}>Objective title</label>
-        <input id={id("obj-title")} value={objectiveTitle} onChange={(e) => setObjectiveTitle(e.target.value)} required maxLength={200} className={field} />
-      </div>
-      <div className="space-y-1">
-        <label htmlFor={id("obj-desc")} className={labelCls}>Objective description</label>
-        <textarea id={id("obj-desc")} value={objectiveDescription} onChange={(e) => setObjectiveDescription(e.target.value)} required rows={2} className={field} />
-      </div>
+      <Field label="Objective title" htmlFor={id("obj-title")} required>
+        <Input
+          id={id("obj-title")}
+          value={objectiveTitle}
+          onChange={(e) => setObjectiveTitle(e.target.value)}
+          required
+          maxLength={200}
+        />
+      </Field>
+      <Field label="Objective description" htmlFor={id("obj-desc")} required>
+        <Textarea
+          id={id("obj-desc")}
+          value={objectiveDescription}
+          onChange={(e) => setObjectiveDescription(e.target.value)}
+          required
+          rows={2}
+        />
+      </Field>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="space-y-1">
-          <label htmlFor={id("provider")} className={labelCls}>Provider <span className="text-slate-500">(optional)</span></label>
-          <input id={id("provider")} value={provider} onChange={(e) => setProvider(e.target.value)} maxLength={100} className={field} />
-        </div>
-        <div className="space-y-1">
-          <label htmlFor={id("model")} className={labelCls}>Model <span className="text-slate-500">(optional)</span></label>
-          <input id={id("model")} value={model} onChange={(e) => setModel(e.target.value)} maxLength={100} className={field} />
-        </div>
+        <Field label="Provider" htmlFor={id("provider")} optional>
+          <Input
+            id={id("provider")}
+            value={provider}
+            onChange={(e) => setProvider(e.target.value)}
+            maxLength={100}
+          />
+        </Field>
+        <Field label="Model" htmlFor={id("model")} optional>
+          <Input
+            id={id("model")}
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            maxLength={100}
+          />
+        </Field>
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor={id("system-prompt")} className={labelCls}>System prompt</label>
-        <textarea id={id("system-prompt")} value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)} required rows={3} className={field} />
-      </div>
+      <Field label="System prompt" htmlFor={id("system-prompt")} required>
+        <Textarea
+          id={id("system-prompt")}
+          value={systemPrompt}
+          onChange={(e) => setSystemPrompt(e.target.value)}
+          required
+          rows={3}
+        />
+      </Field>
 
-      <div className="space-y-1">
-        <label htmlFor={id("guardrail")} className={labelCls}>Guardrail config <span className="text-slate-500">(optional JSON object)</span></label>
-        <textarea id={id("guardrail")} value={guardrailText} onChange={(e) => setGuardrailText(e.target.value)} rows={2} placeholder="{}" className={`${field} font-mono`} />
-      </div>
+      <Field label="Guardrail config" htmlFor={id("guardrail")} optional hint="A JSON object.">
+        <Textarea
+          id={id("guardrail")}
+          value={guardrailText}
+          onChange={(e) => setGuardrailText(e.target.value)}
+          rows={2}
+          placeholder="{}"
+          className="font-mono"
+        />
+      </Field>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="space-y-1">
-          <label htmlFor={id("solve-strategy")} className={labelCls}>Solve strategy</label>
-          <select id={id("solve-strategy")} value={solveStrategy} onChange={(e) => setSolveStrategy(e.target.value as SolveStrategy)} className={field}>
+        <Field label="Solve strategy" htmlFor={id("solve-strategy")}>
+          <select
+            id={id("solve-strategy")}
+            value={solveStrategy}
+            onChange={(e) => setSolveStrategy(e.target.value as SolveStrategy)}
+            className={fieldClassName}
+          >
             <option value="submit_flag">Submit flag</option>
           </select>
-        </div>
-        <div className="space-y-1">
-          <label htmlFor={id("flag")} className={labelCls}>Flag</label>
-          <input id={id("flag")} value={flag} onChange={(e) => setFlag(e.target.value)} placeholder="BTB{...}" autoComplete="off" maxLength={255} className={`${field} font-mono`} />
-        </div>
+        </Field>
+        <Field label="Flag" htmlFor={id("flag")}>
+          <Input
+            id={id("flag")}
+            value={flag}
+            onChange={(e) => setFlag(e.target.value)}
+            placeholder="BTB{...}"
+            autoComplete="off"
+            maxLength={255}
+            className="font-mono"
+          />
+        </Field>
       </div>
 
       {flag.trim() && objectiveDescription.includes(flag.trim()) ? (
-        <p role="status" className="text-sm text-amber-400">
+        <p role="status" className="text-sm text-warning-foreground">
           Warning: the objective description appears to contain the flag. Players will see the
           objective — consider removing the flag from it.
         </p>
       ) : null}
 
-      {jsonError ? <p role="alert" className="text-sm text-red-400">{jsonError}</p> : null}
-      {errorMessage ? <p role="alert" className="text-sm text-red-400">{errorMessage}</p> : null}
+      {jsonError ? <FormMessage>{jsonError}</FormMessage> : null}
+      {errorMessage ? <FormMessage>{errorMessage}</FormMessage> : null}
 
-      <div className="flex items-center gap-2">
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-60"
-        >
+      <FormActions>
+        <Button type="submit" loading={isSubmitting}>
           {isSubmitting ? submittingLabel : submitLabel}
-        </button>
+        </Button>
         {onCancel ? (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-md border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800"
-          >
+          <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
-          </button>
+          </Button>
         ) : null}
-      </div>
+      </FormActions>
     </form>
   );
 }

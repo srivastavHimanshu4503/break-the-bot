@@ -1,6 +1,8 @@
 import Link from "next/link";
 
-import { Badge } from "@/src/components/Badge";
+import { Button } from "@/src/components/ui/Button";
+import { StatusBadge } from "@/src/components/ui/StatusBadge";
+import { Table, THead, TBody, TR, TH, TD } from "@/src/components/ui/Table";
 import type { EventInfo } from "@/src/types/api";
 
 /** Format an optional ISO timestamp for display; "—" when absent. */
@@ -31,81 +33,65 @@ export function EventTable({
   pendingId?: string | null;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-800">
-      <table className="w-full border-collapse">
-        <thead>
-          <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-500">
-            <th className="px-4 py-2 font-medium">Name</th>
-            <th className="px-4 py-2 font-medium">Status</th>
-            <th className="px-4 py-2 font-medium">Starts at</th>
-            <th className="px-4 py-2 font-medium">Ends at</th>
-            <th className="px-4 py-2 text-right font-medium">Actions</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-800">
-          {events.map((event) => {
-            const busy = pendingId === event.id;
-            return (
-              <tr key={event.id}>
-                <td className="px-4 py-2 text-sm">
-                  <Link href={`/admin/events/${event.id}`} className="text-sky-400 hover:underline">
-                    {event.name}
-                  </Link>
-                </td>
-                <td className="px-4 py-2 text-sm">
-                  <Badge variant={event.status === "live" ? "success" : "muted"}>
-                    {event.status}
-                  </Badge>
-                </td>
-                <td className="px-4 py-2 text-sm text-slate-400">{formatWhen(event.starts_at)}</td>
-                <td className="px-4 py-2 text-sm text-slate-400">{formatWhen(event.ends_at)}</td>
-                <td className="px-4 py-2 text-right text-sm">
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onEdit(event.id)}
+    <Table>
+      <THead>
+        <TR>
+          <TH>Name</TH>
+          <TH>Status</TH>
+          <TH>Starts at</TH>
+          <TH>Ends at</TH>
+          <TH className="text-right">Actions</TH>
+        </TR>
+      </THead>
+      <TBody>
+        {events.map((event) => {
+          const busy = pendingId === event.id;
+          return (
+            <TR key={event.id}>
+              <TD>
+                <Link
+                  href={`/admin/events/${event.id}`}
+                  className="text-primary underline-offset-4 hover:underline"
+                >
+                  {event.name}
+                </Link>
+              </TD>
+              <TD>
+                <StatusBadge status={event.status} />
+              </TD>
+              <TD className="text-muted-foreground">{formatWhen(event.starts_at)}</TD>
+              <TD className="text-muted-foreground">{formatWhen(event.ends_at)}</TD>
+              <TD className="text-right">
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" size="sm" onClick={() => onEdit(event.id)} disabled={busy}>
+                    Edit
+                  </Button>
+                  {event.status === "draft" ? (
+                    <Button size="sm" onClick={() => onActivate(event.id)} loading={busy}>
+                      {busy ? "Activating…" : "Activate"}
+                    </Button>
+                  ) : null}
+                  {event.status === "live" ? (
+                    <Button variant="outline" size="sm" onClick={() => onEnd(event.id)} loading={busy}>
+                      {busy ? "Ending…" : "End"}
+                    </Button>
+                  ) : null}
+                  {event.status === "live" || event.status === "ended" ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onRestart(event.id)}
                       disabled={busy}
-                      className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-60"
                     >
-                      Edit
-                    </button>
-                    {event.status === "draft" ? (
-                      <button
-                        type="button"
-                        onClick={() => onActivate(event.id)}
-                        disabled={busy}
-                        className="rounded-md bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-500 disabled:opacity-60"
-                      >
-                        {busy ? "Activating…" : "Activate"}
-                      </button>
-                    ) : null}
-                    {event.status === "live" ? (
-                      <button
-                        type="button"
-                        onClick={() => onEnd(event.id)}
-                        disabled={busy}
-                        className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-60"
-                      >
-                        {busy ? "Ending…" : "End"}
-                      </button>
-                    ) : null}
-                    {event.status === "live" || event.status === "ended" ? (
-                      <button
-                        type="button"
-                        onClick={() => onRestart(event.id)}
-                        disabled={busy}
-                        className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-60"
-                      >
-                        Restart
-                      </button>
-                    ) : null}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+                      Restart
+                    </Button>
+                  ) : null}
+                </div>
+              </TD>
+            </TR>
+          );
+        })}
+      </TBody>
+    </Table>
   );
 }

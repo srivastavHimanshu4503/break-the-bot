@@ -10,7 +10,7 @@ import { useState } from "react";
 
 import { AdminTierList } from "@/src/components/admin/AdminTierList";
 import { CreateTierForm } from "@/src/components/admin/CreateTierForm";
-import { Badge } from "@/src/components/Badge";
+import { Badge } from "@/src/components/ui/Badge";
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
 import { PageHeader } from "@/src/components/layout";

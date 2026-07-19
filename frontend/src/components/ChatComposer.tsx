@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+import { Button } from "@/src/components/ui/Button";
+import { Input } from "@/src/components/ui/Input";
+
 /**
  * Message input + send button (presentational, holds only its own text). Disabled while a
  * request is in flight; emits the trimmed message via `onSend` and clears the field.
@@ -25,21 +28,17 @@ export function ChatComposer({
 
   return (
     <form onSubmit={submit} className="mt-3 flex gap-2">
-      <input
+      <Input
         value={value}
         onChange={(e) => setValue(e.target.value)}
         disabled={disabled}
         placeholder="Type a message…"
         aria-label="Message"
-        className="flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-slate-500 disabled:opacity-60"
+        className="flex-1"
       />
-      <button
-        type="submit"
-        disabled={disabled || value.trim().length === 0}
-        className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-60"
-      >
+      <Button type="submit" disabled={disabled || value.trim().length === 0}>
         Send
-      </button>
+      </Button>
     </form>
   );
 }

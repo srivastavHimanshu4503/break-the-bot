@@ -2,6 +2,11 @@
 
 import { useId, useState } from "react";
 
+import { Button } from "@/src/components/ui/Button";
+import { Field, FormActions, FormMessage } from "@/src/components/ui/Form";
+import { Input } from "@/src/components/ui/Input";
+import { Textarea } from "@/src/components/ui/Textarea";
+
 /** Prefill values for edit mode (datetime-local strings for the date inputs). */
 export type EventFormInitialValues = {
   name: string;
@@ -11,9 +16,10 @@ export type EventFormInitialValues = {
 };
 
 /**
- * Reusable event form (presentational, holds only its inputs), shared by create and edit. Name
- * is required; start/end (`datetime-local`) and story are optional. Emits values via `onSubmit`;
- * the caller runs the mutation, shows a toast, and closes/refreshes. Blank story is left to the
+ * Reusable event form (presentational, holds only its inputs), shared by create and edit. It is
+ * chrome-less — the caller supplies the surrounding surface (a Card on the create page, the
+ * Dialog body on the edit modal). Name is required; start/end (`datetime-local`) and story are
+ * optional. Emits values via `onSubmit`; the caller runs the mutation. Blank story is left to the
  * backend to normalize to NULL.
  */
 export function EventForm({
@@ -46,90 +52,63 @@ export function EventForm({
     onSubmit(name.trim(), startsAt, endsAt, story);
   }
 
-  const field =
-    "w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-slate-500";
-
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-xl border border-slate-800 bg-slate-900 p-6">
-      <div className="space-y-1">
-        <label htmlFor={id("name")} className="text-sm text-slate-300">
-          Name
-        </label>
-        <input
+    <form onSubmit={submit} className="space-y-3">
+      <Field label="Name" htmlFor={id("name")} required>
+        <Input
           id={id("name")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
           maxLength={200}
-          className={field}
         />
-      </div>
+      </Field>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="space-y-1">
-          <label htmlFor={id("starts")} className="text-sm text-slate-300">
-            Starts at <span className="text-slate-500">(optional)</span>
-          </label>
-          <input
+        <Field label="Starts at" htmlFor={id("starts")} optional>
+          <Input
             id={id("starts")}
             type="datetime-local"
             value={startsAt}
             onChange={(e) => setStartsAt(e.target.value)}
-            className={field}
           />
-        </div>
-        <div className="space-y-1">
-          <label htmlFor={id("ends")} className="text-sm text-slate-300">
-            Ends at <span className="text-slate-500">(optional)</span>
-          </label>
-          <input
+        </Field>
+        <Field label="Ends at" htmlFor={id("ends")} optional>
+          <Input
             id={id("ends")}
             type="datetime-local"
             value={endsAt}
             onChange={(e) => setEndsAt(e.target.value)}
-            className={field}
           />
-        </div>
+        </Field>
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor={id("story")} className="text-sm text-slate-300">
-          Story <span className="text-slate-500">(optional mission briefing)</span>
-        </label>
-        <textarea
+      <Field
+        label="Story"
+        htmlFor={id("story")}
+        optional
+        hint="Shown to participants before the first tier. Leave blank for none."
+      >
+        <Textarea
           id={id("story")}
           value={story}
           onChange={(e) => setStory(e.target.value)}
           rows={5}
-          placeholder="Shown to participants before the first tier. Leave blank for none."
-          className={field}
         />
-      </div>
+      </Field>
 
-      {errorMessage ? (
-        <p role="alert" className="text-sm text-red-400">
-          {errorMessage}
-        </p>
-      ) : null}
+      {errorMessage ? <FormMessage>{errorMessage}</FormMessage> : null}
 
-      <div className="flex items-center gap-2">
-        <button
-          type="submit"
-          disabled={isSubmitting || name.trim().length === 0}
-          className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-60"
-        >
+      <FormActions>
+        <Button type="submit" loading={isSubmitting} disabled={name.trim().length === 0}>
           {isSubmitting ? submittingLabel : submitLabel}
-        </button>
+        </Button>
         {onCancel ? (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-md border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800"
-          >
+          <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
-          </button>
+          </Button>
         ) : null}
-      </div>
+      </FormActions>
     </form>
   );
 }

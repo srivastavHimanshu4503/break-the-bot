@@ -1,36 +1,34 @@
-import { Badge } from "@/src/components/Badge";
+import { Badge } from "@/src/components/ui/Badge";
+import { StatusBadge } from "@/src/components/ui/StatusBadge";
+import { Table, THead, TBody, TR, TH, TD } from "@/src/components/ui/Table";
 import type { UserProfile } from "@/src/types/api";
 
-/** Read-only participant table (presentational). */
+/** Read-only participant table (presentational). Uses the shared Table primitives. */
 export function UserTable({ users }: { users: UserProfile[] }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-800">
-      <table className="w-full border-collapse">
-        <thead>
-          <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-500">
-            <th className="px-4 py-2 font-medium">Username</th>
-            <th className="px-4 py-2 font-medium">Display name</th>
-            <th className="px-4 py-2 font-medium">Status</th>
-            <th className="px-4 py-2 font-medium">Role</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-800">
-          {users.map((user) => (
-            <tr key={user.id}>
-              <td className="px-4 py-2 text-sm">{user.username}</td>
-              <td className="px-4 py-2 text-sm">{user.display_name}</td>
-              <td className="px-4 py-2 text-sm">
-                <Badge variant={user.status === "active" ? "success" : "muted"}>
-                  {user.status}
-                </Badge>
-              </td>
-              <td className="px-4 py-2 text-sm">
-                <Badge>{user.role}</Badge>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table>
+      <THead>
+        <TR>
+          <TH>Username</TH>
+          <TH>Display name</TH>
+          <TH>Status</TH>
+          <TH>Role</TH>
+        </TR>
+      </THead>
+      <TBody>
+        {users.map((user) => (
+          <TR key={user.id}>
+            <TD>{user.username}</TD>
+            <TD>{user.display_name}</TD>
+            <TD>
+              <StatusBadge status={user.status} />
+            </TD>
+            <TD>
+              <Badge variant="neutral">{user.role}</Badge>
+            </TD>
+          </TR>
+        ))}
+      </TBody>
+    </Table>
   );
 }

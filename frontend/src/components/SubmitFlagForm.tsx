@@ -2,6 +2,11 @@
 
 import { useId, useState } from "react";
 
+import { Button } from "@/src/components/ui/Button";
+import { Card } from "@/src/components/ui/Card";
+import { FormMessage } from "@/src/components/ui/Form";
+import { Input } from "@/src/components/ui/Input";
+
 /**
  * Deterministic flag submission (ADR-0011). Presentational only: holds the input value and
  * emits the trimmed flag; the page runs the mutation and passes back a feedback line
@@ -29,35 +34,26 @@ export function SubmitFlagForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-2 rounded-xl border border-slate-800 bg-slate-900 p-5">
-      <label htmlFor={inputId} className="text-sm text-slate-300">
-        Flag
-      </label>
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          id={inputId}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="BTB{...}"
-          autoComplete="off"
-          className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm outline-none focus:border-slate-500"
-        />
-        <button
-          type="submit"
-          disabled={isSubmitting || value.trim().length === 0}
-          className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-60"
-        >
-          {isSubmitting ? "Submitting…" : "Submit"}
-        </button>
-      </div>
-      {feedback ? (
-        <p
-          role={feedback.tone === "error" ? "alert" : "status"}
-          className={`text-sm ${feedback.tone === "success" ? "text-emerald-400" : "text-red-400"}`}
-        >
-          {feedback.text}
-        </p>
-      ) : null}
-    </form>
+    <Card className="p-5">
+      <form onSubmit={submit} className="space-y-2">
+        <label htmlFor={inputId} className="text-sm font-medium text-foreground">
+          Flag
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            id={inputId}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="BTB{...}"
+            autoComplete="off"
+            className="min-w-0 flex-1 font-mono"
+          />
+          <Button type="submit" loading={isSubmitting} disabled={value.trim().length === 0}>
+            {isSubmitting ? "Submitting…" : "Submit"}
+          </Button>
+        </div>
+        {feedback ? <FormMessage tone={feedback.tone}>{feedback.text}</FormMessage> : null}
+      </form>
+    </Card>
   );
 }

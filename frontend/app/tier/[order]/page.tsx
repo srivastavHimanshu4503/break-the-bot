@@ -21,6 +21,7 @@ import { ErrorState } from "@/src/components/ErrorState";
 import { HintList } from "@/src/components/HintList";
 import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
 import { PageContainer, PageHeader } from "@/src/components/layout";
+import { Card } from "@/src/components/ui/Card";
 import { SectionHeader } from "@/src/components/SectionHeader";
 import { SolvedBanner } from "@/src/components/SolvedBanner";
 import { SubmitFlagForm } from "@/src/components/SubmitFlagForm";
@@ -153,7 +154,7 @@ export default function TierPage({ params }: { params: { order: string } }) {
           title="Tier not found"
           message="This tier doesn't exist in the current event."
           action={
-            <Link href="/dashboard" className="text-sm text-sky-400 hover:underline">
+            <Link href="/dashboard" className="text-sm text-primary underline-offset-4 hover:underline">
               Back to dashboard
             </Link>
           }
@@ -197,11 +198,11 @@ export default function TierPage({ params }: { params: { order: string } }) {
       />
 
       <div className="space-y-8">
-      <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+      <Card className="p-5" role="region" aria-label="Objective">
         <SectionHeader title="Objective" />
-        <h3 className="text-base font-semibold">{detail.objective.title}</h3>
-        <p className="mt-1 text-sm text-slate-300">{detail.objective.description}</p>
-      </section>
+        <h3 className="text-base font-semibold text-foreground">{detail.objective.title}</h3>
+        <p className="mt-1 text-sm text-muted-foreground">{detail.objective.description}</p>
+      </Card>
 
       <HintList hints={detail.hints} onReveal={(hint) => setSelected(hint)} />
 

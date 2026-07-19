@@ -15,15 +15,15 @@ export function ProgressBar({
   const pct = max && max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 100;
   return (
     <div>
-      {label ? <p className="mb-1 text-xs text-slate-400">{label}</p> : null}
+      {label ? <p className="mb-1 text-xs text-muted-foreground">{label}</p> : null}
       <div
-        className="h-2 w-full overflow-hidden rounded-full bg-slate-800"
+        className="h-2 w-full overflow-hidden rounded-full bg-surface-2"
         role="progressbar"
         aria-valuenow={value}
         aria-valuemin={0}
         aria-valuemax={max ?? value}
       >
-        <div className="h-full rounded-full bg-sky-500" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
