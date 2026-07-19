@@ -15,8 +15,9 @@ import { UserTable } from "@/src/components/admin/UserTable";
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
 import { PageHeader } from "@/src/components/layout";
-import { LoadingOverlay } from "@/src/components/LoadingOverlay";
-import { SectionHeader } from "@/src/components/SectionHeader";
+import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
+import { ActionBar } from "@/src/components/ui/ActionBar";
+import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/components/ToastProvider";
 import { useAdminUsers } from "@/src/hooks/useAdminUsers";
 import { useCreateParticipant } from "@/src/hooks/useCreateParticipant";
@@ -37,6 +38,7 @@ export default function AdminUsersPage() {
   const { showToast } = useToast();
   const [created, setCreated] = useState<CreatedParticipant | null>(null);
   const [formKey, setFormKey] = useState(0); // bump to reset the form after a successful create
+  const [showCreate, setShowCreate] = useState(false);
 
   function handleCreate(username: string, displayName: string) {
     create.mutate(
@@ -56,35 +58,45 @@ export default function AdminUsersPage() {
     ? apiErrorMessage(create.error, "Could not create the participant. Please try again.")
     : null;
 
+  const count = users.data?.length ?? 0;
+
   return (
     <>
       <PageHeader title="Users" description="Create and manage participant accounts." />
-      <div className="space-y-8">
-      <section>
-        <SectionHeader title="Create participant" />
-        <CreateParticipantForm
-          key={formKey}
-          onSubmit={handleCreate}
-          isSubmitting={create.isPending}
-          errorMessage={createError}
-        />
-      </section>
 
-      <section>
-        <SectionHeader title="Participants" />
-        {users.isPending ? (
-          <LoadingOverlay label="Loading participants…" />
-        ) : users.isError ? (
-          <ErrorState
-            message="We couldn't load participants."
-            onRetry={() => void users.refetch()}
+      <div className="space-y-6">
+        <ActionBar
+          title="Participants"
+          description={users.data ? `${count} total` : undefined}
+          actions={
+            <Button onClick={() => setShowCreate((v) => !v)}>
+              {showCreate ? "Close" : "Create participant"}
+            </Button>
+          }
+        />
+
+        {showCreate ? (
+          <CreateParticipantForm
+            key={formKey}
+            onSubmit={handleCreate}
+            isSubmitting={create.isPending}
+            errorMessage={createError}
           />
-        ) : (users.data ?? []).length === 0 ? (
-          <EmptyState title="No participants yet" message="Create one using the form above." />
+        ) : null}
+
+        {users.isPending ? (
+          <LoadingSkeleton />
+        ) : users.isError ? (
+          <ErrorState message="We couldn't load participants." onRetry={() => void users.refetch()} />
+        ) : count === 0 ? (
+          <EmptyState
+            title="No participants yet"
+            message="Create a participant to get started."
+            action={<Button onClick={() => setShowCreate(true)}>Create participant</Button>}
+          />
         ) : (
           <UserTable users={users.data} />
         )}
-      </section>
       </div>
 
       {created ? (

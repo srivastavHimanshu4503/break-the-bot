@@ -16,8 +16,10 @@ import { RestartEventDialog } from "@/src/components/admin/RestartEventDialog";
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
 import { PageHeader } from "@/src/components/layout";
-import { LoadingOverlay } from "@/src/components/LoadingOverlay";
-import { SectionHeader } from "@/src/components/SectionHeader";
+import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
+import { ActionBar } from "@/src/components/ui/ActionBar";
+import { Button } from "@/src/components/ui/Button";
+import { Input, fieldClassName } from "@/src/components/ui/Input";
 import { useToast } from "@/src/components/ToastProvider";
 import { useActivateEvent } from "@/src/hooks/useActivateEvent";
 import { useAdminEvents } from "@/src/hooks/useAdminEvents";
@@ -37,6 +39,7 @@ export default function AdminEventsPage() {
   const update = useUpdateEvent();
   const { showToast } = useToast();
   const [formKey, setFormKey] = useState(0);
+  const [showCreate, setShowCreate] = useState(false);
   const [restartTarget, setRestartTarget] = useState<EventInfo | null>(null);
   const [editTarget, setEditTarget] = useState<EventInfo | null>(null);
 
@@ -52,6 +55,7 @@ export default function AdminEventsPage() {
         onSuccess: () => {
           showToast("Event created.");
           setFormKey((k) => k + 1);
+          setShowCreate(false); // collapse the create panel after a successful create
         },
       },
     );
@@ -130,36 +134,71 @@ export default function AdminEventsPage() {
   return (
     <>
       <PageHeader title="Events" description="Create events and manage their lifecycle." />
-      <div className="space-y-8">
-      <section>
-        <SectionHeader title="Create event" />
-        <CreateEventForm
-          key={formKey}
-          onSubmit={handleCreate}
-          isSubmitting={create.isPending}
-          errorMessage={createError}
-        />
-      </section>
 
-      <section>
-        <SectionHeader title="Events" />
+      <div className="space-y-6">
+        <ActionBar
+          title="All events"
+          description={events.data ? `${events.data.length} total` : undefined}
+          actions={
+            <Button onClick={() => setShowCreate((v) => !v)}>
+              {showCreate ? "Close" : "Create event"}
+            </Button>
+          }
+        />
+
+        {showCreate ? (
+          <CreateEventForm
+            key={formKey}
+            onSubmit={handleCreate}
+            isSubmitting={create.isPending}
+            errorMessage={createError}
+          />
+        ) : null}
+
         {events.isPending ? (
-          <LoadingOverlay label="Loading events…" />
+          <LoadingSkeleton />
         ) : events.isError ? (
           <ErrorState message="We couldn't load events." onRetry={() => void events.refetch()} />
         ) : (events.data ?? []).length === 0 ? (
-          <EmptyState title="No events yet" message="Create one using the form above." />
-        ) : (
-          <EventTable
-            events={events.data}
-            onActivate={handleActivate}
-            onEnd={handleEnd}
-            onRestart={handleRestartClick}
-            onEdit={handleEditClick}
-            pendingId={pendingId}
+          <EmptyState
+            title="No events yet"
+            message="Create your first event to start a competition."
+            action={<Button onClick={() => setShowCreate(true)}>Create event</Button>}
           />
+        ) : (
+          <>
+            {/* Filters area — visual slot only; search/filtering is not wired in this phase. */}
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Input
+                type="search"
+                placeholder="Search events…"
+                aria-label="Search events"
+                disabled
+                className="sm:max-w-xs"
+              />
+              <select
+                aria-label="Filter by status"
+                disabled
+                className={`${fieldClassName} sm:max-w-[12rem]`}
+                defaultValue="all"
+              >
+                <option value="all">All statuses</option>
+                <option value="draft">Draft</option>
+                <option value="live">Live</option>
+                <option value="ended">Ended</option>
+              </select>
+            </div>
+
+            <EventTable
+              events={events.data}
+              onActivate={handleActivate}
+              onEnd={handleEnd}
+              onRestart={handleRestartClick}
+              onEdit={handleEditClick}
+              pendingId={pendingId}
+            />
+          </>
         )}
-      </section>
       </div>
 
       {restartTarget ? (

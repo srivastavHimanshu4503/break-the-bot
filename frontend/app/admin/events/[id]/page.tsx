@@ -10,12 +10,15 @@ import { useState } from "react";
 
 import { AdminTierList } from "@/src/components/admin/AdminTierList";
 import { CreateTierForm } from "@/src/components/admin/CreateTierForm";
-import { Badge } from "@/src/components/ui/Badge";
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
 import { PageHeader } from "@/src/components/layout";
-import { LoadingOverlay } from "@/src/components/LoadingOverlay";
-import { SectionHeader } from "@/src/components/SectionHeader";
+import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
+import { ActionBar } from "@/src/components/ui/ActionBar";
+import { Button } from "@/src/components/ui/Button";
+import { StatCard } from "@/src/components/ui/StatCard";
+import { StatGrid } from "@/src/components/ui/StatGrid";
+import { StatusBadge } from "@/src/components/ui/StatusBadge";
 import { useToast } from "@/src/components/ToastProvider";
 import { useAddHint } from "@/src/hooks/useAddHint";
 import { useCreateTier } from "@/src/hooks/useCreateTier";
@@ -23,6 +26,13 @@ import { useEventSummary } from "@/src/hooks/useEventSummary";
 import { useUpdateTier } from "@/src/hooks/useUpdateTier";
 import { apiErrorMessage } from "@/src/lib/apiFetch";
 import type { CreateTierPayload, UpdateTierPayload } from "@/src/types/api";
+
+/** Format an optional ISO timestamp for display; "—" when absent. */
+function formatWhen(iso: string | null): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
+}
 
 export default function AdminEventDetailPage({ params }: { params: { id: string } }) {
   const eventId = params.id;
@@ -35,12 +45,14 @@ export default function AdminEventDetailPage({ params }: { params: { id: string 
   const [tierFormKey, setTierFormKey] = useState(0);
   const [hintResetTick, setHintResetTick] = useState(0);
   const [editResetTick, setEditResetTick] = useState(0);
+  const [showAddTier, setShowAddTier] = useState(false);
 
   function handleCreateTier(payload: CreateTierPayload) {
     createTier.mutate(payload, {
       onSuccess: () => {
         showToast("Tier created.");
         setTierFormKey((k) => k + 1);
+        setShowAddTier(false); // collapse the add-tier panel after a successful create
       },
     });
   }
@@ -85,7 +97,7 @@ export default function AdminEventDetailPage({ params }: { params: { id: string 
   const addingTierId = addHint.isPending ? (addHint.variables?.tierId ?? null) : null;
 
   if (summary.isPending) {
-    return <LoadingOverlay label="Loading event…" />;
+    return <LoadingSkeleton />;
   }
   if (summary.isError || !summary.data) {
     return (
@@ -95,46 +107,65 @@ export default function AdminEventDetailPage({ params }: { params: { id: string 
 
   const data = summary.data;
 
+  const tierCount = data.tiers.length;
+  const hintCount = data.tiers.reduce((sum, t) => sum + t.hints.length, 0);
+  const totalPoints = data.tiers.reduce((sum, t) => sum + t.tier.base_points, 0);
+
   return (
     <>
       <PageHeader
         eyebrow="Event"
         title={data.event.name}
-        actions={
-          <Badge variant={data.event.status === "live" ? "success" : "muted"}>
-            {data.event.status}
-          </Badge>
-        }
+        description={`Starts ${formatWhen(data.event.starts_at)} · Ends ${formatWhen(data.event.ends_at)}`}
+        actions={<StatusBadge status={data.event.status} />}
       />
 
       <div className="space-y-8">
-      <section>
-        <SectionHeader title="Add tier" />
-        <CreateTierForm
-          key={tierFormKey}
-          onSubmit={handleCreateTier}
-          isSubmitting={createTier.isPending}
-          errorMessage={createTierError}
-        />
-      </section>
+        <StatGrid columns={3}>
+          <StatCard title="Tiers" value={tierCount} description="Authored for this event" />
+          <StatCard title="Hints" value={hintCount} description="Across all tiers" />
+          <StatCard title="Base points" value={totalPoints} description="Total available" />
+        </StatGrid>
 
-      <section>
-        <SectionHeader title="Tiers" />
-        {data.tiers.length === 0 ? (
-          <EmptyState title="No tiers yet" message="Add one using the form above." />
-        ) : (
-          <AdminTierList
-            tiers={data.tiers}
-            onAddHint={handleAddHint}
-            addingTierId={addingTierId}
-            hintResetTick={hintResetTick}
-            onUpdateTier={handleUpdateTier}
-            updatingTierId={updatingTierId}
-            updateErrorMessage={updateTierError}
-            editResetTick={editResetTick}
+        <div className="space-y-4">
+          <ActionBar
+            title="Tiers"
+            description={`${tierCount} tier${tierCount === 1 ? "" : "s"}`}
+            actions={
+              <Button onClick={() => setShowAddTier((v) => !v)}>
+                {showAddTier ? "Close" : "Add tier"}
+              </Button>
+            }
           />
-        )}
-      </section>
+
+          {showAddTier ? (
+            <CreateTierForm
+              key={tierFormKey}
+              onSubmit={handleCreateTier}
+              isSubmitting={createTier.isPending}
+              errorMessage={createTierError}
+            />
+          ) : null}
+
+          {tierCount === 0 ? (
+            <EmptyState
+              title="No tiers yet"
+              message="Add the first tier to build out this event."
+              action={<Button onClick={() => setShowAddTier(true)}>Add tier</Button>}
+            />
+          ) : (
+            <AdminTierList
+              tiers={data.tiers}
+              onAddHint={handleAddHint}
+              addingTierId={addingTierId}
+              hintResetTick={hintResetTick}
+              onUpdateTier={handleUpdateTier}
+              updatingTierId={updatingTierId}
+              updateErrorMessage={updateTierError}
+              editResetTick={editResetTick}
+            />
+          )}
+        </div>
       </div>
     </>
   );

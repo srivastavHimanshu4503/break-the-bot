@@ -16,6 +16,7 @@ export { Field, FormActions, FormMessage } from "@/src/components/ui/Form";
 export { Dialog } from "@/src/components/ui/Dialog";
 export { Table, THead, TBody, TR, TH, TD } from "@/src/components/ui/Table";
 export { StatCard } from "@/src/components/ui/StatCard";
+export { StatGrid } from "@/src/components/ui/StatGrid";
 export { ActionBar } from "@/src/components/ui/ActionBar";
 export { Skeleton } from "@/src/components/ui/Skeleton";
 export { Spinner } from "@/src/components/ui/Spinner";
