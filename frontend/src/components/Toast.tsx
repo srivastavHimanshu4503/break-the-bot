@@ -20,7 +20,7 @@ export function Toast({
       role="status"
       aria-live="polite"
       className={cn(
-        "pointer-events-auto flex items-center gap-2 rounded-lg border px-4 py-2 text-sm shadow-elevated",
+        "pointer-events-auto flex items-center gap-2 rounded-lg border px-4 py-2 text-sm shadow-elevated animate-scale-in",
         styles[variant],
       )}
     >

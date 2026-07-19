@@ -40,8 +40,10 @@ export function StatCard({
         </p>
         {icon ? <span className="text-muted-foreground">{icon}</span> : null}
       </div>
-      <div className="mt-2 flex items-baseline gap-2">
-        <span className="text-2xl font-semibold tracking-tight text-foreground">{value}</span>
+      <div className="mt-2 flex flex-wrap items-baseline gap-2">
+        <span className="break-words text-2xl font-semibold tracking-tight text-foreground">
+          {value}
+        </span>
         {badge}
       </div>
       {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}

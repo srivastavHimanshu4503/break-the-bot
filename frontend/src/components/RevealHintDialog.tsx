@@ -36,7 +36,7 @@ export function RevealHintDialog({
             Cancel
           </Button>
           <Button onClick={onConfirm} loading={isRevealing}>
-            {isRevealing ? "Revealing…" : "Reveal Hint"}
+            {isRevealing ? "Revealing…" : "Reveal hint"}
           </Button>
         </>
       }

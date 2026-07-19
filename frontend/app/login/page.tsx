@@ -4,12 +4,17 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
 import { useAuth } from "@/src/auth/authContext";
+import { Button } from "@/src/components/ui/Button";
+import { Card } from "@/src/components/ui/Card";
+import { Field, FormMessage } from "@/src/components/ui/Form";
+import { Input } from "@/src/components/ui/Input";
 import { ApiError } from "@/src/lib/apiFetch";
 
 /**
  * Login page. The form calls `useAuth().login` (→ authService → BFF), then redirects to the
  * `next` param (or "/"). It performs no direct fetch and holds no token — the cookie is set by
- * the BFF. `useSearchParams` requires a Suspense boundary in the App Router.
+ * the BFF. `useSearchParams` requires a Suspense boundary in the App Router. Presentation only —
+ * the auth flow is unchanged.
  */
 function LoginForm() {
   const { login } = useAuth();
@@ -48,62 +53,45 @@ function LoginForm() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-sm space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-6 shadow-lg"
-      >
-        <div className="space-y-1 text-center">
-          <h1 className="text-xl font-semibold">Break the Bot</h1>
-          <p className="text-sm text-slate-400">Sign in to compete</p>
-        </div>
+    <div className="flex min-h-[70vh] items-center justify-center px-6 py-12">
+      <Card className="w-full max-w-sm p-6">
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div className="space-y-1 text-center">
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">Break the Bot</h1>
+            <p className="text-sm text-muted-foreground">Sign in to compete</p>
+          </div>
 
-        <div className="space-y-1">
-          <label htmlFor="username" className="text-sm text-slate-300">
-            Username
-          </label>
-          <input
-            id="username"
-            name="username"
-            autoComplete="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-            className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-slate-500"
-          />
-        </div>
+          <Field label="Username" htmlFor="username">
+            <Input
+              id="username"
+              name="username"
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+            />
+          </Field>
 
-        <div className="space-y-1">
-          <label htmlFor="password" className="text-sm text-slate-300">
-            Password
-          </label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-slate-500"
-          />
-        </div>
+          <Field label="Password" htmlFor="password">
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </Field>
 
-        {error ? (
-          <p role="alert" className="text-sm text-red-400">
-            {error}
-          </p>
-        ) : null}
+          {error ? <FormMessage>{error}</FormMessage> : null}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-md bg-sky-600 px-3 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-60"
-        >
-          {submitting ? "Signing in…" : "Sign in"}
-        </button>
-      </form>
-    </main>
+          <Button type="submit" loading={submitting} className="w-full">
+            {submitting ? "Signing in…" : "Sign in"}
+          </Button>
+        </form>
+      </Card>
+    </div>
   );
 }
 

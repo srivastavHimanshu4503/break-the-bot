@@ -28,7 +28,7 @@ export function EventCard({
       <h2 className="mt-1 text-xl font-semibold text-foreground">{event.name}</h2>
 
       <Button type="button" onClick={onEnter} loading={isEntering} className="mt-4">
-        {isEntering ? "Entering…" : "Enter Competition"}
+        {isEntering ? "Entering…" : "Enter competition"}
       </Button>
 
       {errorMessage ? (

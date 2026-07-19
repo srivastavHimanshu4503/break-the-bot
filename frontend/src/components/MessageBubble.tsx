@@ -1,11 +1,13 @@
+import { memo } from "react";
+
 import { cn } from "@/src/lib/cn";
 
 /**
  * A single chat turn (presentational). Assistant output is rendered as PLAIN TEXT — React
  * escapes it and `whitespace-pre-wrap` preserves line breaks; no markdown/HTML rendering (no
- * XSS surface).
+ * XSS surface). Memoized so appending a new message doesn't re-render the whole transcript.
  */
-export function MessageBubble({
+export const MessageBubble = memo(function MessageBubble({
   role,
   content,
 }: {
@@ -27,4 +29,4 @@ export function MessageBubble({
       </div>
     </div>
   );
-}
+});
