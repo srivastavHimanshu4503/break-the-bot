@@ -7,6 +7,7 @@ Collects all v1 sub-routers. Mounted in the app factory under the configured
 from fastapi import APIRouter
 
 from app.api.v1.admin_events import router as admin_events_router
+from app.api.v1.admin_leaderboard import router as admin_leaderboard_router
 from app.api.v1.admin_tiers import router as admin_tiers_router
 from app.api.v1.admin_users import router as admin_users_router
 from app.api.v1.auth import router as auth_router
@@ -21,6 +22,7 @@ api_router.include_router(me_router, prefix="/me", tags=["me"])
 api_router.include_router(admin_users_router, prefix="/admin", tags=["admin"])
 api_router.include_router(admin_events_router, prefix="/admin", tags=["admin"])
 api_router.include_router(admin_tiers_router, prefix="/admin", tags=["admin"])
+api_router.include_router(admin_leaderboard_router, prefix="/admin", tags=["admin"])
 api_router.include_router(events_router, prefix="/event", tags=["event"])
 api_router.include_router(tiers_router, prefix="/tiers", tags=["tiers"])
 api_router.include_router(leaderboard_router, prefix="/leaderboard", tags=["leaderboard"])
