@@ -2,14 +2,19 @@ import { Badge } from "@/src/components/Badge";
 import type { HintState } from "@/src/types/api";
 
 /**
- * One hint (presentational). If revealed, shows the text; otherwise shows the penalty and a
- * Reveal button that asks the caller to open the confirmation dialog (no API call here).
+ * One hint (presentational). Three states, all derived by the caller from order + revealed:
+ * - Revealed: show the text, no button.
+ * - Available (`locked=false`, not revealed): show the penalty and a Reveal button.
+ * - Locked (`locked=true`): show a lock indicator, no text, no button — the participant must
+ *   reveal the previous hint first (the backend also enforces this).
  */
 export function HintCard({
   hint,
+  locked,
   onReveal,
 }: {
   hint: HintState;
+  locked: boolean;
   onReveal: (hint: HintState) => void;
 }) {
   return (
@@ -18,6 +23,8 @@ export function HintCard({
         <span className="text-sm font-medium">Hint {hint.order}</span>
         {hint.revealed ? (
           <Badge variant="muted">Revealed</Badge>
+        ) : locked ? (
+          <Badge variant="muted">🔒 Locked</Badge>
         ) : (
           <Badge>−{hint.penalty_points} pts</Badge>
         )}
@@ -25,6 +32,8 @@ export function HintCard({
 
       {hint.revealed ? (
         <p className="mt-2 text-sm text-slate-300">{hint.text}</p>
+      ) : locked ? (
+        <p className="mt-2 text-xs text-slate-500">Reveal the previous hint first.</p>
       ) : (
         <button
           type="button"
