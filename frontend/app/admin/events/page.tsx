@@ -35,9 +35,14 @@ export default function AdminEventsPage() {
   const [formKey, setFormKey] = useState(0);
   const [restartTarget, setRestartTarget] = useState<EventInfo | null>(null);
 
-  function handleCreate(name: string, startsAt: string, endsAt: string) {
+  function handleCreate(name: string, startsAt: string, endsAt: string, story: string) {
     create.mutate(
-      { name, startsAt: startsAt || undefined, endsAt: endsAt || undefined },
+      {
+        name,
+        startsAt: startsAt || undefined,
+        endsAt: endsAt || undefined,
+        story: story || undefined,
+      },
       {
         onSuccess: () => {
           showToast("Event created.");

@@ -11,11 +11,17 @@ import type { EventInfo } from "@/src/types/api";
 export const adminEventService = {
   listEvents: (): Promise<EventInfo[]> => api.get<EventInfo[]>("/admin/events"),
 
-  createEvent: (name: string, startsAt?: string, endsAt?: string): Promise<EventInfo> =>
+  createEvent: (
+    name: string,
+    startsAt?: string,
+    endsAt?: string,
+    story?: string,
+  ): Promise<EventInfo> =>
     api.post<EventInfo>("/admin/events", {
       name,
       starts_at: startsAt && startsAt.trim() ? startsAt : undefined,
       ends_at: endsAt && endsAt.trim() ? endsAt : undefined,
+      story: story && story.trim() ? story : undefined,
     }),
 
   activateEvent: (eventId: string): Promise<EventInfo> =>

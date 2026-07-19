@@ -7,8 +7,8 @@ import { adminEventService } from "@/src/services/adminEventService";
 export function useCreateEvent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (vars: { name: string; startsAt?: string; endsAt?: string }) =>
-      adminEventService.createEvent(vars.name, vars.startsAt, vars.endsAt),
+    mutationFn: (vars: { name: string; startsAt?: string; endsAt?: string; story?: string }) =>
+      adminEventService.createEvent(vars.name, vars.startsAt, vars.endsAt, vars.story),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.adminEvents });
     },

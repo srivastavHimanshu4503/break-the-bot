@@ -26,7 +26,12 @@ from app.domain.value_objects.solve_strategy import SolveStrategy
 
 class EventRepository(Protocol):
     async def create(
-        self, *, name: str, starts_at: datetime | None, ends_at: datetime | None
+        self,
+        *,
+        name: str,
+        starts_at: datetime | None,
+        ends_at: datetime | None,
+        story: str | None = None,
     ) -> Event: ...
 
     async def get_by_id(self, event_id: UUID) -> Event | None: ...

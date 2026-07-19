@@ -38,7 +38,10 @@ async def create_event(
     use_case: CreateEvent = Depends(get_create_event_use_case),
 ) -> EventResponse:
     event = await use_case.execute(
-        name=payload.name, starts_at=payload.starts_at, ends_at=payload.ends_at
+        name=payload.name,
+        starts_at=payload.starts_at,
+        ends_at=payload.ends_at,
+        story=payload.story,
     )
     return EventResponse.from_entity(event)
 

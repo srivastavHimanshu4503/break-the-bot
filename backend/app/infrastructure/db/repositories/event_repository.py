@@ -31,13 +31,23 @@ class SQLAlchemyEventRepository:
             ends_at=model.ends_at,
             created_at=model.created_at,
             updated_at=model.updated_at,
+            story=model.story,
         )
 
     async def create(
-        self, *, name: str, starts_at: datetime | None, ends_at: datetime | None
+        self,
+        *,
+        name: str,
+        starts_at: datetime | None,
+        ends_at: datetime | None,
+        story: str | None = None,
     ) -> Event:
         model = EventModel(
-            name=name, status=EventStatus.DRAFT, starts_at=starts_at, ends_at=ends_at
+            name=name,
+            status=EventStatus.DRAFT,
+            starts_at=starts_at,
+            ends_at=ends_at,
+            story=story,
         )
         self._session.add(model)
         await self._session.flush()

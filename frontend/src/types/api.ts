@@ -42,6 +42,8 @@ export interface EventInfo {
   status: EventStatus;
   starts_at: string | null;
   ends_at: string | null;
+  // Optional plain-text mission briefing shown before gameplay; null when the event has none.
+  story: string | null;
 }
 
 /** GET /me/progress and POST /event/enter */

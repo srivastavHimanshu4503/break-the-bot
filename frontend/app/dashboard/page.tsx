@@ -10,6 +10,7 @@
  */
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
@@ -26,10 +27,26 @@ import { useTiers } from "@/src/hooks/useTiers";
 import { ApiError } from "@/src/lib/apiFetch";
 
 export default function DashboardPage() {
+  const router = useRouter();
   const event = useEvent();
   const progress = useProgress();
   const tiers = useTiers();
   const enter = useEnterEvent();
+
+  // Start Event → optional Mission Briefing (when the event has a story), else straight to the
+  // participant's current unlocked tier (1 on a fresh enrol).
+  function handleEnter() {
+    enter.mutate(undefined, {
+      onSuccess: () => {
+        const story = event.data?.story;
+        if (story && story.trim()) {
+          router.push("/briefing");
+        } else {
+          router.push(`/tier/${progress.data?.current_unlocked_tier ?? 1}`);
+        }
+      },
+    });
+  }
 
   const isLoading = event.isPending || progress.isPending;
   // Services map 404/409 to null, so a query error here is a genuine (5xx-class) failure.
@@ -101,7 +118,7 @@ export default function DashboardPage() {
       ) : (
         <EventCard
           event={event.data}
-          onEnter={() => enter.mutate()}
+          onEnter={handleEnter}
           isEntering={enter.isPending}
           errorMessage={
             enter.isError

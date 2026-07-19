@@ -15,6 +15,8 @@ class CreateEventRequest(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     starts_at: datetime | None = None
     ends_at: datetime | None = None
+    # Optional plain-text mission briefing shown before gameplay; omit or leave blank for none.
+    story: str | None = None
 
 
 class EventResponse(BaseModel):
@@ -23,6 +25,7 @@ class EventResponse(BaseModel):
     status: EventStatus
     starts_at: datetime | None
     ends_at: datetime | None
+    story: str | None = None
 
     @classmethod
     def from_entity(cls, event: Event) -> "EventResponse":
@@ -32,4 +35,5 @@ class EventResponse(BaseModel):
             status=event.status,
             starts_at=event.starts_at,
             ends_at=event.ends_at,
+            story=event.story,
         )
