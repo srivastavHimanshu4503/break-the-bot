@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.auth.authenticate import AuthenticateUser
 from app.application.events.create_event import CreateEvent
 from app.application.events.restart_event import RestartEvent
+from app.application.events.update_event import UpdateEvent
 from app.application.leaderboard.get_leaderboard import GetLeaderboard
 from app.application.events.set_event_status import SetEventStatus
 from app.application.chat.send_message import SendMessage
@@ -181,6 +182,13 @@ def get_set_event_status_use_case(
     uow: UnitOfWork = Depends(get_unit_of_work),
 ) -> SetEventStatus:
     return SetEventStatus(events=events, uow=uow)
+
+
+def get_update_event_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> UpdateEvent:
+    return UpdateEvent(events=events, uow=uow)
 
 
 # --- Leaderboard (read-only) ---

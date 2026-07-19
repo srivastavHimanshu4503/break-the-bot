@@ -20,12 +20,14 @@ export function EventTable({
   onActivate,
   onEnd,
   onRestart,
+  onEdit,
   pendingId,
 }: {
   events: EventInfo[];
   onActivate: (eventId: string) => void;
   onEnd: (eventId: string) => void;
   onRestart: (eventId: string) => void;
+  onEdit: (eventId: string) => void;
   pendingId?: string | null;
 }) {
   return (
@@ -59,6 +61,14 @@ export function EventTable({
                 <td className="px-4 py-2 text-sm text-slate-400">{formatWhen(event.ends_at)}</td>
                 <td className="px-4 py-2 text-right text-sm">
                   <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onEdit(event.id)}
+                      disabled={busy}
+                      className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-60"
+                    >
+                      Edit
+                    </button>
                     {event.status === "draft" ? (
                       <button
                         type="button"

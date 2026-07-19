@@ -32,4 +32,18 @@ export const adminEventService = {
 
   restartEvent: (eventId: string): Promise<EventInfo> =>
     api.post<EventInfo>(`/admin/events/${eventId}/restart`),
+
+  updateEvent: (
+    eventId: string,
+    name: string,
+    startsAt?: string,
+    endsAt?: string,
+    story?: string,
+  ): Promise<EventInfo> =>
+    api.put<EventInfo>(`/admin/events/${eventId}`, {
+      name,
+      starts_at: startsAt && startsAt.trim() ? startsAt : undefined,
+      ends_at: endsAt && endsAt.trim() ? endsAt : undefined,
+      story: story && story.trim() ? story : undefined,
+    }),
 };

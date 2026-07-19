@@ -10,6 +10,7 @@
 import { useState } from "react";
 
 import { CreateEventForm } from "@/src/components/admin/CreateEventForm";
+import { EditEventDialog } from "@/src/components/admin/EditEventDialog";
 import { EventTable } from "@/src/components/admin/EventTable";
 import { RestartEventDialog } from "@/src/components/admin/RestartEventDialog";
 import { EmptyState } from "@/src/components/EmptyState";
@@ -22,6 +23,7 @@ import { useAdminEvents } from "@/src/hooks/useAdminEvents";
 import { useCreateEvent } from "@/src/hooks/useCreateEvent";
 import { useEndEvent } from "@/src/hooks/useEndEvent";
 import { useRestartEvent } from "@/src/hooks/useRestartEvent";
+import { useUpdateEvent } from "@/src/hooks/useUpdateEvent";
 import { apiErrorMessage } from "@/src/lib/apiFetch";
 import type { EventInfo } from "@/src/types/api";
 
@@ -31,9 +33,11 @@ export default function AdminEventsPage() {
   const activate = useActivateEvent();
   const end = useEndEvent();
   const restart = useRestartEvent();
+  const update = useUpdateEvent();
   const { showToast } = useToast();
   const [formKey, setFormKey] = useState(0);
   const [restartTarget, setRestartTarget] = useState<EventInfo | null>(null);
+  const [editTarget, setEditTarget] = useState<EventInfo | null>(null);
 
   function handleCreate(name: string, startsAt: string, endsAt: string, story: string) {
     create.mutate(
@@ -82,9 +86,37 @@ export default function AdminEventsPage() {
     });
   }
 
+  function handleEditClick(eventId: string) {
+    const target = (events.data ?? []).find((e) => e.id === eventId) ?? null;
+    setEditTarget(target); // opens the edit modal
+  }
+
+  function handleEditSubmit(name: string, startsAt: string, endsAt: string, story: string) {
+    if (!editTarget) return;
+    update.mutate(
+      {
+        eventId: editTarget.id,
+        name,
+        startsAt: startsAt || undefined,
+        endsAt: endsAt || undefined,
+        story: story || undefined,
+      },
+      {
+        onSuccess: () => {
+          showToast("Event updated.");
+          setEditTarget(null); // close editor; the list refreshes via query invalidation
+        },
+        onError: (err) => showToast(apiErrorMessage(err, "Could not update the event."), "error"),
+      },
+    );
+  }
+
   const createError = create.isError ? apiErrorMessage(create.error, "Could not create the event.") : null;
   const restartError = restart.isError
     ? apiErrorMessage(restart.error, "Could not restart the event.")
+    : null;
+  const updateError = update.isError
+    ? apiErrorMessage(update.error, "Could not update the event.")
     : null;
   const pendingId = activate.isPending
     ? activate.variables
@@ -120,6 +152,7 @@ export default function AdminEventsPage() {
             onActivate={handleActivate}
             onEnd={handleEnd}
             onRestart={handleRestartClick}
+            onEdit={handleEditClick}
             pendingId={pendingId}
           />
         )}
@@ -132,6 +165,16 @@ export default function AdminEventsPage() {
           errorMessage={restartError}
           onConfirm={handleRestartConfirm}
           onCancel={() => setRestartTarget(null)}
+        />
+      ) : null}
+
+      {editTarget ? (
+        <EditEventDialog
+          event={editTarget}
+          onSubmit={handleEditSubmit}
+          isSubmitting={update.isPending}
+          errorMessage={updateError}
+          onCancel={() => setEditTarget(null)}
         />
       ) : null}
     </main>

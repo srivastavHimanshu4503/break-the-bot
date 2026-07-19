@@ -19,6 +19,11 @@ class CreateEventRequest(BaseModel):
     story: str | None = None
 
 
+class UpdateEventRequest(CreateEventRequest):
+    """Editable fields for PUT /admin/events/{id} — same shape and validation as create
+    (name required; starts_at/ends_at/story optional). Status is not editable here."""
+
+
 class EventResponse(BaseModel):
     id: UUID
     name: str

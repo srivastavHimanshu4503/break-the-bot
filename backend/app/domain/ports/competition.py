@@ -36,6 +36,19 @@ class EventRepository(Protocol):
 
     async def get_by_id(self, event_id: UUID) -> Event | None: ...
 
+    async def update(
+        self,
+        *,
+        event_id: UUID,
+        name: str,
+        starts_at: datetime | None,
+        ends_at: datetime | None,
+        story: str | None,
+    ) -> Event | None:
+        """Update an event's editable fields (name/starts_at/ends_at/story) in place. Returns
+        the updated event, or None if no event with `event_id` exists. Status is not editable."""
+        ...
+
     async def get_live(self) -> Event | None:
         """Return the single LIVE event, or None (MVP assumes at most one)."""
         ...

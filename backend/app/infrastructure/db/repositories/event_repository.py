@@ -54,6 +54,28 @@ class SQLAlchemyEventRepository:
         await self._session.refresh(model)
         return self._to_entity(model)
 
+    async def update(
+        self,
+        *,
+        event_id: UUID,
+        name: str,
+        starts_at: datetime | None,
+        ends_at: datetime | None,
+        story: str | None,
+    ) -> Event | None:
+        # In-place update of editable fields only; status/timestamps are untouched. Does not
+        # commit — the use case owns the transaction via the UnitOfWork.
+        model = await self._session.get(EventModel, event_id)
+        if model is None:
+            return None
+        model.name = name
+        model.starts_at = starts_at
+        model.ends_at = ends_at
+        model.story = story
+        await self._session.flush()
+        await self._session.refresh(model)
+        return self._to_entity(model)
+
     async def get_by_id(self, event_id: UUID) -> Event | None:
         model = await self._session.get(EventModel, event_id)
         return self._to_entity(model) if model is not None else None

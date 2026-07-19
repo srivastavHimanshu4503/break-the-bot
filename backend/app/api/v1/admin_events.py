@@ -11,9 +11,10 @@ from app.api.dependencies import (
     get_event_repository,
     get_restart_event_use_case,
     get_set_event_status_use_case,
+    get_update_event_use_case,
     require_admin,
 )
-from app.api.schemas.events import CreateEventRequest, EventResponse
+from app.api.schemas.events import CreateEventRequest, EventResponse, UpdateEventRequest
 from app.application.events.create_event import CreateEvent
 from app.application.events.restart_event import CannotRestartDraftEventError, RestartEvent
 from app.application.events.set_event_status import (
@@ -21,6 +22,7 @@ from app.application.events.set_event_status import (
     EventNotFoundError,
     SetEventStatus,
 )
+from app.application.events.update_event import UpdateEvent
 from app.domain.ports.competition import EventRepository
 from app.domain.value_objects.event_status import EventStatus
 
@@ -43,6 +45,29 @@ async def create_event(
         ends_at=payload.ends_at,
         story=payload.story,
     )
+    return EventResponse.from_entity(event)
+
+
+@router.put(
+    "/events/{event_id}",
+    response_model=EventResponse,
+    summary="Edit an event's name / start / end / story (status is not editable)",
+)
+async def update_event(
+    event_id: UUID,
+    payload: UpdateEventRequest,
+    use_case: UpdateEvent = Depends(get_update_event_use_case),
+) -> EventResponse:
+    try:
+        event = await use_case.execute(
+            event_id=event_id,
+            name=payload.name,
+            starts_at=payload.starts_at,
+            ends_at=payload.ends_at,
+            story=payload.story,
+        )
+    except EventNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.") from exc
     return EventResponse.from_entity(event)
 
 
