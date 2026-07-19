@@ -11,6 +11,7 @@ import { DisplayNameForm } from "@/src/components/DisplayNameForm";
 import { ErrorState } from "@/src/components/ErrorState";
 import { LoadingOverlay } from "@/src/components/LoadingOverlay";
 import { LogoutButton } from "@/src/components/LogoutButton";
+import { PageContainer, PageHeader } from "@/src/components/layout";
 import { ProfileCard } from "@/src/components/ProfileCard";
 import { SectionHeader } from "@/src/components/SectionHeader";
 import { useToast } from "@/src/components/ToastProvider";
@@ -30,16 +31,21 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Profile</h1>
-        <div className="flex items-center gap-4">
-          <Link href="/dashboard" className="text-sm text-slate-400 hover:underline">
-            ← Dashboard
-          </Link>
-          <LogoutButton />
-        </div>
-      </header>
+    <PageContainer size="sm">
+      <PageHeader
+        title="Profile"
+        actions={
+          <>
+            <Link
+              href="/dashboard"
+              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              ← Dashboard
+            </Link>
+            <LogoutButton />
+          </>
+        }
+      />
 
       {profile.isPending ? (
         <LoadingOverlay label="Loading profile…" />
@@ -65,6 +71,6 @@ export default function ProfilePage() {
           </section>
         </div>
       )}
-    </main>
+    </PageContainer>
   );
 }

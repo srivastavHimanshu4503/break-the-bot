@@ -17,6 +17,7 @@ import { ErrorState } from "@/src/components/ErrorState";
 import { EventCard } from "@/src/components/EventCard";
 import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
 import { LogoutButton } from "@/src/components/LogoutButton";
+import { PageContainer, PageHeader } from "@/src/components/layout";
 import { ProgressCard } from "@/src/components/ProgressCard";
 import { SectionHeader } from "@/src/components/SectionHeader";
 import { TierGrid } from "@/src/components/TierGrid";
@@ -68,19 +69,27 @@ export default function DashboardPage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl p-6">
-      <header className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Dashboard</h1>
-        <nav className="flex items-center gap-4 text-sm">
-          <Link href="/leaderboard" className="text-slate-400 hover:underline">
-            Leaderboard
-          </Link>
-          <Link href="/profile" className="text-slate-400 hover:underline">
-            Profile
-          </Link>
-          <LogoutButton />
-        </nav>
-      </header>
+    <PageContainer size="sm">
+      <PageHeader
+        title="Dashboard"
+        actions={
+          <>
+            <Link
+              href="/leaderboard"
+              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Leaderboard
+            </Link>
+            <Link
+              href="/profile"
+              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Profile
+            </Link>
+            <LogoutButton />
+          </>
+        }
+      />
 
       {isLoading ? (
         <LoadingSkeleton />
@@ -129,6 +138,6 @@ export default function DashboardPage() {
           }
         />
       )}
-    </main>
+    </PageContainer>
   );
 }

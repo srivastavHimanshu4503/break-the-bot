@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
+import { PageContainer, PageHeader } from "@/src/components/layout";
 import { useEvent } from "@/src/hooks/useEvent";
 import { useProgress } from "@/src/hooks/useProgress";
 
@@ -34,20 +35,17 @@ export default function BriefingPage() {
 
   if (event.isPending || progress.isPending || !event.data || !hasStory) {
     return (
-      <main className="mx-auto max-w-2xl p-6">
+      <PageContainer size="sm">
         <LoadingSkeleton />
-      </main>
+      </PageContainer>
     );
   }
 
   return (
-    <main className="mx-auto max-w-2xl p-6">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-        Mission Briefing
-      </p>
-      <h1 className="mt-2 text-3xl font-bold">{event.data.name}</h1>
+    <PageContainer size="sm">
+      <PageHeader eyebrow="Mission Briefing" title={event.data.name} />
 
-      <div className="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-6">
+      <div className="rounded-xl border border-slate-800 bg-slate-900 p-6">
         <p className="whitespace-pre-line text-sm leading-relaxed text-slate-300">{story}</p>
       </div>
 
@@ -58,6 +56,6 @@ export default function BriefingPage() {
       >
         Begin Mission
       </button>
-    </main>
+    </PageContainer>
   );
 }

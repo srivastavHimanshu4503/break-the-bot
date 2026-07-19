@@ -14,6 +14,7 @@ import { CreateParticipantForm } from "@/src/components/admin/CreateParticipantF
 import { UserTable } from "@/src/components/admin/UserTable";
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
+import { PageHeader } from "@/src/components/layout";
 import { LoadingOverlay } from "@/src/components/LoadingOverlay";
 import { SectionHeader } from "@/src/components/SectionHeader";
 import { useToast } from "@/src/components/ToastProvider";
@@ -56,7 +57,9 @@ export default function AdminUsersPage() {
     : null;
 
   return (
-    <main className="space-y-8">
+    <>
+      <PageHeader title="Users" description="Create and manage participant accounts." />
+      <div className="space-y-8">
       <section>
         <SectionHeader title="Create participant" />
         <CreateParticipantForm
@@ -82,6 +85,7 @@ export default function AdminUsersPage() {
           <UserTable users={users.data} />
         )}
       </section>
+      </div>
 
       {created ? (
         <OneTimePasswordDialog
@@ -90,6 +94,6 @@ export default function AdminUsersPage() {
           onClose={() => setCreated(null)}
         />
       ) : null}
-    </main>
+    </>
   );
 }

@@ -11,19 +11,25 @@ import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
 import { LeaderboardTable } from "@/src/components/LeaderboardTable";
 import { LoadingOverlay } from "@/src/components/LoadingOverlay";
+import { PageContainer, PageHeader } from "@/src/components/layout";
 import { useLeaderboard } from "@/src/hooks/useLeaderboard";
 
 export default function LeaderboardPage() {
   const leaderboard = useLeaderboard();
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Leaderboard</h1>
-        <Link href="/dashboard" className="text-sm text-slate-400 hover:underline">
-          ← Dashboard
-        </Link>
-      </header>
+    <PageContainer size="sm">
+      <PageHeader
+        title="Leaderboard"
+        actions={
+          <Link
+            href="/dashboard"
+            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            ← Dashboard
+          </Link>
+        }
+      />
 
       {leaderboard.isPending ? (
         <LoadingOverlay label="Loading leaderboard…" />
@@ -48,6 +54,6 @@ export default function LeaderboardPage() {
           <LeaderboardTable entries={leaderboard.data.entries} />
         </div>
       )}
-    </main>
+    </PageContainer>
   );
 }

@@ -20,6 +20,7 @@ import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
 import { HintList } from "@/src/components/HintList";
 import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
+import { PageContainer, PageHeader } from "@/src/components/layout";
 import { SectionHeader } from "@/src/components/SectionHeader";
 import { SolvedBanner } from "@/src/components/SolvedBanner";
 import { SubmitFlagForm } from "@/src/components/SubmitFlagForm";
@@ -147,7 +148,7 @@ export default function TierPage({ params }: { params: { order: string } }) {
 
   if (!Number.isInteger(order) || order <= 0 || status === 404) {
     return (
-      <main className="mx-auto max-w-2xl p-6">
+      <PageContainer size="sm">
         <EmptyState
           title="Tier not found"
           message="This tier doesn't exist in the current event."
@@ -157,39 +158,45 @@ export default function TierPage({ params }: { params: { order: string } }) {
             </Link>
           }
         />
-      </main>
+      </PageContainer>
     );
   }
 
   if (tier.isPending || status === 403 || status === 409) {
     return (
-      <main className="mx-auto max-w-2xl p-6">
+      <PageContainer size="sm">
         <LoadingSkeleton />
-      </main>
+      </PageContainer>
     );
   }
 
   if (tier.isError || !tier.data) {
     return (
-      <main className="mx-auto max-w-2xl p-6">
+      <PageContainer size="sm">
         <ErrorState message="We couldn't load this tier." onRetry={() => void tier.refetch()} />
-      </main>
+      </PageContainer>
     );
   }
 
   const detail = tier.data;
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 p-6">
-      <div>
-        <Link href="/dashboard" className="text-sm text-slate-400 hover:underline">
-          ← Dashboard
-        </Link>
-        <p className="mt-3 text-xs uppercase tracking-wide text-slate-500">Tier {detail.order}</p>
-        <h1 className="mt-1 text-2xl font-bold">{detail.name}</h1>
-        <p className="mt-1 text-sm text-slate-400">{detail.base_points} base points</p>
-      </div>
+    <PageContainer size="sm">
+      <PageHeader
+        eyebrow={`Tier ${detail.order}`}
+        title={detail.name}
+        description={`${detail.base_points} base points`}
+        actions={
+          <Link
+            href="/dashboard"
+            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            ← Dashboard
+          </Link>
+        }
+      />
 
+      <div className="space-y-8">
       <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
         <SectionHeader title="Objective" />
         <h3 className="text-base font-semibold">{detail.objective.title}</h3>
@@ -228,6 +235,7 @@ export default function TierPage({ params }: { params: { order: string } }) {
           feedback={flagFeedback}
         />
       </section>
+      </div>
 
       {selected ? (
         <RevealHintDialog
@@ -247,6 +255,6 @@ export default function TierPage({ params }: { params: { order: string } }) {
           }}
         />
       ) : null}
-    </main>
+    </PageContainer>
   );
 }

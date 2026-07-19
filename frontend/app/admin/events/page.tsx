@@ -15,6 +15,7 @@ import { EventTable } from "@/src/components/admin/EventTable";
 import { RestartEventDialog } from "@/src/components/admin/RestartEventDialog";
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
+import { PageHeader } from "@/src/components/layout";
 import { LoadingOverlay } from "@/src/components/LoadingOverlay";
 import { SectionHeader } from "@/src/components/SectionHeader";
 import { useToast } from "@/src/components/ToastProvider";
@@ -127,7 +128,9 @@ export default function AdminEventsPage() {
         : null;
 
   return (
-    <main className="space-y-8">
+    <>
+      <PageHeader title="Events" description="Create events and manage their lifecycle." />
+      <div className="space-y-8">
       <section>
         <SectionHeader title="Create event" />
         <CreateEventForm
@@ -157,6 +160,7 @@ export default function AdminEventsPage() {
           />
         )}
       </section>
+      </div>
 
       {restartTarget ? (
         <RestartEventDialog
@@ -177,6 +181,6 @@ export default function AdminEventsPage() {
           onCancel={() => setEditTarget(null)}
         />
       ) : null}
-    </main>
+    </>
   );
 }

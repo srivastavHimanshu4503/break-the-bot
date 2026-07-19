@@ -13,6 +13,7 @@ import { CreateTierForm } from "@/src/components/admin/CreateTierForm";
 import { Badge } from "@/src/components/Badge";
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
+import { PageHeader } from "@/src/components/layout";
 import { LoadingOverlay } from "@/src/components/LoadingOverlay";
 import { SectionHeader } from "@/src/components/SectionHeader";
 import { useToast } from "@/src/components/ToastProvider";
@@ -95,19 +96,18 @@ export default function AdminEventDetailPage({ params }: { params: { id: string 
   const data = summary.data;
 
   return (
-    <main className="space-y-8">
-      <section>
-        <SectionHeader title="Event" />
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-6">
-          <h1 className="text-xl font-semibold">{data.event.name}</h1>
-          <p className="mt-2">
-            <Badge variant={data.event.status === "live" ? "success" : "muted"}>
-              {data.event.status}
-            </Badge>
-          </p>
-        </div>
-      </section>
+    <>
+      <PageHeader
+        eyebrow="Event"
+        title={data.event.name}
+        actions={
+          <Badge variant={data.event.status === "live" ? "success" : "muted"}>
+            {data.event.status}
+          </Badge>
+        }
+      />
 
+      <div className="space-y-8">
       <section>
         <SectionHeader title="Add tier" />
         <CreateTierForm
@@ -135,6 +135,7 @@ export default function AdminEventDetailPage({ params }: { params: { id: string 
           />
         )}
       </section>
-    </main>
+      </div>
+    </>
   );
 }

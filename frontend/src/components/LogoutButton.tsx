@@ -4,8 +4,8 @@ import { useAuth } from "@/src/auth/authContext";
 
 /**
  * Minimal logout control. Renders only when authenticated; delegates to `useAuth().logout`,
- * which clears the cookie via the BFF and redirects to /login. (A styled shared Button
- * component arrives with the UI kit in a later phase.)
+ * which clears the cookie via the BFF and redirects to /login. Styled with the design-system
+ * tokens so it reads consistently wherever it appears in the shell nav.
  */
 export function LogoutButton() {
   const { logout, status } = useAuth();
@@ -16,7 +16,7 @@ export function LogoutButton() {
       onClick={() => {
         void logout();
       }}
-      className="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
+      className="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
     >
       Log out
     </button>

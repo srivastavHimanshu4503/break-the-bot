@@ -9,6 +9,7 @@
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
 import { LeaderboardTable } from "@/src/components/LeaderboardTable";
+import { PageHeader } from "@/src/components/layout";
 import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
 import { SectionHeader } from "@/src/components/SectionHeader";
 import { useAdminLeaderboard } from "@/src/hooks/useAdminLeaderboard";
@@ -17,11 +18,11 @@ export default function AdminOverviewPage() {
   const leaderboard = useAdminLeaderboard();
 
   return (
-    <main className="space-y-8">
-      <section className="space-y-2">
-        <h1 className="text-2xl font-bold">Admin console</h1>
-        <p className="text-sm text-slate-400">Manage users and events from the navigation above.</p>
-      </section>
+    <>
+      <PageHeader
+        title="Admin console"
+        description="Manage users and events from the navigation above."
+      />
 
       <section>
         <SectionHeader
@@ -52,6 +53,6 @@ export default function AdminOverviewPage() {
           </div>
         )}
       </section>
-    </main>
+    </>
   );
 }
