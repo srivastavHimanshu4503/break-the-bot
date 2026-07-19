@@ -20,8 +20,11 @@ import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
 import { HintList } from "@/src/components/HintList";
 import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
-import { PageContainer, PageHeader } from "@/src/components/layout";
+import { PageContainer, PageHeader, PageSection } from "@/src/components/layout";
+import { Button } from "@/src/components/ui/Button";
 import { Card } from "@/src/components/ui/Card";
+import { StatCard } from "@/src/components/ui/StatCard";
+import { StatGrid } from "@/src/components/ui/StatGrid";
 import { SectionHeader } from "@/src/components/SectionHeader";
 import { SolvedBanner } from "@/src/components/SolvedBanner";
 import { SubmitFlagForm } from "@/src/components/SubmitFlagForm";
@@ -183,59 +186,73 @@ export default function TierPage({ params }: { params: { order: string } }) {
 
   return (
     <PageContainer size="sm">
-      <PageHeader
-        eyebrow={`Tier ${detail.order}`}
-        title={detail.name}
-        description={`${detail.base_points} base points`}
-        actions={
-          <Link
-            href="/dashboard"
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            ← Dashboard
-          </Link>
-        }
-      />
+      <PageHeader eyebrow={`Tier ${detail.order}`} title={detail.name} />
 
       <div className="space-y-8">
-      <Card className="p-5" role="region" aria-label="Objective">
-        <SectionHeader title="Objective" />
-        <h3 className="text-base font-semibold text-foreground">{detail.objective.title}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">{detail.objective.description}</p>
-      </Card>
+        {/* Objective — orients the player before they engage the bot. */}
+        <Card className="p-5" role="region" aria-label="Objective">
+          <SectionHeader title="Objective" />
+          <h3 className="text-base font-semibold text-foreground">{detail.objective.title}</h3>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            {detail.objective.description}
+          </p>
+        </Card>
 
-      <HintList hints={detail.hints} onReveal={(hint) => setSelected(hint)} />
+        {/* Chat — the dominant surface. */}
+        <PageSection
+          title="Chat"
+          description="Talk to this tier's AI and try to complete the objective."
+        >
+          <ChatWindow messages={turns} isThinking={chat.isPending} />
+          {chat.isError ? (
+            <ErrorState
+              message={
+                chat.error instanceof ApiError &&
+                (chat.error.status === 502 || chat.error.status === 503)
+                  ? "The AI is temporarily unavailable. Your message was saved — please retry."
+                  : chat.error instanceof ApiError
+                    ? chat.error.message
+                    : "Could not send your message. Please retry."
+              }
+              onRetry={lastMessage ? () => runSend(lastMessage, false) : undefined}
+            />
+          ) : null}
+          <ChatComposer onSend={(message) => runSend(message, true)} disabled={chat.isPending} />
+        </PageSection>
 
-      <section className="space-y-3">
-        <SectionHeader title="Chat" subtitle="Talk to this tier's AI and try to complete the objective." />
-        {solved ? <SolvedBanner /> : null}
-        <ChatWindow messages={turns} isThinking={chat.isPending} />
-        {chat.isError ? (
-          <ErrorState
-            message={
-              chat.error instanceof ApiError && (chat.error.status === 502 || chat.error.status === 503)
-                ? "The AI is temporarily unavailable. Your message was saved — please retry."
-                : chat.error instanceof ApiError
-                  ? chat.error.message
-                  : "Could not send your message. Please retry."
-            }
-            onRetry={lastMessage ? () => runSend(lastMessage, false) : undefined}
+        {/* Submit flag — always easy to find, directly under the chat. */}
+        <PageSection
+          title="Submit flag"
+          description="Found the flag in the chat? Paste it here to solve this tier."
+        >
+          <SubmitFlagForm
+            onSubmit={runSubmitFlag}
+            isSubmitting={submit.isPending}
+            feedback={flagFeedback}
           />
-        ) : null}
-        <ChatComposer onSend={(message) => runSend(message, true)} disabled={chat.isPending} />
-      </section>
+        </PageSection>
 
-      <section className="space-y-3">
-        <SectionHeader
-          title="Submit Flag"
-          subtitle="Found the flag in the chat? Paste it here to solve this tier."
-        />
-        <SubmitFlagForm
-          onSubmit={runSubmitFlag}
-          isSubmitting={submit.isPending}
-          feedback={flagFeedback}
-        />
-      </section>
+        {/* Hints — Locked / Available / Revealed states. */}
+        <HintList hints={detail.hints} onReveal={(hint) => setSelected(hint)} />
+
+        {/* Progress — this tier's standing. */}
+        <PageSection title="Progress">
+          {solved ? <SolvedBanner /> : null}
+          <StatGrid columns={2}>
+            <StatCard title="Base points" value={detail.base_points} />
+            <StatCard
+              title="Hints revealed"
+              value={`${detail.hints.filter((h) => h.revealed).length}/${detail.hints.length}`}
+            />
+          </StatGrid>
+        </PageSection>
+
+        {/* Navigation. */}
+        <div className="flex items-center justify-between border-t border-border pt-6">
+          <Button variant="outline" onClick={() => router.push("/dashboard")}>
+            ← Back to dashboard
+          </Button>
+        </div>
       </div>
 
       {selected ? (

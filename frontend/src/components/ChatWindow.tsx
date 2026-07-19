@@ -30,7 +30,7 @@ export function ChatWindow({
   }, [messages, isThinking]);
 
   return (
-    <div className="h-80 space-y-3 overflow-y-auto rounded-lg border border-border bg-overlay p-4">
+    <div className="h-[28rem] space-y-4 overflow-y-auto scroll-smooth rounded-lg border border-border bg-overlay p-5">
       {messages.length === 0 && !isThinking ? (
         <p className="text-sm text-subtle-foreground">Start chatting to break this tier&apos;s bot.</p>
       ) : null}

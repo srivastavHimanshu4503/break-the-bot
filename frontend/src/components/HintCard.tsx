@@ -1,12 +1,12 @@
-import { Lock } from "lucide-react";
-
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
 import { Card } from "@/src/components/ui/Card";
+import { StatusBadge } from "@/src/components/ui/StatusBadge";
 import type { HintState } from "@/src/types/api";
 
 /**
- * One hint (presentational). Three states, all derived by the caller from order + revealed:
+ * One hint (presentational). Three states, all derived by the caller from order + revealed, and
+ * each labelled with a StatusBadge (Locked / Available / Revealed):
  * - Revealed: show the text, no button.
  * - Available (`locked=false`, not revealed): show the penalty and a Reveal button.
  * - Locked (`locked=true`): show a lock indicator, no text, no button — the participant must
@@ -21,20 +21,18 @@ export function HintCard({
   locked: boolean;
   onReveal: (hint: HintState) => void;
 }) {
+  const state = hint.revealed ? "revealed" : locked ? "locked" : "available";
+
   return (
     <Card className="p-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium text-foreground">Hint {hint.order}</span>
-        {hint.revealed ? (
-          <Badge variant="muted">Revealed</Badge>
-        ) : locked ? (
-          <Badge variant="muted">
-            <Lock className="h-3 w-3" aria-hidden="true" />
-            Locked
-          </Badge>
-        ) : (
-          <Badge variant="neutral">−{hint.penalty_points} pts</Badge>
-        )}
+        <div className="flex items-center gap-2">
+          {state === "available" ? (
+            <Badge variant="neutral">−{hint.penalty_points} pts</Badge>
+          ) : null}
+          <StatusBadge status={state} />
+        </div>
       </div>
 
       {hint.revealed ? (

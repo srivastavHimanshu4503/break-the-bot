@@ -14,6 +14,8 @@ const STATUS: Record<string, { variant: BadgeVariant; label: string }> = {
   solved: { variant: "success", label: "Solved" },
   completed: { variant: "success", label: "Completed" },
   current: { variant: "info", label: "Current" },
+  available: { variant: "info", label: "Available" },
+  revealed: { variant: "muted", label: "Revealed" },
   locked: { variant: "muted", label: "Locked" },
 };
 

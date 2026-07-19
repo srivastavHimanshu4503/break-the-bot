@@ -9,11 +9,10 @@ import Link from "next/link";
 
 import { DisplayNameForm } from "@/src/components/DisplayNameForm";
 import { ErrorState } from "@/src/components/ErrorState";
-import { LoadingOverlay } from "@/src/components/LoadingOverlay";
+import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
 import { LogoutButton } from "@/src/components/LogoutButton";
-import { PageContainer, PageHeader } from "@/src/components/layout";
+import { PageContainer, PageHeader, PageSection } from "@/src/components/layout";
 import { ProfileCard } from "@/src/components/ProfileCard";
-import { SectionHeader } from "@/src/components/SectionHeader";
 import { useToast } from "@/src/components/ToastProvider";
 import { useProfile } from "@/src/hooks/useProfile";
 import { useUpdateDisplayName } from "@/src/hooks/useUpdateDisplayName";
@@ -48,14 +47,13 @@ export default function ProfilePage() {
       />
 
       {profile.isPending ? (
-        <LoadingOverlay label="Loading profile…" />
+        <LoadingSkeleton />
       ) : profile.isError || !profile.data ? (
         <ErrorState message="We couldn't load your profile." onRetry={() => void profile.refetch()} />
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-8">
           <ProfileCard profile={profile.data} />
-          <section>
-            <SectionHeader title="Edit display name" />
+          <PageSection title="Edit display name">
             <DisplayNameForm
               initialValue={profile.data.display_name}
               onSubmit={handleSave}
@@ -68,7 +66,7 @@ export default function ProfilePage() {
                   : null
               }
             />
-          </section>
+          </PageSection>
         </div>
       )}
     </PageContainer>

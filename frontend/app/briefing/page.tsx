@@ -6,11 +6,13 @@
  * "Begin Mission" button that continues to the participant's CURRENT unlocked tier (so a
  * returning/bookmarked participant resumes where they left off, not always Tier 1). If there is
  * no live event, or the event has no story, it redirects straight to that tier — so this page
- * never blocks gameplay for events without a briefing.
+ * never blocks gameplay for events without a briefing. Presentation only — resume logic and data
+ * flow are unchanged.
  */
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { ArrowRight } from "lucide-react";
 
 import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
 import { PageContainer, PageHeader } from "@/src/components/layout";
@@ -18,6 +20,13 @@ import { Button } from "@/src/components/ui/Button";
 import { Card } from "@/src/components/ui/Card";
 import { useEvent } from "@/src/hooks/useEvent";
 import { useProgress } from "@/src/hooks/useProgress";
+
+/** Format an optional ISO timestamp for display; returns null when absent. */
+function formatWhen(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
+}
 
 export default function BriefingPage() {
   const router = useRouter();
@@ -43,16 +52,41 @@ export default function BriefingPage() {
     );
   }
 
+  const starts = formatWhen(event.data.starts_at);
+  const ends = formatWhen(event.data.ends_at);
+
   return (
     <PageContainer size="sm">
-      <PageHeader eyebrow="Mission Briefing" title={event.data.name} />
+      <PageHeader eyebrow="Mission briefing" title={event.data.name} />
 
-      <Card className="p-6">
-        <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{story}</p>
+      <Card className="p-8">
+        <p className="whitespace-pre-line text-base leading-8 text-foreground/90">{story}</p>
       </Card>
 
-      <Button type="button" onClick={() => router.push(resumeHref)} className="mt-6">
-        Begin Mission
+      {starts || ends ? (
+        <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+          {starts ? (
+            <div className="flex gap-2">
+              <dt className="text-subtle-foreground">Starts</dt>
+              <dd className="text-muted-foreground">{starts}</dd>
+            </div>
+          ) : null}
+          {ends ? (
+            <div className="flex gap-2">
+              <dt className="text-subtle-foreground">Ends</dt>
+              <dd className="text-muted-foreground">{ends}</dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : null}
+
+      <Button
+        type="button"
+        onClick={() => router.push(resumeHref)}
+        className="mt-8 h-11 px-6 text-base"
+      >
+        Begin mission
+        <ArrowRight className="h-4 w-4" />
       </Button>
     </PageContainer>
   );

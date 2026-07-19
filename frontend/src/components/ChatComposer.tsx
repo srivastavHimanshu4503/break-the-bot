@@ -27,7 +27,7 @@ export function ChatComposer({
   }
 
   return (
-    <form onSubmit={submit} className="mt-3 flex gap-2">
+    <form onSubmit={submit} className="flex gap-2">
       <Input
         value={value}
         onChange={(e) => setValue(e.target.value)}

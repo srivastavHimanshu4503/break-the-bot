@@ -2,16 +2,20 @@
 
 /**
  * Leaderboard page. Polls every 15s while the page is active (paused when the tab is hidden).
- * Highlights the current participant and shows their "You are #N" standing.
+ * Highlights the current participant and surfaces their standing. Presentation only — polling,
+ * data flow, and ranking are unchanged.
  */
 
 import Link from "next/link";
+import { Star, Trophy } from "lucide-react";
 
 import { EmptyState } from "@/src/components/EmptyState";
 import { ErrorState } from "@/src/components/ErrorState";
 import { LeaderboardTable } from "@/src/components/LeaderboardTable";
-import { LoadingOverlay } from "@/src/components/LoadingOverlay";
+import { LoadingSkeleton } from "@/src/components/LoadingSkeleton";
 import { PageContainer, PageHeader } from "@/src/components/layout";
+import { StatCard } from "@/src/components/ui/StatCard";
+import { StatGrid } from "@/src/components/ui/StatGrid";
 import { useLeaderboard } from "@/src/hooks/useLeaderboard";
 
 export default function LeaderboardPage() {
@@ -21,6 +25,7 @@ export default function LeaderboardPage() {
     <PageContainer size="sm">
       <PageHeader
         title="Leaderboard"
+        description={leaderboard.data?.event.name}
         actions={
           <Link
             href="/dashboard"
@@ -32,7 +37,7 @@ export default function LeaderboardPage() {
       />
 
       {leaderboard.isPending ? (
-        <LoadingOverlay label="Loading leaderboard…" />
+        <LoadingSkeleton />
       ) : leaderboard.isError ? (
         <ErrorState
           message="We couldn't load the leaderboard."
@@ -43,14 +48,20 @@ export default function LeaderboardPage() {
       ) : leaderboard.data.entries.length === 0 ? (
         <EmptyState title="No participants yet" message="Scores will appear as people play." />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-6">
           {leaderboard.data.me ? (
-            <p className="text-sm text-muted-foreground">
-              You are{" "}
-              <span className="font-semibold text-primary">#{leaderboard.data.me.rank}</span> with{" "}
-              <span className="font-semibold text-foreground">{leaderboard.data.me.total_score}</span>{" "}
-              points.
-            </p>
+            <StatGrid columns={2}>
+              <StatCard
+                title="Your rank"
+                value={`#${leaderboard.data.me.rank}`}
+                icon={<Trophy className="h-4 w-4" />}
+              />
+              <StatCard
+                title="Your points"
+                value={leaderboard.data.me.total_score}
+                icon={<Star className="h-4 w-4" />}
+              />
+            </StatGrid>
           ) : null}
           <LeaderboardTable entries={leaderboard.data.entries} />
         </div>
