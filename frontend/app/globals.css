@@ -2,10 +2,99 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Base resets beyond Tailwind's preflight kept intentionally minimal. The app defaults to a
-   dark theme (see the `dark` class on <html> in layout.tsx). */
+/**
+ * Design system tokens (dark, theme-agnostic — Phase 1).
+ *
+ * A neutral, professional dark palette (Linear / Vercel / Sentinel vibe) so the UI stays
+ * timeless while an event's *story* provides the theme. Colors are RGB channel triplets so
+ * Tailwind can apply opacity (e.g. `bg-surface/60`, `text-muted-foreground`). The app is
+ * dark-only, so tokens live on :root; `color-scheme: dark` keeps form controls/scrollbars dark.
+ */
 :root {
   color-scheme: dark;
+
+  /* Surfaces */
+  --background: 8 10 15; /* page */
+  --surface: 16 19 27; /* cards / panels */
+  --surface-2: 22 26 36; /* inputs / elevated */
+  --overlay: 4 6 10; /* modal scrim base */
+
+  /* Lines */
+  --border: 38 44 58; /* hairline */
+  --border-strong: 54 62 82;
+
+  /* Text */
+  --foreground: 233 236 242;
+  --muted-foreground: 150 159 177;
+  --subtle-foreground: 108 117 137;
+
+  /* Accent (kept in the sky/blue family to match the brand header) */
+  --primary: 56 132 255;
+  --primary-foreground: 255 255 255;
+
+  /* Semantic status */
+  --success: 34 197 94;
+  --success-foreground: 134 239 172;
+  --danger: 239 68 68;
+  --danger-foreground: 252 165 165;
+  --warning: 245 158 11;
+  --warning-foreground: 253 224 130;
+
+  /* Focus ring */
+  --ring: 56 132 255;
+
+  --radius: 0.75rem; /* 12px base; primitives derive sm/lg from this */
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    /* Subtle top-lit background so flat panels read as elevated, without gradient noise. */
+    background-color: rgb(var(--background));
+    background-image: radial-gradient(
+      110% 60% at 50% -10%,
+      rgb(56 132 255 / 0.06),
+      transparent 60%
+    );
+    background-attachment: fixed;
+    color: rgb(var(--foreground));
+  }
+
+  /* Consistent, subtle focus ring for keyboard users across every interactive element. */
+  :focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgb(var(--background)), 0 0 0 4px rgb(var(--ring) / 0.6);
+    border-radius: var(--radius);
+  }
+
+  ::selection {
+    background: rgb(var(--primary) / 0.28);
+    color: rgb(var(--foreground));
+  }
+
+  /* Slim, unobtrusive scrollbars (WebKit) to match the dark surfaces. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--border-strong)) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgb(var(--border-strong));
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: 9999px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--subtle-foreground));
+    background-clip: content-box;
+  }
 }
 
 html,
