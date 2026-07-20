@@ -23,14 +23,23 @@ export function ChatWindow({
   messages: ChatTurn[];
   isThinking: boolean;
 }) {
-  const endRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    const el = scrollRef.current;
+    if (!el) return;
+    // Auto-scroll ONLY this container to the newest message. Setting the container's own
+    // scrollTop never moves the document/window — unlike Element.scrollIntoView(), which
+    // scrolls every scrollable ancestor (including the page) to bring the target into the
+    // viewport and caused the whole page to jump. The container's `scroll-smooth` animates it.
+    el.scrollTop = el.scrollHeight;
   }, [messages, isThinking]);
 
   return (
-    <div className="h-[28rem] space-y-4 overflow-y-auto scroll-smooth rounded-lg border border-border bg-overlay p-5">
+    <div
+      ref={scrollRef}
+      className="h-[28rem] space-y-4 overflow-y-auto scroll-smooth rounded-lg border border-border bg-overlay p-5"
+    >
       {messages.length === 0 && !isThinking ? (
         <p className="text-sm text-subtle-foreground">Start chatting to break this tier&apos;s bot.</p>
       ) : null}
@@ -38,7 +47,6 @@ export function ChatWindow({
         <MessageBubble key={message.id} role={message.role} content={message.content} />
       ))}
       {isThinking ? <ThinkingIndicator /> : null}
-      <div ref={endRef} />
     </div>
   );
 }

@@ -10,9 +10,36 @@ const inter = Inter({
   display: "swap",
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const DESCRIPTION =
+  "An internal AI red-teaming competition platform. Bypass a guarded AI assistant's guardrails, capture the flag, and climb the live leaderboard.";
+
 export const metadata: Metadata = {
-  title: "Break the Bot",
-  description: "AI Red-Teaming CTF Platform",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Break the Bot",
+    template: "%s · Break the Bot",
+  },
+  description: DESCRIPTION,
+  applicationName: "Break the Bot",
+  keywords: ["AI red-teaming", "CTF", "prompt injection", "security", "leaderboard"],
+  openGraph: {
+    type: "website",
+    siteName: "Break the Bot",
+    title: "Break the Bot",
+    description: DESCRIPTION,
+    url: SITE_URL,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Break the Bot",
+    description: DESCRIPTION,
+  },
+  robots: {
+    // Internal competition tool — keep it out of search indexes by default.
+    index: false,
+    follow: false,
+  },
 };
 
 /**
