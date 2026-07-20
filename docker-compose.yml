@@ -39,8 +39,13 @@ services:
     - ./backend:/app
     command: ["alembic", "upgrade", "head"]
     env_file: ./backend/.env
-    # environment:
-    #   DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://btb:btb@postgres:5432/btb}
+    environment:
+      # Explicit, NON-interpolated value: inside Compose the DB is always the "postgres" service.
+      # `environment` overrides `env_file`, so this wins even if backend/.env holds a localhost or
+      # Neon URL. (We avoid ${DATABASE_URL:-...} because it interpolates from the host shell / a
+      # root .env, which silently pins it to whatever the shell has — the bug this replaces.)
+      # For a one-off against another DB: docker compose run --rm -e DATABASE_URL=<url> migrate
+      DATABASE_URL: postgresql+asyncpg://btb:btb@postgres:5432/btb
     depends_on:
       postgres:
         condition: service_healthy
@@ -72,9 +77,12 @@ services:
       - ./backend:/app
     env_file: ./backend/.env
     environment:
-      # Override the .env value so the container reaches Postgres by its compose
-      # service name. The .env default targets localhost for non-Docker dev.
-      # DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://btb:btb@postgres:5432/btb}
+      # Explicit, NON-interpolated value: inside Compose the DB is always the "postgres" service.
+      # `environment` overrides `env_file`, so this wins even if backend/.env holds a localhost or
+      # Neon URL. (We avoid ${DATABASE_URL:-...} because it interpolates from the host shell / a
+      # root .env, which silently pins it to whatever the shell has — the bug this replaces.)
+      # For a one-off against another DB: docker compose run --rm -e DATABASE_URL=<url> backend
+      DATABASE_URL: postgresql+asyncpg://btb:btb@postgres:5432/btb
       # Reach the Ollama service by its compose name (chat is used from Phase 3 onward).
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
     ports:
