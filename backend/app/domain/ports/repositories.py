@@ -17,7 +17,7 @@ from uuid import UUID
 from app.domain.entities.user import User
 from app.domain.value_objects.account_status import AccountStatus
 from app.domain.value_objects.role import Role
-
+from app.domain.read_models.admin_user_row import AdminUserRowProjection
 
 class UserRepository(Protocol):
     """Persistence operations for users, expressed in domain terms."""
@@ -69,6 +69,10 @@ class UserRepository(Protocol):
 
     async def list_participants(self) -> list[User]:
         """Return all participant-role accounts (for admin listing)."""
+        ...
+
+    async def list_participants_with_otp(self) -> list[AdminUserRowProjection]:
+        """Return participant accounts together with their one-time password for the admin dashboard."""
         ...
 
 class OTPRepository(Protocol):

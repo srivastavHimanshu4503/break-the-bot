@@ -23,6 +23,8 @@ from app.domain.value_objects.account_status import AccountStatus
 from app.domain.value_objects.display_name import normalize_display_name
 from app.domain.value_objects.role import Role
 from app.infrastructure.db.models.user import UserModel
+from app.domain.read_models.admin_user_row import AdminUserRowProjection
+from app.infrastructure.db.models.otp import OTPModel
 
 # Name of the case-insensitive unique index on display_name (created in migration 0012). We
 # match on it to translate ONLY a display-name uniqueness violation into the domain error —
@@ -153,3 +155,25 @@ class SQLAlchemyUserRepository:
         )
         models = (await self._session.execute(stmt)).scalars().all()
         return [self._to_entity(m) for m in models]
+    
+    async def list_participants_with_otp(self) -> list[AdminUserRowProjection]:
+        stmt = (
+            select(UserModel, OTPModel.otp_value)
+            .outerjoin(OTPModel, OTPModel.user_id == UserModel.id)
+            .where(UserModel.role == Role.PARTICIPANT)
+            .order_by(UserModel.created_at)
+        )
+
+        rows = (await self._session.execute(stmt)).all()
+
+        return [
+            AdminUserRowProjection(
+                id=user.id,
+                username=user.username,
+                display_name=user.display_name,
+                role=user.role,
+                status=user.status,
+                one_time_password=otp,
+            )
+            for user, otp in rows
+        ]

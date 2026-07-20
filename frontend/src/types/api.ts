@@ -21,6 +21,15 @@ export interface UserProfile {
   status: AccountStatus;
 }
 
+export interface AdminUserRow {
+    id: string;
+    username: string;
+    display_name: string;
+    role: Role;
+    status: AccountStatus;
+    one_time_password?: string;
+}
+
 /** POST /admin/users — the created participant plus its one-time password (shown once). */
 export interface CreatedParticipant {
   user: UserProfile;

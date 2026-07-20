@@ -8,6 +8,10 @@ from app.api.schemas.events import EventResponse
 from app.api.schemas.tiers import HintAdminResponse, TierAdminResponse
 from app.api.schemas.users import ProfileResponse
 
+from uuid import UUID
+from app.domain.value_objects.role import Role
+from app.domain.value_objects.account_status import AccountStatus
+from app.domain.read_models.admin_user_row import AdminUserRowProjection
 
 class CreateParticipantRequest(BaseModel):
     username: str = Field(min_length=1, max_length=50)
@@ -33,3 +37,25 @@ class AdminEventSummaryResponse(BaseModel):
 
     event: EventResponse
     tiers: list[AdminTierSummary]
+
+class AdminUserRow(BaseModel):
+    id: UUID
+    username: str
+    display_name: str
+    role: Role
+    status: AccountStatus
+    one_time_password: str | None = None
+
+    @classmethod
+    def from_projection(
+        cls,
+        row: AdminUserRowProjection,
+    ) -> "AdminUserRow":
+        return cls(
+            id=row.id,
+            username=row.username,
+            display_name=row.display_name,
+            role=row.role,
+            status=row.status,
+            one_time_password=row.one_time_password,
+        )

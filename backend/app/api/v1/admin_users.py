@@ -14,7 +14,7 @@ from app.api.dependencies import (
     get_user_repository,
     require_admin,
 )
-from app.api.schemas.admin import CreateParticipantRequest, CreatedUserResponse
+from app.api.schemas.admin import CreateParticipantRequest, CreatedUserResponse, AdminUserRow
 from app.api.schemas.users import ProfileResponse
 from app.application.users.create_user import (
     CreateUser,
@@ -24,6 +24,8 @@ from app.application.users.create_user import (
 from app.domain.errors import DisplayNameAlreadyExistsError
 from app.domain.ports.repositories import UserRepository
 from app.domain.value_objects.role import Role
+
+from app.api.schemas.admin import AdminUserRow
 
 router = APIRouter(dependencies=[Depends(require_admin)])
 
@@ -65,11 +67,11 @@ async def create_participant(
 
 @router.get(
     "/users",
-    response_model=list[ProfileResponse],
+    response_model=list[AdminUserRow],
     summary="List participant accounts (admin only)",
 )
 async def list_participants(
     users: UserRepository = Depends(get_user_repository),
 ) -> list[ProfileResponse]:
-    participants = await users.list_participants()
-    return [ProfileResponse.from_entity(u) for u in participants]
+    rows = await users.list_participants_with_otp()
+    return [AdminUserRow.from_projection(row) for row in rows]

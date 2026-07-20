@@ -6,10 +6,10 @@
  */
 
 import { api } from "@/src/lib/apiFetch";
-import type { CreatedParticipant, UserProfile } from "@/src/types/api";
+import type { CreatedParticipant, AdminUserRow } from "@/src/types/api";
 
 export const adminUserService = {
-  listParticipants: (): Promise<UserProfile[]> => api.get<UserProfile[]>("/admin/users"),
+  listParticipants: (): Promise<AdminUserRow[]> => api.get<AdminUserRow[]>("/admin/users"),
 
   createParticipant: (username: string, displayName?: string): Promise<CreatedParticipant> =>
     api.post<CreatedParticipant>("/admin/users", {
