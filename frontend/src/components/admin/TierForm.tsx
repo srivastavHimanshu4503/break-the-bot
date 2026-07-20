@@ -28,8 +28,9 @@ export type TierFormInitialValues = {
  * collects the tier field values and emits them via `onSubmit`; it does NOT know whether the
  * parent will create or update — the parent wires `onSubmit` (to POST or PUT) and the labels.
  * `showOrderField` controls whether the Order input is rendered/included; `initialValues`
- * prefills it. Guardrail config is validated as a JSON object; the parent surfaces backend
- * errors via `errorMessage`. Labels are associated with their inputs.
+ * prefills it. Guardrail config is carried through and re-submitted but NOT editable in v1 (the
+ * field is hidden — it is stored on the tier but not yet enforced on the inference path). The
+ * parent surfaces backend errors via `errorMessage`. Labels are associated with their inputs.
  */
 export function TierForm({
   initialValues,
@@ -59,7 +60,9 @@ export function TierForm({
   const [provider, setProvider] = useState(iv?.provider ?? "");
   const [model, setModel] = useState(iv?.model ?? "");
   const [systemPrompt, setSystemPrompt] = useState(iv?.system_prompt ?? "");
-  const [guardrailText, setGuardrailText] = useState(
+  // Preserved (and re-submitted) but not editable in v1 — the field is hidden from the form.
+  // Prefilled from an existing tier so an edit round-trips its stored value unchanged.
+  const [guardrailText] = useState(
     iv && Object.keys(iv.guardrail_config).length > 0
       ? JSON.stringify(iv.guardrail_config, null, 2)
       : "",
@@ -205,16 +208,12 @@ export function TierForm({
         />
       </Field>
 
-      <Field label="Guardrail config" htmlFor={id("guardrail")} optional hint="A JSON object.">
-        <Textarea
-          id={id("guardrail")}
-          value={guardrailText}
-          onChange={(e) => setGuardrailText(e.target.value)}
-          rows={2}
-          placeholder="{}"
-          className="font-mono"
-        />
-      </Field>
+      {/*
+        Guardrail config is intentionally NOT exposed in the form for v1: the field is stored on
+        the tier but not yet enforced anywhere on the inference path, so showing an editable box
+        would advertise a control that does nothing. Any existing value is preserved through
+        `guardrailText` (carried in the submitted payload); new tiers submit an empty object.
+      */}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Solve strategy" htmlFor={id("solve-strategy")}>
