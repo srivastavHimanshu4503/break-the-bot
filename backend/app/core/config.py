@@ -78,6 +78,11 @@ class Settings(BaseSettings):
     ollama_model: str = Field(default="llama3.2")
     # Timeout (seconds) for a single LLM request.
     llm_request_timeout_seconds: float = Field(default=60.0, gt=0)
+    
+    # --- Groq ---
+    groq_api_key: str = Field(default="")
+    groq_base_url: str = Field(default="https://api.groq.com/openai/v1")
+    groq_model: str = Field(default="llama-3.3-70b-versatile")
 
     @property
     def is_production(self) -> bool:

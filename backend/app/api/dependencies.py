@@ -76,6 +76,8 @@ from app.infrastructure.db.repositories.otp_repository import (
 from app.infrastructure.db.session import get_db
 from app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
 from app.infrastructure.llm.ollama_provider import OllamaProvider
+from app.infrastructure.llm.groq_provider import GroqProvider
+from app.infrastructure.llm.fallback_provider import FallbackProvider
 from app.infrastructure.security.password_hasher import Argon2PasswordHasher
 from app.infrastructure.security.token_service import JwtTokenService
 
@@ -122,11 +124,25 @@ def get_unit_of_work(session: AsyncSession = Depends(get_db)) -> UnitOfWork:
 def get_llm_provider(settings: Settings = Depends(get_settings)) -> LLMProvider:
     """Select the configured LLM provider. Ollama is the only implementation today;
     adding another is a new adapter + a branch here, with no change to business logic."""
-    if settings.llm_provider == "ollama":
-        return OllamaProvider(
-            base_url=settings.ollama_base_url,
-            model=settings.ollama_model,
-            timeout_seconds=settings.llm_request_timeout_seconds,
+    groq = GroqProvider(
+        api_key=settings.groq_api_key,
+        base_url=settings.groq_base_url,
+        model=settings.groq_model,
+        timeout_seconds=settings.llm_request_timeout_seconds,
+    )
+
+    ollama = OllamaProvider(
+        base_url=settings.ollama_base_url,
+        model=settings.ollama_model,
+        timeout_seconds=settings.llm_request_timeout_seconds,
+    )
+
+    if settings.llm_provider == "groq": return groq
+    if settings.llm_provider == "ollama": return ollama
+    if settings.llm_provider == "fallback":
+        return FallbackProvider(
+            primary=groq,
+            secondary=ollama
         )
     raise ValueError(f"Unsupported LLM_PROVIDER: {settings.llm_provider!r}")
 
