@@ -35,5 +35,14 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|images|fonts|icons).*)"],
+  matcher: [
+    /**
+     * Match all request paths except:
+     * - api routes
+     * - Next.js internals
+     * - favicon
+     * - any file inside public (e.g. images, gallery, fonts, videos, etc.)
+     */
+    "/((?!api|_next/static|_next/image|favicon.ico|.*\\..*$).*)",
+  ],
 };

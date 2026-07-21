@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import Header from "@/src/components/Header";
+import VantaBackground from "@/src/components/VantaBackground";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -47,12 +48,17 @@ export const metadata: Metadata = {
  * providers (React Query). The Header (InMobi | Glance logo + event badge) is preserved as-is.
  */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
+  return(
     <html lang="en" className={`dark ${inter.variable}`}>
-      <body className="flex min-h-screen flex-col bg-background font-sans text-foreground antialiased">
+      <body className="flex min-h-screen flex-col bg-transparent font-sans text-foreground antialiased">
+        <VantaBackground effect={"fog"} />
+
         <Providers>
-          <Header />
-          <main className="flex-1">{children}</main>
+          <div className="relative z-10">
+            <Header/>
+          </div>
+
+          <main className="relative z-10 flex-1">{children}</main>
         </Providers>
       </body>
     </html>
