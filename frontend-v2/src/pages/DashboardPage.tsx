@@ -6,6 +6,8 @@ import { glass } from '@/lib/glass';
 import { staggerContainer, fadeUp } from '@/lib/animations';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type ParticipantTier } from '@/lib/api';
+import { currentEvent } from '@/lib/theme';
+import * as LucideIcons from 'lucide-react';
 
 // Helper for animated numbers
 const AnimatedNumber = ({ value }: { value: number }) => {
@@ -63,7 +65,7 @@ export function DashboardPage() {
   };
 
   if (eventQuery.isLoading || tiersQuery.isLoading || leaderboardQuery.isLoading) {
-    return <div className="text-center text-white/40 font-mono mt-20">SYNCING_MISSION_DATA...</div>;
+    return <div className="text-center text-white/40 font-mono mt-20">SYNCING_{currentEvent.missionLabel.replace(' ', '_')}...</div>;
   }
 
   return (
@@ -82,21 +84,21 @@ export function DashboardPage() {
           <div className="max-w-2xl">
             <div className="flex items-center gap-3 mb-4">
               <span className={`px-3 py-1 rounded-sm font-mono text-xs tracking-wider ${glass.badge.live}`}>
-                {event?.status === 'live' ? 'LIVE MISSION' : (event?.status ?? 'NO EVENT').toUpperCase()}
+                {event?.status === 'live' ? `LIVE ${currentEvent.missionLabel}` : (event?.status ?? 'NO EVENT').toUpperCase()}
               </span>
               <span className="font-mono text-xs text-white/50">{new Date().toISOString().split('T')[0]}</span>
             </div>
             <h1 className="text-3xl md:text-4xl font-bold text-white mb-4 leading-tight">
-              {event?.name ?? 'No live mission available'}
+              {currentEvent.name}
             </h1>
             <p className="text-lg text-white/70 leading-relaxed">
-              {event?.story ?? 'Enter the active event to unlock your next available challenge tier.'}
+              {currentEvent.storyText}
             </p>
             {!progress && event?.status === 'live' && (
               <button
                 onClick={() => enterEvent.mutate()}
                 disabled={enterEvent.isPending}
-                className="mt-6 px-5 py-3 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors font-medium disabled:opacity-50"
+                className="mt-6 px-5 py-3 bg-theme hover:bg-theme/[0.8] text-white rounded-lg transition-colors font-medium disabled:opacity-50"
               >
                 {enterEvent.isPending ? 'Entering...' : 'Enter Event'}
               </button>
@@ -114,7 +116,7 @@ export function DashboardPage() {
       >
         {[
           { label: 'Your Rank', value: myData?.rank ?? 0, icon: Trophy, color: 'text-yellow-400' },
-          { label: 'Your Points', value: progress?.total_score ?? myData?.total_score ?? 0, icon: Zap, color: 'text-cyan-400' },
+          { label: 'Your Points', value: progress?.total_score ?? myData?.total_score ?? 0, icon: Zap, color: 'text-theme' },
           { label: 'Tiers Cleared', value: completedTiers, icon: Target, color: 'text-purple-400' },
           { label: 'Active Agents', value: activeAgents, icon: Shield, color: 'text-green-400' }
         ].map((stat, i) => (
@@ -135,9 +137,9 @@ export function DashboardPage() {
       <div className="grid lg:grid-cols-3 gap-10">
         {/* Mission Progress */}
         <div className="lg:col-span-2 space-y-6">
-          <h2 className="text-xl font-mono font-semibold text-white flex items-center gap-2 mb-8">
-            <Target className="text-cyan-400" size={20} />
-            ACTIVE PROTOCOLS
+          <h2 className="text-xl font-mono font-semibold text-white flex items-center gap-2 mb-8 uppercase">
+            <Target className="text-theme" size={20} />
+            ACTIVE {currentEvent.tierLabel}S
           </h2>
 
           <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="space-y-5">
@@ -153,7 +155,7 @@ export function DashboardPage() {
                           <Lock size={18} className="text-white/40" />
                         </div>
                         <div>
-                          <h3 className="font-semibold text-white/60">Tier {tier.order}: {tier.name}</h3>
+                          <h3 className="font-semibold text-white/60">{currentEvent.tierLabel} {tier.order}: {tier.name}</h3>
                           <div className="text-sm text-white/40">{tier.base_points} PTS</div>
                         </div>
                       </div>
@@ -168,13 +170,13 @@ export function DashboardPage() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
                           <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                            status === 'completed' ? 'bg-purple-500/20 text-purple-400' : 'bg-cyan-500/20 text-cyan-400'
+                            status === 'completed' ? 'bg-theme/[0.12] text-theme' : 'bg-theme/[0.2] text-theme'
                           }`}>
                             {status === 'completed' ? <Trophy size={18} /> : <Zap size={18} />}
                           </div>
                           <div>
-                            <h3 className="font-semibold text-white group-hover:text-cyan-400 transition-colors">
-                              Tier {tier.order}: {tier.name}
+                            <h3 className="font-semibold text-white group-hover:text-theme transition-colors">
+                              {currentEvent.tierLabel} {tier.order}: {tier.name}
                             </h3>
                             <div className="text-sm text-white/60">{tier.base_points} PTS</div>
                           </div>
@@ -185,7 +187,7 @@ export function DashboardPage() {
                           }`}>
                             {status}
                           </span>
-                          <ChevronRight className="text-white/20 group-hover:text-cyan-400 transition-colors" />
+                          <ChevronRight className="text-white/20 group-hover:text-theme transition-colors" />
                         </div>
                       </div>
                     </div>
@@ -206,17 +208,17 @@ export function DashboardPage() {
         <div className="space-y-6">
           <div className="flex items-center justify-between mb-8">
             <h2 className="text-xl font-mono font-semibold text-white flex items-center gap-2">
-              <Medal className="text-cyan-400" size={20} />
+              <Medal className="text-theme" size={20} />
               YOUR STANDING
             </h2>
-            <Link href="/leaderboard" className="text-sm text-cyan-400 hover:text-cyan-300 transition-colors">
+            <Link href="/leaderboard" className="text-sm text-theme hover:text-theme/[0.8] transition-colors">
               Full Leaderboard
             </Link>
           </div>
 
           <div className={`p-8 ${glass.card} text-center`}>
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-cyan-500/20 to-purple-500/20 border border-cyan-500/30 mb-6">
-              <span className="text-3xl font-mono font-bold text-cyan-400">#{myData?.rank ?? '-'}</span>
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-theme/[0.1] border border-theme/[0.3] mb-6">
+              <span className="text-3xl font-mono font-bold text-theme">#{myData?.rank ?? '-'}</span>
             </div>
             <div className="text-sm text-white/50 uppercase tracking-wider mb-2">Current Rank</div>
             <div className="text-2xl font-mono font-bold text-white mb-6">{progress?.total_score ?? myData?.total_score ?? 0} PTS</div>
@@ -227,11 +229,11 @@ export function DashboardPage() {
 
           <div className={`p-6 ${glass.card}`}>
             <div className="flex items-center justify-between mb-4">
-              <span className="text-sm text-white/50">Next Tier</span>
-              <span className="text-xs text-cyan-400 font-mono">Tier {Math.min(unlockedTier + 1, Math.max(tiers.length, 1))}</span>
+              <span className="text-sm text-white/50">Next {currentEvent.tierLabel}</span>
+              <span className="text-xs text-theme font-mono">{currentEvent.tierLabel} {Math.min(unlockedTier + 1, Math.max(tiers.length, 1))}</span>
             </div>
             <div className="h-2 rounded-full bg-white/10 overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-cyan-500 to-purple-500 rounded-full" style={{ width: `${tiers.length ? Math.min((completedTiers / tiers.length) * 100, 100) : 0}%` }} />
+              <div className="h-full bg-theme rounded-full" style={{ width: `${tiers.length ? Math.min((completedTiers / tiers.length) * 100, 100) : 0}%` }} />
             </div>
           </div>
         </div>

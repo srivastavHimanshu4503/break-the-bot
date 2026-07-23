@@ -164,7 +164,7 @@ export function AdminTiersPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
           <div className="flex items-center gap-3 mb-4">
-            <Layers className="text-cyan-400" size={24} />
+            <Layers className="text-theme" size={24} />
             <h1 className="text-3xl md:text-4xl font-bold text-white">Tier Section</h1>
           </div>
           <p className="text-white/60 text-lg max-w-2xl leading-relaxed">
@@ -180,7 +180,7 @@ export function AdminTiersPage() {
               </option>
             ))}
           </select>
-          <button onClick={openCreate} disabled={!selectedEventId} className="flex items-center justify-center gap-2 px-5 py-3 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors font-medium disabled:opacity-50">
+          <button onClick={openCreate} disabled={!selectedEventId} className="flex items-center justify-center gap-2 px-5 py-3 bg-theme hover:bg-theme text-white rounded-lg transition-colors font-medium disabled:opacity-50">
             <Plus size={18} /> Add Tier
           </button>
         </div>
@@ -196,7 +196,7 @@ export function AdminTiersPage() {
         <div className="flex items-center gap-4">
           <div className="text-right">
             <div className="text-sm text-white/50 font-mono uppercase tracking-wider">Total Points</div>
-            <div className="text-2xl font-mono font-bold text-cyan-400">{totalPoints}</div>
+            <div className="text-2xl font-mono font-bold text-theme">{totalPoints}</div>
           </div>
           <Trophy className="text-yellow-400 opacity-60" size={32} />
         </div>
@@ -208,7 +208,7 @@ export function AdminTiersPage() {
             <div className={`h-full p-8 ${glass.card} ${glass.cardHover} flex flex-col`}>
               <div className="flex items-start justify-between mb-8">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-full flex items-center justify-center bg-cyan-500/20 text-cyan-400">
+                  <div className="w-12 h-12 rounded-full flex items-center justify-center bg-theme/20 text-theme">
                     {selectedEvent?.status === 'draft' ? <Lock size={20} /> : <Zap size={20} />}
                   </div>
                   <div>
@@ -234,7 +234,7 @@ export function AdminTiersPage() {
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-white/50">Objective</span>
-                  <span className="text-cyan-400 text-xs font-mono truncate max-w-[150px]">{summary.tier.objective.title}</span>
+                  <span className="text-theme text-xs font-mono truncate max-w-[150px]">{summary.tier.objective.title}</span>
                 </div>
               </div>
 
@@ -242,7 +242,7 @@ export function AdminTiersPage() {
                 <button onClick={() => openEdit(summary)} className="py-2 bg-white/5 hover:bg-white/10 rounded-md text-white/80 flex items-center justify-center gap-2">
                   <Pencil size={16} /> Edit
                 </button>
-                <button onClick={() => setHintTier(summary)} className="py-2 bg-cyan-500/10 hover:bg-cyan-500/20 rounded-md text-cyan-300 flex items-center justify-center gap-2">
+                <button onClick={() => setHintTier(summary)} className="py-2 bg-theme/10 hover:bg-theme/20 rounded-md text-theme flex items-center justify-center gap-2">
                   <Plus size={16} /> Hint
                 </button>
               </div>
@@ -275,7 +275,7 @@ export function AdminTiersPage() {
                 <label className="space-y-2 text-sm text-white/60 md:col-span-2">Flag<input value={form.flag} onChange={(e) => setForm({ ...form, flag: e.target.value })} required className={`w-full px-4 py-3 ${glass.input} font-mono`} /></label>
                 <div className="md:col-span-2 flex justify-end gap-3 pt-3">
                   <button type="button" onClick={closeTierForm} className="px-4 py-2 text-white/60 hover:text-white transition-colors">Cancel</button>
-                  <button type="submit" disabled={isSaving} className="px-6 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg font-medium transition-colors disabled:opacity-50">
+                  <button type="submit" disabled={isSaving} className="px-6 py-2 bg-theme hover:bg-theme text-white rounded-lg font-medium transition-colors disabled:opacity-50">
                     {isSaving ? 'Saving...' : editingTier ? 'Save Changes' : 'Create Tier'}
                   </button>
                 </div>
@@ -296,7 +296,7 @@ export function AdminTiersPage() {
                 <label className="space-y-2 text-sm text-white/60 block">Penalty Points<input value={hintPenalty} onChange={(e) => setHintPenalty(e.target.value)} type="number" min="0" required className={`w-full px-4 py-3 ${glass.input}`} /></label>
                 <div className="flex justify-end gap-3 pt-3">
                   <button type="button" onClick={() => setHintTier(null)} className="px-4 py-2 text-white/60 hover:text-white transition-colors">Cancel</button>
-                  <button type="submit" disabled={addHint.isPending} className="px-6 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg font-medium transition-colors disabled:opacity-50">
+                  <button type="submit" disabled={addHint.isPending} className="px-6 py-2 bg-theme hover:bg-theme text-white rounded-lg font-medium transition-colors disabled:opacity-50">
                     {addHint.isPending ? 'Saving...' : 'Add Hint'}
                   </button>
                 </div>

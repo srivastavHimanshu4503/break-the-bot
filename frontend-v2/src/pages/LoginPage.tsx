@@ -5,9 +5,11 @@ import { motion } from 'framer-motion';
 import { glass } from '@/lib/glass';
 import { scaleIn } from '@/lib/animations';
 import inmobiLogo from "@assets/InMobi_Glance_Color_1784574486365.png";
-import encoreLogo from "@assets/encore-logo_1784613699898.png";
+import { currentEvent } from '@/lib/theme';
+import * as LucideIcons from 'lucide-react';
 
 export function LoginPage() {
+  const EventIcon = (LucideIcons as any)[currentEvent.icon] || LucideIcons.Zap;
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -34,9 +36,12 @@ export function LoginPage() {
   return (
     <div className="min-h-screen flex flex-col">
       {/* ── Logo-only header ── */}
-      <header className="w-full flex items-center justify-between px-6 sm:px-10 py-4 border-b border-[rgba(135,70,238,0.15)]">
+      <header className="w-full flex items-center justify-between px-6 sm:px-10 py-4 border-b border-theme/[0.15]">
         <img src={inmobiLogo} alt="InMobi Glance" className="h-7 object-contain" />
-        <img src={encoreLogo} alt="Encore 26" className="h-7 object-contain" />
+        <div className="flex items-center gap-2 text-theme font-bold bg-theme/10 px-3 py-1.5 rounded-lg border border-theme/20">
+          <EventIcon size={20} />
+          <span className="text-sm sm:text-base hidden sm:inline">{currentEvent.name}</span>
+        </div>
       </header>
 
       {/* ── Centred sign-in card ── */}
@@ -85,7 +90,7 @@ export function LoginPage() {
               disabled={isSubmitting || !username.trim() || !password}
               className="w-full py-4 rounded-xl font-mono font-bold tracking-widest text-white disabled:opacity-50 transition-all duration-300 active:scale-95 relative overflow-hidden group mt-2"
             >
-              <span className="absolute inset-0 bg-gradient-to-r from-[#5b2aa0] via-[#8746EE] to-[#5b2aa0] group-hover:from-[#6d33be] group-hover:via-[#9d63f0] group-hover:to-[#6d33be] transition-all duration-300" />
+              <span className="absolute inset-0 bg-theme opacity-90 group-hover:opacity-100 transition-all duration-300" />
               <span className="relative flex items-center justify-center gap-2">
                 {isSubmitting
                   ? <><span className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> SIGNING IN…</>

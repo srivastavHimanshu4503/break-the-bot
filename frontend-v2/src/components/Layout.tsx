@@ -4,8 +4,9 @@ import { Link, useLocation } from 'wouter';
 import { glass } from '@/lib/glass';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, LogOut, ChevronDown } from 'lucide-react';
+import * as LucideIcons from 'lucide-react';
 import inmobiLogo from "@assets/InMobi_Glance_Color_1784574486365.png";
-import encoreLogo from "@assets/encore-logo_1784613699898.png";
+import { currentEvent } from '@/lib/theme';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -31,13 +32,13 @@ function UserDropdown({ displayName, role, onLogout }: { displayName: string; ro
     <div ref={wrapperRef} className="relative inline-block">
       <button
         onClick={() => setOpen(v => !v)}
-        className="flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-full bg-white/5 border border-[rgba(135,70,238,0.25)] hover:border-[rgba(135,70,238,0.5)] hover:bg-[rgba(135,70,238,0.08)] transition-all text-sm whitespace-nowrap"
+        className="flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-full bg-white/5 border border-theme/[0.25] hover:border-theme/[0.5] hover:bg-theme/[0.08] transition-all text-sm whitespace-nowrap"
       >
-        <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#8746EE]/40 to-[#e040fb]/30 border border-[rgba(135,70,238,0.4)] flex items-center justify-center text-[11px] font-bold text-white uppercase shrink-0">
+        <div className="w-6 h-6 rounded-full bg-theme/20 border border-theme/[0.4] flex items-center justify-center text-[11px] font-bold text-white uppercase shrink-0">
           {displayName.slice(0, 1)}
         </div>
         <span className="text-white/80 font-medium max-w-[80px] truncate">{displayName}</span>
-        <span className="text-[10px] uppercase tracking-wider font-semibold text-[#b88af5] shrink-0">
+        <span className="text-[10px] uppercase tracking-wider font-semibold text-theme shrink-0">
           {role}
         </span>
         <ChevronDown size={13} className={`text-white/40 transition-transform duration-200 shrink-0 ${open ? 'rotate-180' : ''}`} />
@@ -51,7 +52,7 @@ function UserDropdown({ displayName, role, onLogout }: { displayName: string; ro
             exit={{ opacity: 0, y: 4, scale: 0.96 }}
             transition={{ duration: 0.13 }}
             // absolute so it floats without pushing anything
-            className="absolute right-0 top-[calc(100%+8px)] w-40 py-1 bg-[#0e0c18] border border-[rgba(135,70,238,0.25)] rounded-xl shadow-[0_16px_48px_rgba(0,0,0,0.6)] z-[100]"
+            className="absolute right-0 top-[calc(100%+8px)] w-40 py-1 bg-[#0e0c18] border border-theme/[0.25] rounded-xl shadow-[0_16px_48px_rgba(0,0,0,0.6)] z-[100]"
           >
             <button
               onClick={() => { setOpen(false); onLogout(); }}
@@ -78,6 +79,7 @@ export function Layout({ children }: LayoutProps) {
   if (!user) return <>{children}</>;
 
   const isAdmin = user.role === 'admin';
+  const EventIcon = (LucideIcons as any)[currentEvent.icon] || LucideIcons.Zap;
 
   const navLinks = isAdmin
     ? [
@@ -124,7 +126,7 @@ export function Layout({ children }: LayoutProps) {
                 href={link.path}
                 className={`px-4 py-2 rounded-lg transition-all ${
                   isActive(link.path)
-                    ? 'text-[#b88af5] bg-[rgba(135,70,238,0.12)]'
+                    ? 'text-theme bg-theme/[0.12]'
                     : 'text-white/60 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -136,14 +138,17 @@ export function Layout({ children }: LayoutProps) {
           {/* RIGHT — Encore logo + user dropdown (desktop) */}
           <div className="hidden md:flex items-center gap-4 shrink-0 ml-auto">
             <UserDropdown displayName={user.displayName} role={user.role} onLogout={logout} />
-            <Link href={isAdmin ? '/admin' : '/dashboard'} className="flex items-center">
-              <img src={encoreLogo} alt="Encore 26" className="h-7 md:h-8 object-contain" />
+            <Link href={isAdmin ? '/admin' : '/dashboard'} className="flex items-center gap-2 bg-theme/10 text-theme border border-theme/20 px-3 py-1.5 rounded-lg hover:bg-theme/20 transition-all font-semibold">
+              <EventIcon size={18} />
+              <span className="text-sm">{currentEvent.name}</span>
             </Link>
           </div>
 
-          {/* RIGHT — mobile: encore logo + hamburger */}
+          {/* RIGHT — mobile: event name/icon + hamburger */}
           <div className="md:hidden ml-auto flex items-center gap-3">
-            <img src={encoreLogo} alt="Encore 26" className="h-6 object-contain" />
+            <div className="flex items-center gap-2 text-theme font-bold bg-theme/10 px-2 py-1 rounded-md border border-theme/20">
+               <EventIcon size={16} />
+            </div>
             <button
               onClick={() => setIsMobileMenuOpen(v => !v)}
               className="p-2 rounded-lg text-white/70 hover:text-white hover:bg-white/5 transition-all"
@@ -172,13 +177,15 @@ export function Layout({ children }: LayoutProps) {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', bounce: 0, duration: 0.36 }}
-              className="fixed right-0 top-0 bottom-0 z-50 w-72 bg-[#080810]/95 backdrop-blur-2xl border-l border-[rgba(135,70,238,0.2)] flex flex-col md:hidden"
+              className="fixed right-0 top-0 bottom-0 z-50 w-72 bg-[#080810]/95 backdrop-blur-2xl border-l border-theme/[0.2] flex flex-col md:hidden"
             >
               {/* panel header */}
-              <div className="flex items-center justify-between p-5 border-b border-[rgba(135,70,238,0.15)]">
+              <div className="flex items-center justify-between p-5 border-b border-theme/[0.15]">
                 <img src={inmobiLogo} alt="InMobi Glance" className="h-6 object-contain" />
                 <div className="flex items-center gap-3">
-                  <img src={encoreLogo} alt="Encore 26" className="h-6 object-contain" />
+                  <div className="flex items-center gap-2 text-theme font-bold">
+                    <EventIcon size={20} />
+                  </div>
                   <button
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/5 transition-all"
@@ -189,13 +196,13 @@ export function Layout({ children }: LayoutProps) {
               </div>
 
               {/* user badge */}
-              <div className="mx-5 mt-5 mb-3 flex items-center gap-3 px-4 py-3 rounded-xl bg-[rgba(135,70,238,0.08)] border border-[rgba(135,70,238,0.2)]">
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#8746EE]/30 to-[#e040fb]/20 border border-[rgba(135,70,238,0.3)] flex items-center justify-center text-sm font-bold text-white uppercase">
+              <div className="mx-5 mt-5 mb-3 flex items-center gap-3 px-4 py-3 rounded-xl bg-theme/[0.08] border border-theme/[0.2]">
+                <div className="w-9 h-9 rounded-full bg-theme/20 border border-theme/[0.3] flex items-center justify-center text-sm font-bold text-white uppercase">
                   {user.displayName.slice(0, 1)}
                 </div>
                 <div>
                   <div className="text-sm font-semibold text-white">{user.displayName}</div>
-                  <div className="text-[10px] uppercase tracking-wide font-medium text-[#b88af5]">{user.role}</div>
+                  <div className="text-[10px] uppercase tracking-wide font-medium text-theme">{user.role}</div>
                 </div>
               </div>
 
@@ -207,7 +214,7 @@ export function Layout({ children }: LayoutProps) {
                     href={link.path}
                     className={`flex items-center px-4 py-3 rounded-xl text-base font-medium transition-all ${
                       isActive(link.path)
-                        ? 'text-[#b88af5] bg-[rgba(135,70,238,0.12)] border border-[rgba(135,70,238,0.25)]'
+                        ? 'text-theme bg-theme/[0.12] border border-theme/[0.25]'
                         : 'text-white/70 hover:text-white hover:bg-white/5'
                     }`}
                   >
@@ -217,7 +224,7 @@ export function Layout({ children }: LayoutProps) {
               </div>
 
               {/* sign out */}
-              <div className="p-5 border-t border-[rgba(135,70,238,0.15)]">
+              <div className="p-5 border-t border-theme/[0.15]">
                 <button
                   onClick={() => { setIsMobileMenuOpen(false); logout(); }}
                   className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-sm font-medium text-red-400 hover:bg-red-500/15 transition-all"

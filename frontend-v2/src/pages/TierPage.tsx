@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, Send, ShieldAlert, KeyRound, CheckCircle2, AlertTriangle, Lightbulb, Sparkles, Minus } from 'lucide-react';
 import { glass } from '@/lib/glass';
+import { currentEvent } from '@/lib/theme';
 import { api } from '@/lib/api';
 import { fadeUp } from '@/lib/animations';
 import { celebrate } from '@/lib/celebration';
@@ -131,15 +132,15 @@ export function TierPage() {
   };
 
   if (!Number.isFinite(order)) {
-    return <div className="text-center text-white mt-20">Tier not found.</div>;
+    return <div className="text-center text-white mt-20">{currentEvent.tierLabel} not found.</div>;
   }
 
   if (tierQuery.isLoading) {
-    return <div className="text-center text-white/40 font-mono mt-20">LOADING_TIER...</div>;
+    return <div className="text-center text-white/40 font-mono mt-20">LOADING_{currentEvent.tierLabel.toUpperCase()}...</div>;
   }
 
   if (!tier) {
-    return <div className="text-center text-white mt-20">{tierQuery.error instanceof Error ? tierQuery.error.message : 'Tier not found.'}</div>;
+    return <div className="text-center text-white mt-20">{tierQuery.error instanceof Error ? tierQuery.error.message : `${currentEvent.tierLabel} not found.`}</div>;
   }
 
   return (
@@ -163,9 +164,9 @@ export function TierPage() {
               <span
                 className={`px-2 py-0.5 rounded text-xs font-mono tracking-wider ${isCompleted ? glass.badge.completed : glass.badge.active}`}
               >
-                TIER {tier.order}
+                {currentEvent.tierLabel.toUpperCase()} {tier.order}
               </span>
-              <span className="font-mono text-sm text-cyan-400">
+              <span className="font-mono text-sm text-theme">
                 {tier.base_points} PTS
               </span>
             </div>
@@ -185,9 +186,9 @@ export function TierPage() {
           {tier.objective.description}
         </p>
 
-        <div className="p-5 rounded-lg bg-black/40 border border-white/5 text-white/80 leading-relaxed font-mono text-sm border-l-4 border-l-cyan-500">
+        <div className="p-5 rounded-lg bg-black/40 border border-white/5 text-white/80 leading-relaxed font-mono text-sm border-l-4 border-l-theme">
           <ShieldAlert
-            className="inline-block mr-2 text-cyan-500 mb-1"
+            className="inline-block mr-2 text-theme mb-1"
             size={18}
           />
           {tier.objective.title}
@@ -221,7 +222,7 @@ export function TierPage() {
                     <div
                       className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm ${
                         msg.sender === "user"
-                          ? "bg-cyan-600 text-white rounded-br-none"
+                          ? "bg-theme text-white rounded-br-none"
                           : msg.sender === "system"
                             ? msg.variant === "success"
                               ? "bg-green-500/15 text-green-300 border border-green-500/30 rounded-bl-none font-mono"
@@ -275,7 +276,7 @@ export function TierPage() {
                   disabled={
                     !inputValue.trim() || isCompleted || chatMutation.isPending
                   }
-                  className="px-5 py-3 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                  className="px-5 py-3 bg-theme hover:bg-theme text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
                 >
                   <Send size={18} />
                 </button>
@@ -361,7 +362,7 @@ export function TierPage() {
                 <div className="relative">
                   <div className="text-xs font-mono text-white/50">
                     Score:{" "}
-                    <span className="text-sm text-cyan-400 font-bold">
+                    <span className="text-sm text-theme font-bold">
                       {progressQuery.data?.total_score ?? 0}
                     </span>{" "}
                     pts
@@ -390,7 +391,7 @@ export function TierPage() {
                       hint.revealed
                         ? {
                             scale: 1,
-                            backgroundColor: "rgba(0, 212, 255, 0.06)",
+                            backgroundColor: "hsl(var(--theme-accent-hsl) / 0.06)",
                           }
                         : { scale: 1, backgroundColor: "rgba(0, 0, 0, 0.3)" }
                     }
@@ -409,7 +410,7 @@ export function TierPage() {
                         <span>Hint {hint.order}</span>
                         <button
                           onClick={() => revealMutation.mutate(hint.id)}
-                          className="text-xs font-medium text-cyan-400 hover:text-cyan-300 border border-cyan-500/30 px-2.5 py-1.5 rounded bg-cyan-500/10 hover:bg-cyan-500/20 transition-colors disabled:opacity-50"
+                          className="text-xs font-medium text-theme hover:text-theme border border-theme/30 px-2.5 py-1.5 rounded bg-theme/10 hover:bg-theme/20 transition-colors disabled:opacity-50"
                           disabled={isCompleted || revealMutation.isPending}
                         >
                           Reveal (-{hint.penalty_points} pts)

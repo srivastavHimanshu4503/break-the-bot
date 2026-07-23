@@ -41,13 +41,13 @@ export function LeaderboardPage() {
               #{myData?.rank || '-'}
             </div>
           </div>
-          <Medal className="text-cyan-400 opacity-50" size={48} />
+          <Medal className="text-theme opacity-50" size={48} />
         </motion.div>
 
         <motion.div variants={fadeUp} initial="hidden" animate="visible" className={`p-6 ${glass.card} flex items-center justify-between`}>
           <div>
             <div className="text-sm font-medium text-white/50 uppercase tracking-wider mb-1">Total Points</div>
-            <div className="text-3xl font-mono font-bold text-cyan-400">{myData?.total_score || 0}</div>
+            <div className="text-3xl font-mono font-bold text-theme">{myData?.total_score || 0}</div>
           </div>
           <Trophy className="text-purple-400 opacity-50" size={48} />
         </motion.div>
@@ -72,12 +72,12 @@ export function LeaderboardPage() {
               variants={fadeUp}
               className={`grid grid-cols-12 gap-4 p-4 items-center transition-colors ${
                 player.is_me 
-                  ? 'bg-cyan-500/10 border-l-2 border-cyan-500 relative' 
+                  ? 'bg-theme/10 border-l-2 border-theme relative' 
                   : 'hover:bg-white/[0.02]'
               }`}
             >
               {player.is_me && (
-                <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/10 to-transparent pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-r from-theme/10 to-transparent pointer-events-none" />
               )}
               
               <div className={`col-span-2 text-center font-mono text-xl font-bold ${
@@ -93,7 +93,7 @@ export function LeaderboardPage() {
                 <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center font-bold text-sm text-white/60">
                   {player.display_name.substring(0, 2).toUpperCase()}
                 </div>
-                <span className={`font-medium text-lg ${player.is_me ? 'text-cyan-400' : 'text-white/90'}`}>
+                <span className={`font-medium text-lg ${player.is_me ? 'text-theme' : 'text-white/90'}`}>
                   {player.display_name}
                 </span>
               </div>

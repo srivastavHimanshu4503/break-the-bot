@@ -83,17 +83,26 @@ function Router() {
   );
 }
 
+import { currentEvent } from '@/lib/theme';
 
 function App() {
   return (
-    <AuthProvider>
-      <ToastProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-          <InteractiveBackground />
-          <Router />
-        </WouterRouter>
-      </ToastProvider>
-    </AuthProvider>
+    <div 
+      className="h-full w-full relative"
+      style={{
+        '--theme-accent-hsl': currentEvent.accentHsl,
+        '--theme-accent-color': currentEvent.accentColor,
+      } as React.CSSProperties}
+    >
+      <AuthProvider>
+        <ToastProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+            <InteractiveBackground />
+            <Router />
+          </WouterRouter>
+        </ToastProvider>
+      </AuthProvider>
+    </div>
   );
 }
 

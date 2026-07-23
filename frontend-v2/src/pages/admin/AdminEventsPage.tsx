@@ -110,7 +110,7 @@ export function AdminEventsPage() {
 
         <button
           onClick={openCreate}
-          className="flex items-center gap-2 px-5 py-3 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors font-medium"
+          className="flex items-center gap-2 px-5 py-3 bg-theme hover:bg-theme text-white rounded-lg transition-colors font-medium"
         >
           <Plus size={18} />
           Create Event
@@ -161,7 +161,7 @@ export function AdminEventsPage() {
                 </button>
               )}
               {event.status === 'ended' && (
-                <button onClick={() => statusMutation.mutate({ eventId: event.id, action: 'restart' })} disabled={statusMutation.isPending} className="py-2.5 bg-cyan-500/10 hover:bg-cyan-500/20 rounded-md transition-colors text-sm font-medium text-cyan-300 flex items-center justify-center gap-2 disabled:opacity-50">
+                <button onClick={() => statusMutation.mutate({ eventId: event.id, action: 'restart' })} disabled={statusMutation.isPending} className="py-2.5 bg-theme/10 hover:bg-theme/20 rounded-md transition-colors text-sm font-medium text-theme flex items-center justify-center gap-2 disabled:opacity-50">
                   <RotateCcw size={16} /> Restart
                 </button>
               )}
@@ -196,7 +196,7 @@ export function AdminEventsPage() {
 
                 <div className="pt-4 flex justify-end gap-3">
                   <button type="button" onClick={closeModal} className="px-4 py-2 text-white/60 hover:text-white transition-colors">Cancel</button>
-                  <button type="submit" disabled={isSaving} className="px-6 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg font-medium transition-colors disabled:opacity-50">
+                  <button type="submit" disabled={isSaving} className="px-6 py-2 bg-theme hover:bg-theme text-white rounded-lg font-medium transition-colors disabled:opacity-50">
                     {isSaving ? 'Saving...' : editingEvent ? 'Save Changes' : 'Create'}
                   </button>
                 </div>

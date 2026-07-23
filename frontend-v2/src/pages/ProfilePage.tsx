@@ -40,7 +40,7 @@ export function ProfilePage() {
         <motion.div variants={fadeUp} initial="hidden" animate="visible" className="md:col-span-2 space-y-6">
           <div className={`p-8 ${glass.card}`}>
             <div className="flex items-start gap-6 mb-8">
-              <div className="w-24 h-24 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 p-1">
+              <div className="w-24 h-24 rounded-full bg-gradient-to-br from-theme to-purple-600 p-1">
                 <div className="w-full h-full bg-[#0a0a0f] rounded-full flex items-center justify-center">
                   <UserIcon size={40} className="text-white/50" />
                 </div>
@@ -53,7 +53,7 @@ export function ProfilePage() {
                   </span>
                 </div>
                 <div className="text-white/50 font-mono text-sm">
-                  Role: <span className="text-cyan-400">{user.role}</span>
+                  Role: <span className="text-theme">{user.role}</span>
                 </div>
               </div>
             </div>
@@ -100,9 +100,9 @@ export function ProfilePage() {
             </div>
           </div>
 
-          <div className={`p-6 ${glass.card} bg-cyan-500/5 border-cyan-500/20`}>
+          <div className={`p-6 ${glass.card} bg-theme/5 border-theme/20`}>
             <div className="flex items-center gap-3 mb-4">
-              <Trophy className="text-cyan-400" />
+              <Trophy className="text-theme" />
               <h3 className="font-semibold text-white">Career Stats</h3>
             </div>
             <div className="space-y-4">

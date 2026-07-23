@@ -19,7 +19,7 @@ export function AdminDashboardPage() {
     <div className="space-y-12">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl md:text-4xl font-bold text-white flex items-center gap-3">
-          <Activity className="text-cyan-400" />
+          <Activity className="text-theme" />
           Admin Mission Control
         </h1>
       </div>
@@ -54,7 +54,7 @@ export function AdminDashboardPage() {
         <div className="lg:col-span-2 space-y-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-mono font-semibold text-white">RECENT EVENTS</h2>
-            <Link href="/admin/events" className="text-sm text-cyan-400 hover:text-cyan-300">View All</Link>
+            <Link href="/admin/events" className="text-sm text-theme hover:text-theme">View All</Link>
           </div>
 
           <div className="space-y-4">
@@ -88,7 +88,7 @@ export function AdminDashboardPage() {
           <div className="space-y-4">
             <Link href="/admin/events">
               <div className={`p-5 ${glass.card} ${glass.cardHover} cursor-pointer flex items-center gap-3`}>
-                <div className="w-10 h-10 rounded-full bg-cyan-500/20 text-cyan-400 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-full bg-theme/20 text-theme flex items-center justify-center">
                   <Plus size={20} />
                 </div>
                 <div>
@@ -119,7 +119,7 @@ export function AdminDashboardPage() {
             <Trophy className="text-yellow-400" size={20} />
             GLOBAL LEADERBOARD
           </h2>
-          <Link href="/leaderboard" className="text-sm text-cyan-400 hover:text-cyan-300">View Public Page</Link>
+          <Link href="/leaderboard" className="text-sm text-theme hover:text-theme">View Public Page</Link>
         </div>
 
         <motion.div
@@ -141,12 +141,12 @@ export function AdminDashboardPage() {
                 variants={fadeUp}
                 className={`grid grid-cols-12 gap-4 p-4 items-center transition-colors ${
                   player.is_me
-                    ? 'bg-cyan-500/10 border-l-2 border-cyan-500 relative'
+                    ? 'bg-theme/10 border-l-2 border-theme relative'
                     : 'hover:bg-white/[0.02]'
                 }`}
               >
                 {player.is_me && (
-                  <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/10 to-transparent pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-theme/10 to-transparent pointer-events-none" />
                 )}
 
                 <div className={`col-span-2 text-center font-mono text-xl font-bold ${
@@ -162,7 +162,7 @@ export function AdminDashboardPage() {
                   <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center font-bold text-sm text-white/60">
                     {player.display_name.substring(0, 2).toUpperCase()}
                   </div>
-                  <span className={`font-medium text-lg ${player.is_me ? 'text-cyan-400' : 'text-white/90'}`}>
+                  <span className={`font-medium text-lg ${player.is_me ? 'text-theme' : 'text-white/90'}`}>
                     {player.display_name}
                   </span>
                 </div>

@@ -102,7 +102,7 @@ export function AdminUsersPage() {
               setCreatedParticipant(null);
               setIsAdding(true);
             }}
-            className="flex items-center gap-2 px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors font-medium cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2 bg-theme hover:bg-theme text-white rounded-lg transition-colors font-medium cursor-pointer"
           >
             <UserPlus size={18} />
             Add Participant
@@ -157,7 +157,7 @@ export function AdminUsersPage() {
                     <>
                       <span className="w-[20ch] text-center font-mono text-base">
                         {visibleOtps.has(user.id) ? (
-                          <span className="font-semibold text-cyan-300 tracking-normal">
+                          <span className="font-semibold text-theme tracking-normal">
                             {formatOtp(user.one_time_password)}
                           </span>
                         ) : (
@@ -177,7 +177,7 @@ export function AdminUsersPage() {
                               ? "Hide one-time password"
                               : "Reveal one-time password"
                           }
-                          className="rounded p-1 text-white/60 hover:bg-cyan-500/10 hover:text-cyan-300 transition-all duration-150 cursor-pointer"
+                          className="rounded p-1 text-white/60 hover:bg-theme/10 hover:text-theme transition-all duration-150 cursor-pointer"
                           onPointerDown={(event) => {
                             if (
                               event.currentTarget.hasPointerCapture?.(
@@ -390,7 +390,7 @@ export function AdminUsersPage() {
                   <button
                     type="submit"
                     disabled={createParticipant.isPending}
-                    className="px-6 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+                    className="px-6 py-2 bg-theme hover:bg-theme text-white rounded-lg font-medium transition-colors disabled:opacity-50"
                   >
                     {createParticipant.isPending
                       ? "Creating..."
