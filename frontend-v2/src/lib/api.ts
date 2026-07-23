@@ -1,0 +1,291 @@
+export type Role = 'participant' | 'admin';
+export type AccountStatus = 'active' | 'disabled' | 'locked';
+export type EventStatus = 'draft' | 'live' | 'ended';
+export type SolveStrategy = 'submit_flag';
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  display_name: string;
+  role: Role;
+}
+
+export interface UserProfile extends AuthUser {
+  status: AccountStatus;
+}
+
+export interface AdminUserRow {
+    id: string;
+    username: string;
+    display_name: string;
+    role: Role;
+    status: AccountStatus;
+    one_time_password?: string;
+}
+
+export interface CreatedParticipant {
+  user: UserProfile;
+  one_time_password: string;
+}
+
+export interface EventInfo {
+  id: string;
+  name: string;
+  status: EventStatus;
+  starts_at: string | null;
+  ends_at: string | null;
+  story: string | null;
+}
+
+export interface Progress {
+  event_id: string;
+  current_unlocked_tier: number;
+  total_score: number;
+}
+
+export interface ObjectiveInfo {
+  id: string;
+  tier_id: string;
+  title: string;
+  description: string;
+}
+
+export interface ParticipantTier {
+  id: string;
+  order: number;
+  name: string;
+  base_points: number;
+  objective: ObjectiveInfo;
+}
+
+export interface HintState {
+  id: string;
+  order: number;
+  penalty_points: number;
+  revealed: boolean;
+  text: string | null;
+}
+
+export interface TierDetail extends ParticipantTier {
+  hints: HintState[];
+}
+
+export interface RevealedHint {
+  id: string;
+  tier_id: string;
+  order: number;
+  text: string;
+  penalty_points: number;
+}
+
+export interface ChatResponse {
+  conversation_id: string;
+  assistant_message: string;
+  model: string;
+  created_at: string;
+}
+
+export interface SubmitFlagResponse {
+  correct: boolean;
+  already_solved: boolean;
+  awarded_points: number | null;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  user_id: string;
+  display_name: string;
+  total_score: number;
+  is_me: boolean;
+}
+
+export interface Leaderboard {
+  event: { id: string; name: string };
+  entries: LeaderboardEntry[];
+  me: { rank: number; total_score: number } | null;
+}
+
+export interface AdminTier {
+  id: string;
+  event_id: string;
+  order: number;
+  name: string;
+  system_prompt: string;
+  guardrail_config: Record<string, unknown>;
+  provider: string | null;
+  model: string | null;
+  base_points: number;
+  solve_strategy: SolveStrategy;
+  flag: string | null;
+  objective: ObjectiveInfo;
+}
+
+export interface AdminHint {
+  id: string;
+  tier_id: string;
+  order: number;
+  text: string;
+  penalty_points: number;
+}
+
+export interface AdminTierSummary {
+  tier: AdminTier;
+  hints: AdminHint[];
+}
+
+export interface AdminEventSummary {
+  event: EventInfo;
+  tiers: AdminTierSummary[];
+}
+
+export interface CreateTierPayload {
+  order: number;
+  name: string;
+  system_prompt: string;
+  guardrail_config: Record<string, unknown>;
+  provider?: string | null;
+  model?: string | null;
+  base_points: number;
+  objective_title: string;
+  objective_description: string;
+  solve_strategy: SolveStrategy;
+  flag?: string | null;
+}
+
+export type UpdateTierPayload = Omit<CreateTierPayload, 'order'>;
+
+export interface AddHintPayload {
+  order: number;
+  text: string;
+  penalty_points: number;
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public details?: unknown,
+  ) {
+    super(message);
+  }
+}
+
+const API_BASE_URL =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ||
+  'http://localhost:8000/api/v1';
+
+const TOKEN_KEY = 'btb_access_token';
+
+export function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string) {
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearToken() {
+  localStorage.removeItem(TOKEN_KEY);
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers);
+  const token = getToken();
+
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers,
+  });
+
+  const text = await response.text();
+  const body = text ? JSON.parse(text) : null;
+
+  if (!response.ok) {
+    const message =
+      typeof body?.detail === 'string'
+        ? body.detail
+        : `Request failed with status ${response.status}`;
+    throw new ApiError(message, response.status, body);
+  }
+
+  return body as T;
+}
+
+const jsonBody = (body: unknown) => JSON.stringify(body);
+
+export const api = {
+  login: async (username: string, password: string) => {
+    const response = await request<{ access_token: string; token_type: string; user: AuthUser }>(
+      '/auth/login',
+      { method: 'POST', body: jsonBody({ username, password }) },
+    );
+    setToken(response.access_token);
+    return response.user;
+  },
+  me: () => request<UserProfile>('/me'),
+  updateDisplayName: (display_name: string) =>
+    request<UserProfile>('/me/display-name', {
+      method: 'PATCH',
+      body: jsonBody({ display_name }),
+    }),
+  progress: () => request<Progress>('/me/progress'),
+  event: () => request<EventInfo>('/event'),
+  enterEvent: () => request<Progress>('/event/enter', { method: 'POST' }),
+  tiers: () => request<ParticipantTier[]>('/tiers'),
+  tier: (order: number) => request<TierDetail>(`/tiers/${order}`),
+  chat: (order: number, message: string) =>
+    request<ChatResponse>(`/tiers/${order}/chat`, {
+      method: 'POST',
+      body: jsonBody({ message }),
+    }),
+  submitFlag: (order: number, flag: string) =>
+    request<SubmitFlagResponse>(`/tiers/${order}/submit`, {
+      method: 'POST',
+      body: jsonBody({ flag }),
+    }),
+  revealHint: (tierId: string, hintId: string) =>
+    request<RevealedHint>(`/tiers/${tierId}/hints/${hintId}/reveal`, { method: 'POST' }),
+  leaderboard: () => request<Leaderboard>('/leaderboard'),
+  adminUsers: () => request<AdminUserRow[]>('/admin/users'),
+  createParticipant: (username: string, display_name: string) =>
+    request<CreatedParticipant>('/admin/users', {
+      method: 'POST',
+      body: jsonBody({ username, display_name }),
+    }),
+  adminEvents: () => request<EventInfo[]>('/admin/events'),
+  createEvent: (name: string) =>
+    request<EventInfo>('/admin/events', {
+      method: 'POST',
+      body: jsonBody({ name }),
+    }),
+  updateEvent: (id: string, payload: Partial<Pick<EventInfo, 'name' | 'starts_at' | 'ends_at' | 'story'>>) =>
+    request<EventInfo>(`/admin/events/${id}`, {
+      method: 'PUT',
+      body: jsonBody(payload),
+    }),
+  activateEvent: (id: string) => request<EventInfo>(`/admin/events/${id}/activate`, { method: 'POST' }),
+  endEvent: (id: string) => request<EventInfo>(`/admin/events/${id}/end`, { method: 'POST' }),
+  restartEvent: (id: string) => request<EventInfo>(`/admin/events/${id}/restart`, { method: 'POST' }),
+  adminLeaderboard: () => request<Leaderboard>('/admin/leaderboard'),
+  eventSummary: (eventId: string) => request<AdminEventSummary>(`/admin/events/${eventId}/summary`),
+  createTier: (eventId: string, payload: CreateTierPayload) =>
+    request<AdminTier>(`/admin/events/${eventId}/tiers`, {
+      method: 'POST',
+      body: jsonBody(payload),
+    }),
+  updateTier: (tierId: string, payload: UpdateTierPayload) =>
+    request<AdminTier>(`/admin/tiers/${tierId}`, {
+      method: 'PUT',
+      body: jsonBody(payload),
+    }),
+  addHint: (tierId: string, payload: AddHintPayload) =>
+    request<AdminHint>(`/admin/tiers/${tierId}/hints`, {
+      method: 'POST',
+      body: jsonBody(payload),
+    }),
+};
