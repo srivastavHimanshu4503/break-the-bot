@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     log_json: bool = Field(default=True)  # structured JSON logs (set false for pretty local logs)
 
     # --- CORS (frontend origin allow-list) ---
-    cors_origins: list[str] = Field(default=["http://localhost:3000"])
+    cors_origins: list[str] = Field(default=["http://localhost:3000", "http://localhost:3001"])
 
     # --- Database (PostgreSQL via SQLAlchemy async) ---
     # MUST use the async driver scheme: postgresql+asyncpg://
