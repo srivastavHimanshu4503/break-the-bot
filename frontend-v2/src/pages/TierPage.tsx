@@ -28,6 +28,7 @@ export function TierPage() {
   const [flag, setFlag] = useState('');
   const [validationStatus, setValidationStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [lastDeduction, setLastDeduction] = useState<number | null>(null);
+  const [potentialPoints, setPotentialPoints] = useState<number>(100);
 
   const tierQuery = useQuery({
     queryKey: ['tier', order],
@@ -38,6 +39,13 @@ export function TierPage() {
   const progressQuery = useQuery({ queryKey: ['progress'], queryFn: api.progress, retry: false });
   const tier = tierQuery.data;
   const isCompleted = progressQuery.data ? order < progressQuery.data.current_unlocked_tier : false;
+
+  useEffect(() => {
+    if (tier) {
+      const penalties = tier.hints.filter(h => h.revealed).reduce((sum, h) => sum + h.penalty_points, 0);
+      setPotentialPoints(Math.max(0, tier.base_points - penalties));
+    }
+  }, [tier]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -361,10 +369,16 @@ export function TierPage() {
                 </h3>
                 <div className="relative">
                   <div className="text-xs font-mono text-white/50">
-                    Score:{" "}
-                    <span className="text-sm text-theme font-bold">
-                      {progressQuery.data?.total_score ?? 0}
-                    </span>{" "}
+                    Potential Points:{" "}
+                    <motion.span
+                      key={potentialPoints}
+                      initial={{ scale: 1.5, opacity: 0.5 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: 'spring', stiffness: 300, damping: 15 }}
+                      className="text-sm text-theme font-bold inline-block origin-center"
+                    >
+                      {potentialPoints}
+                    </motion.span>{" "}
                     pts
                   </div>
                   <AnimatePresence>

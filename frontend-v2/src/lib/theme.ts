@@ -54,4 +54,4 @@ export const events: Record<string, EventTheme> = {
   }
 };
 
-export const currentEvent = events.jumanji;
+export const currentEvent = events.encore;
