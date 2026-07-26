@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { Trophy, Target, Zap, Shield, ChevronRight, Lock, Medal } from 'lucide-react';
 import { glass } from '@/lib/glass';
 import { staggerContainer, fadeUp } from '@/lib/animations';
@@ -49,6 +49,14 @@ export function DashboardPage() {
     },
   });
 
+  const [, setLocation] = useLocation();
+
+  const handleEnterEvent = () => {
+    if (!eventQuery.data) return;
+    const eventId = eventQuery.data.id;
+    setLocation(`/events/${eventId}/prologue`);
+  };
+
   const event = eventQuery.data;
   const progress = progressQuery.data;
   const tiers = tiersQuery.data ?? [];
@@ -96,7 +104,7 @@ export function DashboardPage() {
             </p>
             {!progress && event?.status === 'live' && (
               <button
-                onClick={() => enterEvent.mutate()}
+                onClick={handleEnterEvent}
                 disabled={enterEvent.isPending}
                 className="mt-6 px-5 py-3 bg-theme hover:bg-theme/[0.8] text-white rounded-lg transition-colors font-medium disabled:opacity-50"
               >

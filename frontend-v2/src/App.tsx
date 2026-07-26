@@ -7,6 +7,7 @@ import { ToastProvider } from '@/components/ToastProvider';
 
 import { LoginPage } from '@/pages/LoginPage';
 import { DashboardPage } from '@/pages/DashboardPage';
+import { EventProloguePage } from '@/pages/EventProloguePage';
 import { TierPage } from '@/pages/TierPage';
 import { LeaderboardPage } from '@/pages/LeaderboardPage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -62,6 +63,7 @@ function Router() {
         
         {/* Player Routes */}
         <Route path="/dashboard" component={() => <ProtectedRoute component={DashboardPage} />} />
+        <Route path="/events/:id/prologue" component={() => <ProtectedRoute component={EventProloguePage} />} />
         <Route path="/tier/:id" component={() => <ProtectedRoute component={TierPage} />} />
         <Route path="/leaderboard" component={() => <ProtectedRoute component={LeaderboardPage} />} />
         <Route path="/profile" component={() => <ProtectedRoute component={ProfilePage} />} />

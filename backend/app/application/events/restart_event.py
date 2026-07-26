@@ -2,8 +2,8 @@
 
 Resets an event's gameplay state and re-opens it for play, in a SINGLE atomic transaction.
 The same event, tiers, hints, objectives, flags, and configuration are kept — only runtime
-progress is cleared. Participant lifecycle is completely independent: Restart never creates or
-deletes participations and never touches users, credentials, or OTPs.
+progress is cleared and all participations are deleted, requiring players to re-enroll.
+Restart never touches users, credentials, or OTPs.
 
 The "only one LIVE event" rule is enforced by the shared `ensure_single_live` helper (the one
 authoritative implementation, also used by SetEventStatus) — it is NOT re-implemented here.
@@ -73,8 +73,8 @@ class RestartEvent:
         await self._reveals.delete_for_event(event_id)
         await self._completions.delete_for_event(event_id)
 
-        # 6. Reset progress only — participation rows are kept (no participant lifecycle changes).
-        await self._participations.reset_progress_for_event(event_id)
+        # 6. Delete participations — players must re-enroll after restart.
+        await self._participations.delete_for_event(event_id)
 
         # 7. Re-open the event for play.
         await self._events.set_status(event_id, EventStatus.LIVE)

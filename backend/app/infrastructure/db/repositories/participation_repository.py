@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities.participation import Participation
@@ -57,11 +57,11 @@ class SQLAlchemyParticipationRepository:
             .values(current_unlocked_tier=current_unlocked_tier)
         )
 
-    async def reset_progress_for_event(self, event_id: UUID) -> None:
-        # Resets gameplay progress only; participation rows are neither created nor deleted.
-        # Does not commit — the use case owns the transaction via the UnitOfWork.
+    async def delete_for_event(self, event_id: UUID) -> None:
+        # Deletes all participation rows for the event, fully unenrolling all players.
+        # Child rows (conversations, hint_reveals, tier_completions) must be deleted
+        # BEFORE this method is called (FK-safe order enforced by the use case).
         await self._session.execute(
-            update(ParticipationModel)
+            delete(ParticipationModel)
             .where(ParticipationModel.event_id == event_id)
-            .values(current_unlocked_tier=1)
         )

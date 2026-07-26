@@ -135,9 +135,8 @@ class ParticipationRepository(Protocol):
         """Set the participant's unlocked tier (used to advance progression on solve)."""
         ...
 
-    async def reset_progress_for_event(self, event_id: UUID) -> None:
-        """Reset gameplay progress for every participation in the event (set
-        current_unlocked_tier back to 1). Does NOT create or delete participations."""
+    async def delete_for_event(self, event_id: UUID) -> None:
+        """Delete all participation rows for the event, fully unenrolling all players."""
         ...
 
 
