@@ -41,17 +41,17 @@ export const events: Record<string, EventTheme> = {
   },
   escape: {
     id: 'escape',
-    name: 'AI Escape Protocol',
+    name: 'Nexus Incident',
     subtitle: 'Break Free From The Machine',
     accentColor: '#f59e0b',
     accentHsl: '38 92% 50%',
     missionLabel: 'PROTOCOL CENTER',
     tierLabel: 'PROTOCOL',
-    storyText: 'You are trapped inside a rogue AI system. Break its defenses from within.',
+    storyText: "Every AI assistant at Nexus Corporation has suddenly become compromised, triggering a company-wide lockdown. Investigate each department, collect hidden evidence, and unravel the mystery of Project Echo. Discover how the greatest security threat wasn't technology—but misplaced trust.",
     backgroundStyle: 'aurora-purple',
     particles: 'matrix',
     icon: 'ShieldAlert',
   }
 };
 
-export const currentEvent = events.jumanji;
+export const currentEvent = events.escape;

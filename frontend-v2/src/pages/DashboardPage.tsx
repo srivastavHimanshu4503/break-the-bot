@@ -97,7 +97,7 @@ export function DashboardPage() {
               <span className="font-mono text-xs text-white/50">{new Date().toISOString().split('T')[0]}</span>
             </div>
             <h1 className="text-3xl md:text-4xl font-bold text-white mb-4 leading-tight">
-              {currentEvent.name}
+              {event?.name || currentEvent.name}
             </h1>
             <p className="text-lg text-white/70 leading-relaxed">
               {currentEvent.storyText}
