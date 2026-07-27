@@ -99,7 +99,7 @@ export function DashboardPage() {
             <h1 className="text-3xl md:text-4xl font-bold text-white mb-4 leading-tight">
               {event?.name || currentEvent.name}
             </h1>
-            <p className="text-lg text-white/70 leading-relaxed">
+            <p className="text-lg text-white/70 leading-relaxed hover:text-white hover:drop-shadow-[0_0_12px_rgba(255,255,255,0.6)] transition-all duration-300 cursor-default">
               {currentEvent.storyText}
             </p>
             {!progress && event?.status === 'live' && (
