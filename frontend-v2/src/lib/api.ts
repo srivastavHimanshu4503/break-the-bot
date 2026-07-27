@@ -287,6 +287,8 @@ export const api = {
       method: 'POST',
       body: jsonBody(payload),
     }),
+  getTier: (tierId: string) => request<AdminTier>(`/admin/tiers/${tierId}`),
+  getHints: (tierId: string) => request<AdminHint[]>(`/admin/tiers/${tierId}/hints`),
   updateTier: (tierId: string, payload: UpdateTierPayload) =>
     request<AdminTier>(`/admin/tiers/${tierId}`, {
       method: 'PUT',

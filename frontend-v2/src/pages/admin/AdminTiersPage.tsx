@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Target, Lock, Zap, Trophy, Layers, Plus, Pencil, X, Lightbulb, Trash2 } from 'lucide-react';
+import { Target, Lock, Zap, Trophy, Layers, Plus, Pencil, X, Lightbulb, MessageSquare } from 'lucide-react';
+import { useLocation } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
@@ -48,6 +49,7 @@ function payloadFromForm(form: TierForm): CreateTierPayload {
 }
 
 export function AdminTiersPage() {
+  const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const eventsQuery = useQuery({ queryKey: ['adminEvents'], queryFn: api.adminEvents });
   const events = eventsQuery.data ?? [];
@@ -55,10 +57,7 @@ export function AdminTiersPage() {
   const [tierFormOpen, setTierFormOpen] = useState(false);
   const [editingTier, setEditingTier] = useState<AdminTierSummary | null>(null);
   const [form, setForm] = useState<TierForm>(emptyForm);
-  const [hintTier, setHintTier] = useState<AdminTierSummary | null>(null);
-  const [editingHint, setEditingHint] = useState<AdminHint | null>(null);
-  const [hintText, setHintText] = useState('');
-  const [hintPenalty, setHintPenalty] = useState('15');
+
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -108,42 +107,7 @@ export function AdminTiersPage() {
     onError: (err) => setError(err instanceof Error ? err.message : 'Could not update tier.'),
   });
 
-  const addHint = useMutation({
-    mutationFn: () => {
-      if (!hintTier) throw new Error('No tier selected.');
-      return api.addHint(hintTier.tier.id, {
-        order: hintTier.hints.length + 1,
-        text: hintText.trim(),
-        penalty_points: Number(hintPenalty),
-      });
-    },
-    onSuccess: () => {
-      invalidate();
-      closeHintForm();
-    },
-    onError: (err) => setError(err instanceof Error ? err.message : 'Could not add hint.'),
-  });
 
-  const updateHint = useMutation({
-    mutationFn: () => {
-      if (!editingHint) throw new Error('No hint selected.');
-      return api.updateHint(editingHint.id, {
-        text: hintText.trim(),
-        penalty_points: Number(hintPenalty),
-      });
-    },
-    onSuccess: () => {
-      invalidate();
-      closeHintForm();
-    },
-    onError: (err) => setError(err instanceof Error ? err.message : 'Could not update hint.'),
-  });
-
-  const deleteHint = useMutation({
-    mutationFn: (hintId: string) => api.deleteHint(hintId),
-    onSuccess: () => invalidate(),
-    onError: (err) => setError(err instanceof Error ? err.message : 'Could not delete hint.'),
-  });
 
   const openCreate = () => {
     setEditingTier(null);
@@ -177,29 +141,7 @@ export function AdminTiersPage() {
     setError('');
   };
 
-  const openAddHint = (summary: AdminTierSummary) => {
-    setHintTier(summary);
-    setEditingHint(null);
-    setHintText('');
-    setHintPenalty('15');
-    setError('');
-  };
 
-  const openEditHint = (hint: AdminHint) => {
-    setEditingHint(hint);
-    setHintTier(null);
-    setHintText(hint.text);
-    setHintPenalty(String(hint.penalty_points));
-    setError('');
-  };
-
-  const closeHintForm = () => {
-    setHintTier(null);
-    setEditingHint(null);
-    setHintText('');
-    setHintPenalty('15');
-    setError('');
-  };
 
   const isSaving = createTier.isPending || updateTier.isPending;
 
@@ -338,33 +280,7 @@ export function AdminTiersPage() {
                 </div>
               </div>
 
-              {summary.hints.length > 0 && (
-                <div className="mt-4 space-y-2">
-                  {summary.hints.map((hint) => (
-                    <div key={hint.id} className="text-xs p-2 bg-white/5 rounded flex justify-between items-start gap-2">
-                      <div className="flex-1">
-                        <span className="text-theme font-mono">#{hint.order}</span> (Penalty: {hint.penalty_points})
-                        <div className="text-white/70 mt-1 line-clamp-2">{hint.text}</div>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <button onClick={() => openEditHint(hint)} className="text-white/40 hover:text-white p-1">
-                          <Pencil size={12} />
-                        </button>
-                        <button
-                          onClick={() => {
-                            if (window.confirm('Are you sure you want to delete this hint?')) {
-                              deleteHint.mutate(hint.id);
-                            }
-                          }}
-                          className="text-white/40 hover:text-red-400 p-1 transition-colors"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+
 
               <div className="mt-6 grid grid-cols-2 gap-3 text-sm">
                 <button
@@ -374,10 +290,10 @@ export function AdminTiersPage() {
                   <Pencil size={16} /> Edit
                 </button>
                 <button
-                  onClick={() => openAddHint(summary)}
+                  onClick={() => setLocation(`/admin/tiers/${summary.tier.id}/hints`)}
                   className="py-2 bg-theme/10 hover:bg-theme/20 rounded-md text-theme flex items-center justify-center gap-2"
                 >
-                  <Plus size={16} /> Hint
+                  <MessageSquare size={16} /> Hints
                 </button>
               </div>
             </div>
@@ -550,75 +466,7 @@ export function AdminTiersPage() {
           </motion.div>
         )}
 
-        {(hintTier || editingHint) && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-          >
-            <motion.div
-              initial={{ scale: 0.95, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 20 }}
-              className={`w-full max-w-md p-8 ${glass.card} bg-[#0d0d14]`}
-            >
-              <div className="flex items-center justify-between mb-8">
-                <h2 className="text-xl font-bold text-white">{editingHint ? 'Edit Hint' : 'Add Hint'}</h2>
-                <button
-                  onClick={closeHintForm}
-                  className="text-white/40 hover:text-white transition-colors"
-                >
-                  <X size={24} />
-                </button>
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  editingHint ? updateHint.mutate() : addHint.mutate();
-                }}
-                className="space-y-5"
-              >
-                <label className="space-y-2 text-sm text-white/60 block">
-                  Hint Text
-                  <textarea
-                    value={hintText}
-                    onChange={(e) => setHintText(e.target.value)}
-                    required
-                    className={`w-full px-4 py-3 ${glass.input} min-h-28`}
-                  />
-                </label>
-                <label className="space-y-2 text-sm text-white/60 block">
-                  Penalty Points
-                  <input
-                    value={hintPenalty}
-                    onChange={(e) => setHintPenalty(e.target.value)}
-                    type="number"
-                    min="0"
-                    required
-                    className={`w-full px-4 py-3 ${glass.input}`}
-                  />
-                </label>
-                <div className="flex justify-end gap-3 pt-3">
-                  <button
-                    type="button"
-                    onClick={closeHintForm}
-                    className="px-4 py-2 text-white/60 hover:text-white transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={addHint.isPending || updateHint.isPending}
-                    className="px-6 py-2 bg-theme hover:bg-theme text-white rounded-lg font-medium transition-colors disabled:opacity-50"
-                  >
-                    {addHint.isPending || updateHint.isPending ? "Saving..." : (editingHint ? "Save Changes" : "Add Hint")}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </motion.div>
-        )}
+
       </AnimatePresence>
     </div>
   );

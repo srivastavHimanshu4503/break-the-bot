@@ -137,6 +137,23 @@ async def update_tier(
     return TierAdminResponse.from_entities(result.tier, result.objective)
 
 
+@router.get(
+    "/tiers/{tier_id}",
+    response_model=TierAdminResponse,
+    summary="Get an existing tier",
+)
+async def get_tier(
+    tier_id: UUID,
+    tiers: TierRepository = Depends(get_tier_repository),
+) -> TierAdminResponse:
+    tier = await tiers.get_by_id(tier_id)
+    if tier is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tier not found.")
+    objective = await tiers.get_objective(tier.id)
+    assert objective is not None
+    return TierAdminResponse.from_entities(tier, objective)
+
+
 @router.post(
     "/tiers/{tier_id}/hints",
     response_model=HintAdminResponse,
@@ -163,6 +180,23 @@ async def add_hint(
             detail="A hint with this order already exists for the tier.",
         ) from exc
     return HintAdminResponse.from_entity(hint)
+
+
+@router.get(
+    "/tiers/{tier_id}/hints",
+    response_model=list[HintAdminResponse],
+    summary="List all hints for a tier",
+)
+async def list_hints(
+    tier_id: UUID,
+    tiers: TierRepository = Depends(get_tier_repository),
+    hints: HintRepository = Depends(get_hint_repository),
+) -> list[HintAdminResponse]:
+    tier = await tiers.get_by_id(tier_id)
+    if tier is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tier not found.")
+    tier_hints = await hints.list_for_tier(tier_id)
+    return [HintAdminResponse.from_entity(h) for h in tier_hints]
 
 
 @router.put(

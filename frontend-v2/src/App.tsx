@@ -15,6 +15,7 @@ import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
 import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
 import { AdminEventsPage } from '@/pages/admin/AdminEventsPage';
 import { AdminTiersPage } from '@/pages/admin/AdminTiersPage';
+import { AdminHintsPage } from '@/pages/admin/AdminHintsPage';
 
 function ProtectedRoute({ component: Component, adminOnly = false }: { component: React.ComponentType, adminOnly?: boolean }) {
   const { user, isLoading } = useAuth();
@@ -73,6 +74,7 @@ function Router() {
         <Route path="/admin/users" component={() => <ProtectedRoute component={AdminUsersPage} adminOnly />} />
         <Route path="/admin/events" component={() => <ProtectedRoute component={AdminEventsPage} adminOnly />} />
         <Route path="/admin/tiers" component={() => <ProtectedRoute component={AdminTiersPage} adminOnly />} />
+        <Route path="/admin/tiers/:id/hints" component={() => <ProtectedRoute component={AdminHintsPage} adminOnly />} />
 
         {/* Fallback */}
         <Route>
