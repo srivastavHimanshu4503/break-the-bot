@@ -2,12 +2,23 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Lightbulb, Plus, Pencil, X, Trash2, ArrowLeft } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/components/ToastProvider';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useRoute, useLocation } from 'wouter';
 import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
 import { api, type AdminHint } from '@/lib/api';
 
 export function AdminHintsPage() {
+  const [confirmDialog, setConfirmDialog] = useState<{
+    isOpen: boolean;
+    title?: string;
+    message: string;
+    isDestructive?: boolean;
+    onConfirm: () => void;
+  }>({ isOpen: false, message: '', onConfirm: () => {} });
+
+  const { showToast } = useToast();
   const [, params] = useRoute('/admin/tiers/:id/hints');
   const tierId = params?.id ?? '';
   const [, setLocation] = useLocation();
@@ -65,8 +76,13 @@ export function AdminHintsPage() {
     onSuccess: () => {
       invalidate();
       closeForm();
+      showToast("Hint updated successfully", "success");
     },
-    onError: (err) => setError(err instanceof Error ? err.message : 'Could not update hint.'),
+    onError: (err) => {
+      const msg = err instanceof Error ? err.message : 'Could not update hint.';
+      setError(msg);
+      showToast(msg, "error");
+    },
   });
 
   const deleteHint = useMutation({
@@ -185,9 +201,7 @@ export function AdminHintsPage() {
                   </button>
                   <button
                     onClick={() => {
-                      if (window.confirm('Are you sure you want to delete this hint?')) {
-                        deleteHint.mutate(hint.id);
-                      }
+                      setConfirmDialog({ isOpen: true, title: 'Delete Hint', message: 'Are you sure you want to delete this hint?', isDestructive: true, onConfirm: () => { deleteHint.mutate(hint.id); setConfirmDialog(p => ({...p, isOpen: false})); } })
                     }}
                     className="flex-1 py-2 px-4 bg-red-500/10 hover:bg-red-500/20 rounded-md text-red-400 flex items-center justify-center gap-2 transition-colors"
                   >
@@ -273,6 +287,14 @@ export function AdminHintsPage() {
           </motion.div>
         )}
       </AnimatePresence>
+      <ConfirmDialog 
+        isOpen={confirmDialog.isOpen}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        isDestructive={confirmDialog.isDestructive}
+        onConfirm={confirmDialog.onConfirm}
+        onCancel={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 }

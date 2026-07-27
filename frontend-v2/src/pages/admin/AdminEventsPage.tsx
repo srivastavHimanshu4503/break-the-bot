@@ -3,11 +3,22 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'wouter';
 import { Plus, X, Calendar, Pencil, LayoutDashboard, Play, Square, RotateCcw, Trash2 } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/components/ToastProvider';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
 import { api, type EventInfo } from '@/lib/api';
 
 export function AdminEventsPage() {
+  const [confirmDialog, setConfirmDialog] = useState<{
+    isOpen: boolean;
+    title?: string;
+    message: string;
+    isDestructive?: boolean;
+    onConfirm: () => void;
+  }>({ isOpen: false, message: '', onConfirm: () => {} });
+
+  const { showToast } = useToast();
   const queryClient = useQueryClient();
   const eventsQuery = useQuery({ queryKey: ['adminEvents'], queryFn: api.adminEvents });
   const [isAdding, setIsAdding] = useState(false);
@@ -43,8 +54,13 @@ export function AdminEventsPage() {
     onSuccess: () => {
       invalidate();
       closeModal();
+    showToast("Event updated successfully", "success");
     },
-    onError: (err) => setError(err instanceof Error ? err.message : 'Could not update event.'),
+    onError: (err) => {
+      const msg = err instanceof Error ? err.message : 'Could not update event.';
+      setError(msg);
+      showToast(msg, "error");
+    },
   });
 
   const createEvent = useMutation({
@@ -163,9 +179,7 @@ export function AdminEventsPage() {
               )}
               {event.status === 'live' && (
                 <button onClick={() => {
-                    if (window.confirm("Are you sure you want to end this event?")) {
-                      statusMutation.mutate({ eventId: event.id, action: 'end' })
-                    }
+                    setConfirmDialog({ isOpen: true, title: 'End Event', message: 'Are you sure want to end this event?', isDestructive: true, onConfirm: () => { statusMutation.mutate({ eventId: event.id, action: 'end' }); setConfirmDialog(p => ({...p, isOpen: false})); } })
                   }} 
                   disabled={statusMutation.isPending} 
                   className="py-2.5 bg-red-500/10 hover:bg-red-500/20 rounded-md transition-colors text-sm font-medium text-red-300 flex items-center justify-center gap-2 disabled:opacity-50">
@@ -173,15 +187,14 @@ export function AdminEventsPage() {
                 </button>
               )}
               {event.status === 'ended' && (
-                <button onClick={() => statusMutation.mutate({ eventId: event.id, action: 'restart' })} disabled={statusMutation.isPending} className="py-2.5 bg-theme/10 hover:bg-theme/20 rounded-md transition-colors text-sm font-medium text-theme flex items-center justify-center gap-2 disabled:opacity-50">
+                <button onClick={() => {
+                  setConfirmDialog({ isOpen: true, title: 'Restart Event', message: 'Are you sure want to restart this event?', onConfirm: () => { statusMutation.mutate({ eventId: event.id, action: 'restart' }); setConfirmDialog(p => ({...p, isOpen: false})); } }) }} disabled={statusMutation.isPending} className="py-2.5 bg-theme/10 hover:bg-theme/20 rounded-md transition-colors text-sm font-medium text-theme flex items-center justify-center gap-2 disabled:opacity-50">
                   <RotateCcw size={16} /> Restart
                 </button>
               )}
               <button 
                 onClick={() => {
-                  if (confirm('Are you sure you want to delete this event? This action cannot be undone.')) {
-                    deleteMutation.mutate(event.id);
-                  }
+                  setConfirmDialog({ isOpen: true, title: 'Delete Event', message: 'Are you sure you want to delete this event? This action cannot be undone.', isDestructive: true, onConfirm: () => { deleteMutation.mutate(event.id); setConfirmDialog(p => ({...p, isOpen: false})); } })
                 }} 
                 disabled={deleteMutation.isPending} 
                 className="py-2.5 bg-red-500/10 hover:bg-red-500/20 rounded-md transition-colors text-sm font-medium text-red-400 flex items-center justify-center gap-2 disabled:opacity-50"
@@ -228,6 +241,14 @@ export function AdminEventsPage() {
           </motion.div>
         )}
       </AnimatePresence>
+      <ConfirmDialog 
+        isOpen={confirmDialog.isOpen}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        isDestructive={confirmDialog.isDestructive}
+        onConfirm={confirmDialog.onConfirm}
+        onCancel={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 }

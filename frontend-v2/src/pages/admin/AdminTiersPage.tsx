@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Target, Lock, Zap, Trophy, Layers, Plus, Pencil, X, Lightbulb, MessageSquare, Trash2 } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/components/ToastProvider';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
 import { api, type AdminTierSummary, type AdminHint, type CreateTierPayload, type EventInfo } from '@/lib/api';
@@ -49,6 +51,15 @@ function payloadFromForm(form: TierForm): CreateTierPayload {
 }
 
 export function AdminTiersPage() {
+  const [confirmDialog, setConfirmDialog] = useState<{
+    isOpen: boolean;
+    title?: string;
+    message: string;
+    isDestructive?: boolean;
+    onConfirm: () => void;
+  }>({ isOpen: false, message: '', onConfirm: () => {} });
+
+  const { showToast } = useToast();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const eventsQuery = useQuery({ queryKey: ['adminEvents'], queryFn: api.adminEvents });
@@ -103,8 +114,13 @@ export function AdminTiersPage() {
     onSuccess: () => {
       invalidate();
       closeTierForm();
+    showToast("Tier updated successfully", "success");
     },
-    onError: (err) => setError(err instanceof Error ? err.message : 'Could not update tier.'),
+    onError: (err) => {
+      const msg = err instanceof Error ? err.message : 'Could not update tier.';
+      setError(msg);
+      showToast(msg, "error");
+    },
   });
 
   const deleteTier = useMutation({
@@ -303,9 +319,16 @@ export function AdminTiersPage() {
                 </button>
                 <button
                   onClick={() => {
-                    if (window.confirm('Are you sure you want to delete this tier? This will remove all associated hints, conversations, and data.')) {
-                      deleteTier.mutate(summary.tier.id);
-                    }
+                    setConfirmDialog({ 
+                      isOpen: true, 
+                      title: 'Delete Tier', 
+                      message: 'Are you sure you want to delete this tier? This will remove all associated hints, conversations, and data.', 
+                      isDestructive: true, 
+                      onConfirm: () => { 
+                        deleteTier.mutate(summary.tier.id);
+                        setConfirmDialog(p => ({...p, isOpen: false})); 
+                      } 
+                    });
                   }}
                   className="py-2 bg-red-500/10 hover:bg-red-500/20 rounded-md text-red-400 flex items-center justify-center gap-2"
                 >
@@ -484,6 +507,14 @@ export function AdminTiersPage() {
 
 
       </AnimatePresence>
+      <ConfirmDialog 
+        isOpen={confirmDialog.isOpen}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        isDestructive={confirmDialog.isDestructive}
+        onConfirm={confirmDialog.onConfirm}
+        onCancel={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 }
