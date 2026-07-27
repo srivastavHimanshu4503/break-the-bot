@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, update, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities.event import Event
@@ -95,4 +95,9 @@ class SQLAlchemyEventRepository:
             update(EventModel)
             .where(EventModel.id == event_id)
             .values(status=status, updated_at=func.now())
+        )
+
+    async def delete(self, event_id: UUID) -> None:
+        await self._session.execute(
+            delete(EventModel).where(EventModel.id == event_id)
         )

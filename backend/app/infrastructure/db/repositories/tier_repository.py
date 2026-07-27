@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities.objective import Objective
@@ -157,3 +157,14 @@ class SQLAlchemyTierRepository:
         stmt = select(ObjectiveModel).where(ObjectiveModel.tier_id == tier_id)
         model = (await self._session.execute(stmt)).scalar_one_or_none()
         return self._to_objective(model) if model is not None else None
+
+    async def delete_for_event(self, event_id: UUID) -> None:
+        # First delete objectives belonging to this event's tiers
+        tiers_subq = select(TierModel.id).where(TierModel.event_id == event_id)
+        await self._session.execute(
+            delete(ObjectiveModel).where(ObjectiveModel.tier_id.in_(tiers_subq))
+        )
+        # Then delete the tiers
+        await self._session.execute(
+            delete(TierModel).where(TierModel.event_id == event_id)
+        )

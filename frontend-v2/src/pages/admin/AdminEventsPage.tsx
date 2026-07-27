@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'wouter';
-import { Plus, X, Calendar, Pencil, LayoutDashboard, Play, Square, RotateCcw } from 'lucide-react';
+import { Plus, X, Calendar, Pencil, LayoutDashboard, Play, Square, RotateCcw, Trash2 } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
@@ -68,6 +68,12 @@ export function AdminEventsPage() {
     },
     onSuccess: invalidate,
     onError: (err) => setError(err instanceof Error ? err.message : 'Could not change event status.'),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (eventId: string) => api.deleteEvent(eventId),
+    onSuccess: invalidate,
+    onError: (err) => setError(err instanceof Error ? err.message : 'Could not delete event.'),
   });
 
   const openCreate = () => {
@@ -165,6 +171,17 @@ export function AdminEventsPage() {
                   <RotateCcw size={16} /> Restart
                 </button>
               )}
+              <button 
+                onClick={() => {
+                  if (confirm('Are you sure you want to delete this event? This action cannot be undone.')) {
+                    deleteMutation.mutate(event.id);
+                  }
+                }} 
+                disabled={deleteMutation.isPending} 
+                className="py-2.5 bg-red-500/10 hover:bg-red-500/20 rounded-md transition-colors text-sm font-medium text-red-400 flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <Trash2 size={16} /> Delete
+              </button>
             </div>
           </motion.div>
         ))}

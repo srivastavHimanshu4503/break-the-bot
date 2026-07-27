@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.auth.authenticate import AuthenticateUser
 from app.application.events.create_event import CreateEvent
+from app.application.events.delete_event import DeleteEvent
 from app.application.events.restart_event import RestartEvent
 from app.application.events.update_event import UpdateEvent
 from app.application.leaderboard.get_leaderboard import GetLeaderboard
@@ -350,6 +351,28 @@ def get_restart_event_use_case(
         conversations=conversations,
         reveals=reveals,
         uow=uow,
+    )
+
+
+def get_delete_event_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    tiers: TierRepository = Depends(get_tier_repository),
+    hints: HintRepository = Depends(get_hint_repository),
+    participations: ParticipationRepository = Depends(get_participation_repository),
+    completions: TierCompletionRepository = Depends(get_tier_completion_repository),
+    conversations: ConversationRepository = Depends(get_conversation_repository),
+    reveals: HintRevealRepository = Depends(get_hint_reveal_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> DeleteEvent:
+    return DeleteEvent(
+        uow=uow,
+        events=events,
+        tiers=tiers,
+        hints=hints,
+        participations=participations,
+        completions=completions,
+        conversations=conversations,
+        reveals=reveals,
     )
 
 

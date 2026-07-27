@@ -14,6 +14,7 @@ from app.domain.entities.hint import Hint
 from app.domain.entities.hint_reveal import HintReveal
 from app.infrastructure.db.models.hint import HintModel, HintRevealModel
 from app.infrastructure.db.models.participation import ParticipationModel
+from app.infrastructure.db.models.tier import TierModel
 
 
 class SQLAlchemyHintRepository:
@@ -52,6 +53,12 @@ class SQLAlchemyHintRepository:
         )
         models = (await self._session.execute(stmt)).scalars().all()
         return [self._to_entity(m) for m in models]
+
+    async def delete_for_event(self, event_id: UUID) -> None:
+        tiers_subq = select(TierModel.id).where(TierModel.event_id == event_id)
+        await self._session.execute(
+            delete(HintModel).where(HintModel.tier_id.in_(tiers_subq))
+        )
 
 
 class SQLAlchemyHintRevealRepository:

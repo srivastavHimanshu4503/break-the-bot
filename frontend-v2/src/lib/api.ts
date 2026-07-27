@@ -277,6 +277,7 @@ export const api = {
   activateEvent: (id: string) => request<EventInfo>(`/admin/events/${id}/activate`, { method: 'POST' }),
   endEvent: (id: string) => request<EventInfo>(`/admin/events/${id}/end`, { method: 'POST' }),
   restartEvent: (id: string) => request<EventInfo>(`/admin/events/${id}/restart`, { method: 'POST' }),
+  deleteEvent: (id: string) => request<void>(`/admin/events/${id}`, { method: 'DELETE' }),
   adminLeaderboard: () => request<Leaderboard>('/admin/leaderboard'),
   eventSummary: (eventId: string) => request<AdminEventSummary>(`/admin/events/${eventId}/summary`),
   createTier: (eventId: string, payload: CreateTierPayload) =>

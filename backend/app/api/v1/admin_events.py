@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api.dependencies import (
     get_create_event_use_case,
+    get_delete_event_use_case,
     get_event_repository,
     get_restart_event_use_case,
     get_set_event_status_use_case,
@@ -16,6 +17,7 @@ from app.api.dependencies import (
 )
 from app.api.schemas.events import CreateEventRequest, EventResponse, UpdateEventRequest
 from app.application.events.create_event import CreateEvent
+from app.application.events.delete_event import DeleteEvent
 from app.application.events.restart_event import CannotRestartDraftEventError, RestartEvent
 from app.application.events.set_event_status import (
     AnotherEventAlreadyLiveError,
@@ -137,3 +139,18 @@ async def restart_event(
             status_code=status.HTTP_409_CONFLICT, detail="Another event is already live."
         ) from exc
     return EventResponse.from_entity(event)
+
+
+@router.delete(
+    "/events/{event_id}",
+    summary="Delete an event",
+)
+async def delete_event(
+    event_id: UUID,
+    use_case: DeleteEvent = Depends(get_delete_event_use_case),
+) -> dict:
+    try:
+        await use_case.execute(event_id=event_id)
+        return {"success": True}
+    except EventNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.") from exc

@@ -57,6 +57,10 @@ class EventRepository(Protocol):
 
     async def set_status(self, event_id: UUID, status: EventStatus) -> None: ...
 
+    async def delete(self, event_id: UUID) -> None:
+        """Delete an event by ID."""
+        ...
+
 
 class TierRepository(Protocol):
     async def add_tier(
@@ -107,6 +111,10 @@ class TierRepository(Protocol):
 
     async def get_objective(self, tier_id: UUID) -> Objective | None: ...
 
+    async def delete_for_event(self, event_id: UUID) -> None:
+        """Delete all tiers and objectives for the event."""
+        ...
+
 
 class HintRepository(Protocol):
     async def add_hint(
@@ -117,6 +125,10 @@ class HintRepository(Protocol):
 
     async def list_for_tier(self, tier_id: UUID) -> list[Hint]:
         """Return the tier's hints ordered by `order`."""
+        ...
+
+    async def delete_for_event(self, event_id: UUID) -> None:
+        """Delete all hints for the event."""
         ...
 
 
