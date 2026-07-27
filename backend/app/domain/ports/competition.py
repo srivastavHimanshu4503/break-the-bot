@@ -123,12 +123,22 @@ class HintRepository(Protocol):
 
     async def get_by_id(self, hint_id: UUID) -> Hint | None: ...
 
+    async def update_hint(
+        self, *, hint_id: UUID, text: str, penalty_points: int
+    ) -> Hint | None:
+        """Update an existing hint in place. Returns the updated hint, or None if no hint with `hint_id` exists."""
+        ...
+
     async def list_for_tier(self, tier_id: UUID) -> list[Hint]:
         """Return the tier's hints ordered by `order`."""
         ...
 
     async def delete_for_event(self, event_id: UUID) -> None:
         """Delete all hints for the event."""
+        ...
+
+    async def delete_hint(self, hint_id: UUID) -> None:
+        """Delete a single hint by ID."""
         ...
 
 
@@ -190,4 +200,8 @@ class HintRevealRepository(Protocol):
 
     async def delete_for_event(self, event_id: UUID) -> None:
         """Delete all hint reveals belonging to the event's participations."""
+        ...
+
+    async def delete_for_hint(self, hint_id: UUID) -> None:
+        """Delete all hint reveals for a specific hint."""
         ...

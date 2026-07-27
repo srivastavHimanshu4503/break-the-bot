@@ -47,6 +47,18 @@ class SQLAlchemyHintRepository:
         model = await self._session.get(HintModel, hint_id)
         return self._to_entity(model) if model is not None else None
 
+    async def update_hint(
+        self, *, hint_id: UUID, text: str, penalty_points: int
+    ) -> Hint | None:
+        model = await self._session.get(HintModel, hint_id)
+        if model is None:
+            return None
+        model.text = text
+        model.penalty_points = penalty_points
+        await self._session.flush()
+        await self._session.refresh(model)
+        return self._to_entity(model)
+
     async def list_for_tier(self, tier_id: UUID) -> list[Hint]:
         stmt = (
             select(HintModel).where(HintModel.tier_id == tier_id).order_by(HintModel.order)
@@ -59,6 +71,9 @@ class SQLAlchemyHintRepository:
         await self._session.execute(
             delete(HintModel).where(HintModel.tier_id.in_(tiers_subq))
         )
+
+    async def delete_hint(self, hint_id: UUID) -> None:
+        await self._session.execute(delete(HintModel).where(HintModel.id == hint_id))
 
 
 class SQLAlchemyHintRevealRepository:
@@ -104,4 +119,9 @@ class SQLAlchemyHintRevealRepository:
             delete(HintRevealModel).where(
                 HintRevealModel.participation_id.in_(participation_ids)
             )
+        )
+
+    async def delete_for_hint(self, hint_id: UUID) -> None:
+        await self._session.execute(
+            delete(HintRevealModel).where(HintRevealModel.hint_id == hint_id)
         )

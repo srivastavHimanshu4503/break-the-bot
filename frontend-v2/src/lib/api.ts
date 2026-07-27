@@ -160,6 +160,8 @@ export interface AddHintPayload {
   penalty_points: number;
 }
 
+export type UpdateHintPayload = Omit<AddHintPayload, 'order'>;
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -294,5 +296,14 @@ export const api = {
     request<AdminHint>(`/admin/tiers/${tierId}/hints`, {
       method: 'POST',
       body: jsonBody(payload),
+    }),
+  updateHint: (hintId: string, payload: UpdateHintPayload) =>
+    request<AdminHint>(`/admin/hints/${hintId}`, {
+      method: 'PUT',
+      body: jsonBody(payload),
+    }),
+  deleteHint: (hintId: string) =>
+    request<void>(`/admin/hints/${hintId}`, {
+      method: 'DELETE',
     }),
 };

@@ -12,6 +12,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api.dependencies import (
     get_add_hint_use_case,
+    get_update_hint_use_case,
+    get_delete_hint_use_case,
     get_add_tier_use_case,
     get_event_repository,
     get_hint_repository,
@@ -23,6 +25,7 @@ from app.api.schemas.admin import AdminEventSummaryResponse, AdminTierSummary
 from app.api.schemas.events import EventResponse
 from app.api.schemas.tiers import (
     AddHintRequest,
+    UpdateHintRequest,
     AddTierRequest,
     HintAdminResponse,
     TierAdminResponse,
@@ -33,6 +36,8 @@ from app.application.tiers.add_hint import (
     DuplicateHintOrderError,
     TierNotFoundError,
 )
+from app.application.tiers.update_hint import UpdateHint, HintNotFoundError
+from app.application.tiers.delete_hint import DeleteHint
 from app.application.tiers.add_tier import (
     AddTier,
     DuplicateTierOrderError,
@@ -158,6 +163,42 @@ async def add_hint(
             detail="A hint with this order already exists for the tier.",
         ) from exc
     return HintAdminResponse.from_entity(hint)
+
+
+@router.put(
+    "/hints/{hint_id}",
+    response_model=HintAdminResponse,
+    summary="Update an existing hint",
+)
+async def update_hint(
+    hint_id: UUID,
+    payload: UpdateHintRequest,
+    use_case: UpdateHint = Depends(get_update_hint_use_case),
+) -> HintAdminResponse:
+    try:
+        hint = await use_case.execute(
+            hint_id=hint_id,
+            text=payload.text,
+            penalty_points=payload.penalty_points,
+        )
+    except HintNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Hint not found.") from exc
+    return HintAdminResponse.from_entity(hint)
+
+
+@router.delete(
+    "/hints/{hint_id}",
+    summary="Delete an existing hint",
+)
+async def delete_hint(
+    hint_id: UUID,
+    use_case: DeleteHint = Depends(get_delete_hint_use_case),
+) -> dict:
+    try:
+        await use_case.execute(hint_id=hint_id)
+        return {"success": True}
+    except HintNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Hint not found.") from exc
 
 
 @router.get(

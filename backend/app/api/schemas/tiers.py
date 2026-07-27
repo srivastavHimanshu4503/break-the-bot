@@ -24,6 +24,11 @@ class AddHintRequest(BaseModel):
     penalty_points: int = Field(default=0, ge=0)
 
 
+class UpdateHintRequest(BaseModel):
+    text: str = Field(min_length=1)
+    penalty_points: int = Field(default=0, ge=0)
+
+
 class HintAdminResponse(BaseModel):
     id: UUID
     tier_id: UUID

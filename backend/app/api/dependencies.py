@@ -28,6 +28,8 @@ from app.application.participation.list_visible_tiers import ListVisibleTiers
 from app.application.participation.reveal_hint import RevealHint
 from app.application.participation.submit_flag import SubmitFlag
 from app.application.tiers.add_hint import AddHint
+from app.application.tiers.update_hint import UpdateHint
+from app.application.tiers.delete_hint import DeleteHint
 from app.application.tiers.add_tier import AddTier
 from app.application.tiers.update_tier import UpdateTier
 from app.application.users.create_user import CreateUser
@@ -286,6 +288,21 @@ def get_add_hint_use_case(
     uow: UnitOfWork = Depends(get_unit_of_work),
 ) -> AddHint:
     return AddHint(tiers=tiers, hints=hints, uow=uow)
+
+
+def get_update_hint_use_case(
+    hints: HintRepository = Depends(get_hint_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> UpdateHint:
+    return UpdateHint(hints=hints, uow=uow)
+
+
+def get_delete_hint_use_case(
+    hints: HintRepository = Depends(get_hint_repository),
+    reveals: HintRevealRepository = Depends(get_hint_reveal_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> DeleteHint:
+    return DeleteHint(hints=hints, reveals=reveals, uow=uow)
 
 
 def get_reveal_hint_use_case(
