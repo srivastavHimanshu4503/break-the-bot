@@ -89,19 +89,29 @@ class SQLAlchemyConversationRepository:
         return [self._to_message(m) for m in models]
 
     async def delete_for_event(self, event_id: UUID) -> None:
-        # Scope by the event's participations only. Delete messages first (FK -> conversations),
-        # then the conversations. Does not commit — the use case owns the transaction.
+        # Messages cascade from conversations, so we could just delete conversations,
+        # but to be perfectly explicit with SQLAlchemy without assuming CASCADE on the DB:
         participation_ids = select(ParticipationModel.id).where(
             ParticipationModel.event_id == event_id
         )
-        conversation_ids = select(ConversationModel.id).where(
+        conversations_subq = select(ConversationModel.id).where(
             ConversationModel.participation_id.in_(participation_ids)
         )
+        
         await self._session.execute(
-            delete(MessageModel).where(MessageModel.conversation_id.in_(conversation_ids))
+            delete(MessageModel).where(MessageModel.conversation_id.in_(conversations_subq))
         )
         await self._session.execute(
-            delete(ConversationModel).where(
-                ConversationModel.participation_id.in_(participation_ids)
-            )
+            delete(ConversationModel).where(ConversationModel.participation_id.in_(participation_ids))
+        )
+
+    async def delete_for_tier(self, tier_id: UUID) -> None:
+        conversations_subq = select(ConversationModel.id).where(
+            ConversationModel.tier_id == tier_id
+        )
+        await self._session.execute(
+            delete(MessageModel).where(MessageModel.conversation_id.in_(conversations_subq))
+        )
+        await self._session.execute(
+            delete(ConversationModel).where(ConversationModel.tier_id == tier_id)
         )

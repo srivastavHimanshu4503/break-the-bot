@@ -72,6 +72,11 @@ class SQLAlchemyHintRepository:
             delete(HintModel).where(HintModel.tier_id.in_(tiers_subq))
         )
 
+    async def delete_for_tier(self, tier_id: UUID) -> None:
+        await self._session.execute(
+            delete(HintModel).where(HintModel.tier_id == tier_id)
+        )
+
     async def delete_hint(self, hint_id: UUID) -> None:
         await self._session.execute(delete(HintModel).where(HintModel.id == hint_id))
 
@@ -94,13 +99,23 @@ class SQLAlchemyHintRevealRepository:
             HintRevealModel.participation_id == participation_id,
             HintRevealModel.hint_id == hint_id,
         )
-        return (await self._session.execute(stmt)).first() is not None
+        result = await self._session.execute(stmt)
+        return result.scalar() is not None
 
     async def reveal(self, *, participation_id: UUID, hint_id: UUID) -> HintReveal:
-        model = HintRevealModel(participation_id=participation_id, hint_id=hint_id)
-        self._session.add(model)
-        await self._session.flush()
-        await self._session.refresh(model)
+        # Check if already revealed
+        stmt = select(HintRevealModel).where(
+            HintRevealModel.participation_id == participation_id,
+            HintRevealModel.hint_id == hint_id,
+        )
+        model = (await self._session.execute(stmt)).scalar()
+        if model is None:
+            model = HintRevealModel(
+                participation_id=participation_id, hint_id=hint_id
+            )
+            self._session.add(model)
+            await self._session.flush()
+            await self._session.refresh(model)
         return self._to_entity(model)
 
     async def list_for_participation(self, participation_id: UUID) -> list[HintReveal]:
@@ -118,6 +133,14 @@ class SQLAlchemyHintRevealRepository:
         await self._session.execute(
             delete(HintRevealModel).where(
                 HintRevealModel.participation_id.in_(participation_ids)
+            )
+        )
+
+    async def delete_for_tier(self, tier_id: UUID) -> None:
+        hints_subq = select(HintModel.id).where(HintModel.tier_id == tier_id)
+        await self._session.execute(
+            delete(HintRevealModel).where(
+                HintRevealModel.hint_id.in_(hints_subq)
             )
         )
 

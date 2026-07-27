@@ -162,8 +162,14 @@ export function AdminEventsPage() {
                 </button>
               )}
               {event.status === 'live' && (
-                <button onClick={() => statusMutation.mutate({ eventId: event.id, action: 'end' })} disabled={statusMutation.isPending} className="py-2.5 bg-red-500/10 hover:bg-red-500/20 rounded-md transition-colors text-sm font-medium text-red-300 flex items-center justify-center gap-2 disabled:opacity-50">
-                  <Square size={16} /> End
+                <button onClick={() => {
+                    if (window.confirm("Are you sure you want to end this event?")) {
+                      statusMutation.mutate({ eventId: event.id, action: 'end' })
+                    }
+                  }} 
+                  disabled={statusMutation.isPending} 
+                  className="py-2.5 bg-red-500/10 hover:bg-red-500/20 rounded-md transition-colors text-sm font-medium text-red-300 flex items-center justify-center gap-2 disabled:opacity-50">
+                    <Square size={16} /> End
                 </button>
               )}
               {event.status === 'ended' && (

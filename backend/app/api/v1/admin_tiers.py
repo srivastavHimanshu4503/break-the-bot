@@ -19,6 +19,7 @@ from app.api.dependencies import (
     get_hint_repository,
     get_tier_repository,
     get_update_tier_use_case,
+    get_delete_tier_use_case,
     require_admin,
 )
 from app.api.schemas.admin import AdminEventSummaryResponse, AdminTierSummary
@@ -38,6 +39,7 @@ from app.application.tiers.add_hint import (
 )
 from app.application.tiers.update_hint import UpdateHint, HintNotFoundError
 from app.application.tiers.delete_hint import DeleteHint
+from app.application.tiers.delete_tier import DeleteTier
 from app.application.tiers.add_tier import (
     AddTier,
     DuplicateTierOrderError,
@@ -153,6 +155,21 @@ async def get_tier(
     assert objective is not None
     return TierAdminResponse.from_entities(tier, objective)
 
+
+
+@router.delete(
+    "/tiers/{tier_id}",
+    summary="Delete an existing tier and all of its associated data",
+)
+async def delete_tier(
+    tier_id: UUID,
+    use_case: DeleteTier = Depends(get_delete_tier_use_case),
+) -> dict:
+    try:
+        await use_case.execute(tier_id=tier_id)
+        return {"success": True}
+    except TierNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tier not found.") from exc
 
 @router.post(
     "/tiers/{tier_id}/hints",

@@ -115,6 +115,10 @@ class TierRepository(Protocol):
         """Delete all tiers and objectives for the event."""
         ...
 
+    async def delete_tier(self, tier_id: UUID) -> None:
+        """Delete a single tier and its objective."""
+        ...
+
 
 class HintRepository(Protocol):
     async def add_hint(
@@ -135,6 +139,10 @@ class HintRepository(Protocol):
 
     async def delete_for_event(self, event_id: UUID) -> None:
         """Delete all hints for the event."""
+        ...
+
+    async def delete_for_tier(self, tier_id: UUID) -> None:
+        """Delete all hints for a specific tier."""
         ...
 
     async def delete_hint(self, hint_id: UUID) -> None:
@@ -188,6 +196,10 @@ class TierCompletionRepository(Protocol):
         """Delete all tier completions belonging to the event's participations."""
         ...
 
+    async def delete_for_tier(self, tier_id: UUID) -> None:
+        """Delete all tier completions for a specific tier."""
+        ...
+
 
 class HintRevealRepository(Protocol):
     async def is_revealed(self, participation_id: UUID, hint_id: UUID) -> bool: ...
@@ -200,6 +212,10 @@ class HintRevealRepository(Protocol):
 
     async def delete_for_event(self, event_id: UUID) -> None:
         """Delete all hint reveals belonging to the event's participations."""
+        ...
+
+    async def delete_for_tier(self, tier_id: UUID) -> None:
+        """Delete all hint reveals for hints belonging to a specific tier."""
         ...
 
     async def delete_for_hint(self, hint_id: UUID) -> None:

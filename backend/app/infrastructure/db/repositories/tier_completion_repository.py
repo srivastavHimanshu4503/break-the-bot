@@ -83,3 +83,8 @@ class SQLAlchemyTierCompletionRepository:
                 TierCompletionModel.participation_id.in_(participation_ids)
             )
         )
+
+    async def delete_for_tier(self, tier_id: UUID) -> None:
+        await self._session.execute(
+            delete(TierCompletionModel).where(TierCompletionModel.tier_id == tier_id)
+        )

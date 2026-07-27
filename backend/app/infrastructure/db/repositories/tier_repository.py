@@ -168,3 +168,11 @@ class SQLAlchemyTierRepository:
         await self._session.execute(
             delete(TierModel).where(TierModel.event_id == event_id)
         )
+
+    async def delete_tier(self, tier_id: UUID) -> None:
+        await self._session.execute(
+            delete(ObjectiveModel).where(ObjectiveModel.tier_id == tier_id)
+        )
+        await self._session.execute(
+            delete(TierModel).where(TierModel.id == tier_id)
+        )

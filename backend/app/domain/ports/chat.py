@@ -37,3 +37,7 @@ class ConversationRepository(Protocol):
         """Delete all conversations (and their messages) belonging to the event's
         participations. Messages are removed before conversations (FK order)."""
         ...
+
+    async def delete_for_tier(self, tier_id: UUID) -> None:
+        """Delete all conversations (and their messages) for a specific tier."""
+        ...

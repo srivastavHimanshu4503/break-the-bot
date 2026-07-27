@@ -30,6 +30,7 @@ from app.application.participation.submit_flag import SubmitFlag
 from app.application.tiers.add_hint import AddHint
 from app.application.tiers.update_hint import UpdateHint
 from app.application.tiers.delete_hint import DeleteHint
+from app.application.tiers.delete_tier import DeleteTier
 from app.application.tiers.add_tier import AddTier
 from app.application.tiers.update_tier import UpdateTier
 from app.application.users.create_user import CreateUser
@@ -501,3 +502,21 @@ async def require_admin(current_user: User = Depends(get_current_user)) -> User:
             detail="Admin privileges are required.",
         )
     return current_user
+
+
+def get_delete_tier_use_case(
+    tiers: TierRepository = Depends(get_tier_repository),
+    hints: HintRepository = Depends(get_hint_repository),
+    completions: TierCompletionRepository = Depends(get_tier_completion_repository),
+    conversations: ConversationRepository = Depends(get_conversation_repository),
+    reveals: HintRevealRepository = Depends(get_hint_reveal_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> DeleteTier:
+    return DeleteTier(
+        tiers=tiers,
+        hints=hints,
+        completions=completions,
+        conversations=conversations,
+        reveals=reveals,
+        uow=uow,
+    )

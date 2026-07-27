@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Target, Lock, Zap, Trophy, Layers, Plus, Pencil, X, Lightbulb, MessageSquare } from 'lucide-react';
+import { Target, Lock, Zap, Trophy, Layers, Plus, Pencil, X, Lightbulb, MessageSquare, Trash2 } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { glass } from '@/lib/glass';
@@ -105,6 +105,12 @@ export function AdminTiersPage() {
       closeTierForm();
     },
     onError: (err) => setError(err instanceof Error ? err.message : 'Could not update tier.'),
+  });
+
+  const deleteTier = useMutation({
+    mutationFn: (tierId: string) => api.deleteTier(tierId),
+    onSuccess: () => invalidate(),
+    onError: (err) => setError(err instanceof Error ? err.message : 'Could not delete tier.'),
   });
 
 
@@ -282,7 +288,7 @@ export function AdminTiersPage() {
 
 
 
-              <div className="mt-6 grid grid-cols-2 gap-3 text-sm">
+              <div className="mt-6 grid grid-cols-3 gap-3 text-sm">
                 <button
                   onClick={() => openEdit(summary)}
                   className="py-2 bg-white/5 hover:bg-white/10 rounded-md text-white/80 flex items-center justify-center gap-2"
@@ -294,6 +300,16 @@ export function AdminTiersPage() {
                   className="py-2 bg-theme/10 hover:bg-theme/20 rounded-md text-theme flex items-center justify-center gap-2"
                 >
                   <MessageSquare size={16} /> Hints
+                </button>
+                <button
+                  onClick={() => {
+                    if (window.confirm('Are you sure you want to delete this tier? This will remove all associated hints, conversations, and data.')) {
+                      deleteTier.mutate(summary.tier.id);
+                    }
+                  }}
+                  className="py-2 bg-red-500/10 hover:bg-red-500/20 rounded-md text-red-400 flex items-center justify-center gap-2"
+                >
+                  <Trash2 size={16} /> Delete
                 </button>
               </div>
             </div>

@@ -294,6 +294,10 @@ export const api = {
       method: 'PUT',
       body: jsonBody(payload),
     }),
+  deleteTier: (tierId: string) =>
+    request<void>(`/admin/tiers/${tierId}`, {
+      method: 'DELETE',
+    }),
   addHint: (tierId: string, payload: AddHintPayload) =>
     request<AdminHint>(`/admin/tiers/${tierId}/hints`, {
       method: 'POST',
