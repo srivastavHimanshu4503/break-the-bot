@@ -21,5 +21,6 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist'
-  }
+  },
+  assetsInclude: ['**/*.glb']
 });
