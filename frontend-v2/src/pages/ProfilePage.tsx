@@ -7,6 +7,8 @@ import { fadeUp } from '@/lib/animations';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import Lanyard from '@/components/Lanyard';
+import { useBadgeImage } from '@/components/badge/useBadgeImage';
+import { currentEvent } from '@/lib/theme';
 
 export function ProfilePage() {
   const { user, setAuthenticatedUser } = useAuth();
@@ -15,6 +17,14 @@ export function ProfilePage() {
   const [displayName, setDisplayName] = useState(user?.displayName || '');
   const [message, setMessage] = useState('');
   
+  const { frontUrl, backUrl } = useBadgeImage({
+    displayName: user?.displayName || user?.username || 'Operative',
+    role: user?.role || 'Agent',
+    eventName: currentEvent.name.toUpperCase(),
+    level: `LEVEL ${progressQuery.data?.current_unlocked_tier || 1}`,
+    uid: user?.id ? `BTB-${String(user.id).slice(0, 8)}` : 'BTB-00000000'
+  });
+
   const updateName = useMutation({
     mutationFn: () => api.updateDisplayName(displayName.trim()),
     onSuccess: (profile) => {
@@ -90,8 +100,8 @@ export function ProfilePage() {
             <Lanyard 
               position={[0, -0.5, 23]} 
               gravity={[0, -15, 0]} // slightly heavier gravity
-              frontImage="/badge-front.svg" 
-              backImage="/badge-back.svg" 
+              frontImage={frontUrl || "/badge-front.svg"} 
+              backImage={backUrl || "/badge-back.svg"} 
               imageFit="cover"
               lanyardWidth={1}
             />
