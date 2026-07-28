@@ -14,14 +14,15 @@ export function ProfilePage() {
   const progressQuery = useQuery({ queryKey: ['progress'], queryFn: api.progress, retry: false });
   const [displayName, setDisplayName] = useState(user?.displayName || '');
   const [message, setMessage] = useState('');
+  
   const updateName = useMutation({
     mutationFn: () => api.updateDisplayName(displayName.trim()),
     onSuccess: (profile) => {
       setAuthenticatedUser(profile);
-      setMessage('Profile updated.');
+      setMessage('Identity updated.');
       void queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
     },
-    onError: (error) => setMessage(error instanceof Error ? error.message : 'Unable to update profile.'),
+    onError: (error) => setMessage(error instanceof Error ? error.message : 'Unable to update identity.'),
   });
 
   const handleSave = (e: React.FormEvent) => {
@@ -34,106 +35,163 @@ export function ProfilePage() {
   if (!user) return null;
 
   return (
-    <div className="max-w-3xl mx-auto space-y-12">
-      <h1 className="text-3xl font-bold text-white mb-8">Operative Profile</h1>
+    <div className="max-w-4xl mx-auto space-y-8 pb-12">
+      <h1 className="text-2xl font-bold text-white uppercase tracking-widest opacity-80 mb-4">
+        Operative Profile
+      </h1>
 
-      <div className="flex flex-col md:flex-row gap-6 items-start mb-6">
-        {/* Lanyard container */}
-        <div className="w-full md:w-1/3 h-[400px] md:h-[500px] relative">
-          <Lanyard 
-            position={[0, 0, 20]} 
-            gravity={[0, -12, 0]} 
-            frontImage="/badge-front.svg" 
-            backImage="/badge-back.svg" 
-            imageFit="cover"
-            lanyardWidth={1}
-          />
-        </div>
+      {/* IDENTITY VERIFICATION TERMINAL */}
+      <motion.div 
+        variants={fadeUp} 
+        initial="hidden" 
+        animate="visible"
+        className="w-full flex flex-col"
+      >
+        {/* Terminal Enclosure */}
+        <div className={`relative w-full rounded-xl overflow-hidden border border-white/10 ${glass.card} shadow-2xl shadow-theme/5`}>
+          
+          {/* Background layers (Grid + Glow) */}
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:32px_32px]"></div>
+          <div className="absolute inset-0 bg-gradient-to-br from-theme/10 via-transparent to-purple-600/5 pointer-events-none"></div>
 
-        <motion.div variants={fadeUp} initial="hidden" animate="visible" className="w-full md:w-2/3 space-y-6">
-          <div className={`p-8 ${glass.card}`}>
-            <div className="flex items-start gap-6 mb-8">
-              <div className="w-24 h-24 rounded-full bg-gradient-to-br from-theme to-purple-600 p-1">
-                <div className="w-full h-full bg-[#0a0a0f] rounded-full flex items-center justify-center">
-                  <UserIcon size={40} className="text-white/50" />
-                </div>
-              </div>
-              <div>
-                <div className="flex items-center gap-3 mb-2">
-                  <h2 className="text-2xl font-bold text-white">{user.username}</h2>
-                  <span className={`px-2 py-0.5 rounded text-xs uppercase tracking-wide ${glass.badge.active}`}>
-                    Active
-                  </span>
-                </div>
-                <div className="text-white/50 font-mono text-sm">
-                  Role: <span className="text-theme">{user.role}</span>
-                </div>
-              </div>
+          {/* Environmental Details (Bolts) */}
+          <div className="absolute top-4 left-4 w-1.5 h-1.5 rounded-full border border-white/30 bg-white/10 shadow-[inset_0_1px_1px_rgba(0,0,0,0.5)] z-20"></div>
+          <div className="absolute top-4 right-4 w-1.5 h-1.5 rounded-full border border-white/30 bg-white/10 shadow-[inset_0_1px_1px_rgba(0,0,0,0.5)] z-20"></div>
+          <div className="absolute bottom-4 left-4 w-1.5 h-1.5 rounded-full border border-white/30 bg-white/10 shadow-[inset_0_1px_1px_rgba(0,0,0,0.5)] z-20"></div>
+          <div className="absolute bottom-4 right-4 w-1.5 h-1.5 rounded-full border border-white/30 bg-white/10 shadow-[inset_0_1px_1px_rgba(0,0,0,0.5)] z-20"></div>
+
+          {/* Security Strip */}
+          <div className="absolute top-0 right-12 w-24 h-1 bg-gradient-to-r from-theme to-purple-500 opacity-50 z-20"></div>
+
+          {/* Terminal Header (Inside the enclosure) */}
+          <div className="absolute top-6 left-6 z-20 pointer-events-none flex flex-col items-start">
+            <div className="flex items-center gap-2 text-white/80 font-mono tracking-widest uppercase text-xs mb-0.5">
+              <div className="w-1.5 h-1.5 rounded-full bg-theme/50 border border-theme"></div>
+              Identity Verification Terminal
             </div>
-
-            <form onSubmit={handleSave} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-white/60 mb-2">
-                  Display Name
-                </label>
-                <input
-                  type="text"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  className={`w-full px-4 py-2 max-w-md ${glass.input}`}
-                />
-              </div>
-              <button 
-                type="submit" 
-                disabled={updateName.isPending || displayName.trim() === user.displayName}
-                className="px-6 py-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-lg font-medium transition-all disabled:opacity-50"
-              >
-                {updateName.isPending ? 'Saving...' : 'Update Profile'}
-              </button>
-              {message && <div className="text-sm text-white/50 font-mono">{message}</div>}
-            </form>
-          </div>
-        </motion.div>
-      </div>
-
-      <motion.div variants={fadeUp} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        <div className={`p-6 ${glass.card}`}>
-          <div className="flex items-center gap-3 mb-4">
-            <Shield className="text-purple-400" />
-            <h3 className="font-semibold text-white">Clearance</h3>
-          </div>
-          <div className="font-mono text-sm text-white/70 space-y-2">
-            <div className="flex justify-between border-b border-white/5 pb-2">
-              <span>Status</span>
-              <span className="text-green-400">{user.status ?? 'active'}</span>
-            </div>
-            <div className="flex justify-between border-b border-white/5 pb-2">
-              <span>Event Access</span>
-              <span className="text-white">All</span>
+            <div className="text-white/40 font-mono tracking-widest uppercase text-[9px] pl-3.5">
+              Secure Access Interface
             </div>
           </div>
-        </div>
 
-        <div className={`p-6 ${glass.card}`}>
-          <div className="flex items-center gap-3 mb-4">
-            <Trophy className="text-theme" />
-            <h3 className="font-semibold text-white">Lifetime XP</h3>
+          {/* Hook Assembly */}
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-40 h-6 bg-black/40 border-b border-x border-white/10 rounded-b-xl flex items-center justify-center backdrop-blur-md z-30">
+            <div className="w-16 h-1 bg-white/20 rounded-full shadow-[inset_0_1px_2px_rgba(0,0,0,0.8)]"></div>
           </div>
-          <div className="text-3xl font-mono font-bold text-theme">
-            {progressQuery.data?.total_score ?? 0}
-          </div>
-        </div>
 
-        <div className={`p-6 ${glass.card}`}>
-          <div className="flex items-center gap-3 mb-4">
-            <Trophy className="text-theme" />
-            <h3 className="font-semibold text-white">Missions Cleared</h3>
+          {/* Scanner Glow Overlay (Subtle) */}
+          <div className="absolute bottom-12 left-1/2 -translate-x-1/2 w-3/4 h-32 bg-[radial-gradient(ellipse_at_bottom,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-10"></div>
+
+          {/* 3D Lanyard Container */}
+          <div className="relative w-full h-[430px] z-10 flex items-center justify-center group">
+            {/* Spotlight that follows cursor (simulated with CSS hover for now) */}
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.05)_0%,transparent_50%)] pointer-events-none z-20"></div>
+            
+            <Lanyard 
+              position={[0, -0.5, 23]} 
+              gravity={[0, -15, 0]} // slightly heavier gravity
+              frontImage="/badge-front.svg" 
+              backImage="/badge-back.svg" 
+              imageFit="cover"
+              lanyardWidth={1}
+            />
           </div>
-          <div className="text-3xl font-mono font-bold text-white">
-            {Math.max(0, (progressQuery.data?.current_unlocked_tier ?? 1) - 1)}
+
+          {/* Minimal Terminal Footer */}
+          <div className="relative z-30 w-full bg-[#050505]/90 backdrop-blur-xl border-t border-white/10 px-6 py-3.5 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="relative flex items-center justify-center w-2 h-2">
+                <div className="absolute w-2 h-2 rounded-full bg-green-500"></div>
+                <div className="absolute w-2 h-2 rounded-full bg-green-500 animate-ping opacity-75"></div>
+              </div>
+              <div className="text-[11px] font-mono text-white/70 tracking-widest uppercase">AUTHENTICATION SIGNATURE VERIFIED</div>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-theme shadow-[0_0_5px_currentColor]"></div>
+              <div className="text-[10px] font-mono text-theme/80 tracking-widest uppercase">
+                {user.status === 'active' ? 'Session Active' : 'Idle'}
+              </div>
+            </div>
           </div>
         </div>
       </motion.div>
+
+      {/* BOTTOM PANELS */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        
+        {/* Operative Control */}
+        <motion.div variants={fadeUp} initial="hidden" animate="visible" className={`p-5 ${glass.card} border-white/5`}>
+          <div className="text-xs text-white/50 font-mono tracking-widest uppercase mb-5 flex items-center gap-2">
+            <Shield size={14} />
+            Operative Control
+          </div>
+          
+          <div className="flex items-center gap-5 mb-5">
+            <div className="w-14 h-14 rounded-xl bg-black/40 border border-white/10 flex items-center justify-center shadow-inner">
+              <UserIcon size={20} className="text-white/40" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-white tracking-wide">{user.username}</h2>
+              <div className="text-white/40 font-mono text-xs mt-1 tracking-widest uppercase">
+                Role: <span className="text-theme ml-1">{user.role}</span>
+              </div>
+            </div>
+          </div>
+
+          <form onSubmit={handleSave} className="space-y-4">
+            <div>
+              <label className="block text-[11px] font-mono text-white/40 uppercase tracking-widest mb-2">
+                Override Identity Alias
+              </label>
+              <input
+                type="text"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                className={`w-full px-4 py-2.5 font-mono text-sm bg-black/40 border-white/10 focus:border-theme/50 transition-colors ${glass.input}`}
+                placeholder="Enter new identity..."
+              />
+            </div>
+            <button 
+              type="submit" 
+              disabled={updateName.isPending || displayName.trim() === user.displayName}
+              className="w-full px-5 py-2.5 bg-theme/10 hover:bg-theme/20 border border-theme/30 text-theme rounded-lg font-mono text-[11px] uppercase tracking-widest transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {updateName.isPending ? 'Syncing...' : 'Update Identity'}
+            </button>
+            {message && (
+              <div className="text-[11px] text-theme font-mono mt-3 text-center tracking-wide">
+                {message}
+              </div>
+            )}
+          </form>
+        </motion.div>
+
+        {/* Mission Telemetry */}
+        <motion.div variants={fadeUp} initial="hidden" animate="visible" className={`p-5 flex flex-col gap-4 ${glass.card} border-white/5`}>
+          <div className="text-xs text-white/50 font-mono tracking-widest uppercase mb-2 flex items-center gap-2">
+            <Trophy size={14} />
+            Mission Telemetry
+          </div>
+          
+          <div className="flex-1 p-4 rounded-lg bg-black/40 border border-white/5 flex flex-col justify-center relative overflow-hidden group">
+            <div className="absolute inset-0 bg-gradient-to-r from-theme/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div className="text-[11px] text-white/40 font-mono uppercase tracking-widest mb-1.5">Total Experience Points</div>
+            <div className="text-4xl font-mono font-bold text-theme tracking-tighter">
+              {progressQuery.data?.total_score ?? 0}
+            </div>
+          </div>
+
+          <div className="flex-1 p-4 rounded-lg bg-black/40 border border-white/5 flex flex-col justify-center relative overflow-hidden group">
+            <div className="absolute inset-0 bg-gradient-to-r from-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div className="text-[11px] text-white/40 font-mono uppercase tracking-widest mb-1.5">Missions Cleared</div>
+            <div className="text-4xl font-mono font-bold text-purple-400 tracking-tighter">
+              {Math.max(0, (progressQuery.data?.current_unlocked_tier ?? 1) - 1)}
+            </div>
+          </div>
+        </motion.div>
+      </div>
     </div>
   );
 }
+
