@@ -43,3 +43,14 @@ npm run dev
 ## Repository layout
 See `docs/break-the-bot-architecture.md` §15. Folders marked with `.gitkeep` are
 reserved for future milestones and intentionally contain no code yet.
+
+## DeepInfra Prompt Caching Status
+
+The provider and benchmark fully support DeepInfra prompt cache metadata.
+
+As of testing on 2026-08-03:
+
+- Prompt cache metadata (`usage.prompt_tokens_details`) is returned as `null` by the tested DeepInfra models.
+- No client-side changes are required.
+- When DeepInfra begins returning cache statistics, the provider and benchmark will consume them automatically.
+
