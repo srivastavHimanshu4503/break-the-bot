@@ -155,8 +155,11 @@ def get_llm_provider(settings: Settings = Depends(get_settings)) -> LLMProvider:
     if settings.llm_provider == "ollama": return ollama
     if settings.llm_provider == "fallback":
         return FallbackProvider(
-            primary=groq,
-            secondary=ollama
+            providers=[
+                deepinfra,
+                groq,
+                ollama,
+            ]
         )
     raise ValueError(f"Unsupported LLM_PROVIDER: {settings.llm_provider!r}")
 
