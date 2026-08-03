@@ -81,6 +81,7 @@ from app.infrastructure.db.session import get_db
 from app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
 from app.infrastructure.llm.ollama_provider import OllamaProvider
 from app.infrastructure.llm.groq_provider import GroqProvider
+from app.infrastructure.llm.deepinfra_provider import DeepInfraProvider
 from app.infrastructure.llm.fallback_provider import FallbackProvider
 from app.infrastructure.security.password_hasher import Argon2PasswordHasher
 from app.infrastructure.security.token_service import JwtTokenService
@@ -126,8 +127,16 @@ def get_unit_of_work(session: AsyncSession = Depends(get_db)) -> UnitOfWork:
 
 
 def get_llm_provider(settings: Settings = Depends(get_settings)) -> LLMProvider:
-    """Select the configured LLM provider. Ollama is the only implementation today;
-    adding another is a new adapter + a branch here, with no change to business logic."""
+    """Select the configured LLM provider.
+    Adding another is a new adapter + a branch here, with no change to business logic."""
+    deepinfra = DeepInfraProvider(
+        api_key=settings.deepinfra_api_key,
+        base_url=settings.deepinfra_base_url,
+        model=settings.deepinfra_model,
+        timeout_seconds=settings.llm_request_timeout_seconds,
+        prompt_caching=settings.deepinfra_prompt_caching,
+    )
+
     groq = GroqProvider(
         api_key=settings.groq_api_key,
         base_url=settings.groq_base_url,
@@ -141,6 +150,7 @@ def get_llm_provider(settings: Settings = Depends(get_settings)) -> LLMProvider:
         timeout_seconds=settings.llm_request_timeout_seconds,
     )
 
+    if settings.llm_provider == "deepinfra": return deepinfra
     if settings.llm_provider == "groq": return groq
     if settings.llm_provider == "ollama": return ollama
     if settings.llm_provider == "fallback":

@@ -84,6 +84,12 @@ class Settings(BaseSettings):
     groq_base_url: str = Field(default="https://api.groq.com/openai/v1")
     groq_model: str = Field(default="llama-3.3-70b-versatile")
 
+    # --- DeepInfra ---
+    deepinfra_api_key: str = Field(default="")
+    deepinfra_base_url: str = Field(default="https://api.deepinfra.com/v1/openai")
+    deepinfra_model: str = Field(default="meta-llama/Llama-3.3-70B-Instruct-Turbo")
+    deepinfra_prompt_caching: bool = Field(default=True)
+
     @property
     def is_production(self) -> bool:
         return self.environment.lower() == "production"
