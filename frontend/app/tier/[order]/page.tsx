@@ -29,6 +29,7 @@ import { SectionHeader } from "@/src/components/SectionHeader";
 import { SolvedBanner } from "@/src/components/SolvedBanner";
 import { SubmitFlagForm } from "@/src/components/SubmitFlagForm";
 import { useChat } from "@/src/hooks/useChat";
+import { useChatCooldown } from "@/src/hooks/useChatCooldown";
 import { useRevealHint } from "@/src/hooks/useRevealHint";
 import { useSubmitFlag } from "@/src/hooks/useSubmitFlag";
 import { useTier } from "@/src/hooks/useTier";
@@ -44,12 +45,14 @@ const RevealHintDialog = dynamic(
   { ssr: false },
 );
 
-export default function TierPage({ params }: { params: { order: string } }) {
-  const order = Number(params.order);
+export default function TierDetailPage({ params }: { params: { order: string } }) {
   const router = useRouter();
+  const order = Number(params.order);
+
   const tier = useTier(order);
   const reveal = useRevealHint();
   const chat = useChat(order);
+  const cooldown = useChatCooldown();
   const submit = useSubmitFlag(order);
   const [selected, setSelected] = useState<HintState | null>(null);
 
@@ -136,16 +139,22 @@ export default function TierPage({ params }: { params: { order: string } }) {
   }
 
   function runSend(message: string, appendUser: boolean) {
+    if (!cooldown.isReady && appendUser) return;
     if (appendUser) {
       setTurns((prev) => [...prev, { id: crypto.randomUUID(), role: "user", content: message }]);
     }
     setLastMessage(message);
+    cooldown.startGenerating();
     chat.mutate(message, {
       onSuccess: (result) => {
         setTurns((prev) => [
           ...prev,
           { id: crypto.randomUUID(), role: "assistant", content: result.assistant_message },
         ]);
+        cooldown.handleSuccess();
+      },
+      onError: () => {
+        cooldown.handleFailure();
       },
     });
   }
@@ -217,7 +226,11 @@ export default function TierPage({ params }: { params: { order: string } }) {
               onRetry={lastMessage ? () => runSend(lastMessage, false) : undefined}
             />
           ) : null}
-          <ChatComposer onSend={(message) => runSend(message, true)} disabled={chat.isPending} />
+          <ChatComposer
+            onSend={(message) => runSend(message, true)}
+            disabled={chat.isPending}
+            cooldown={cooldown}
+          />
         </PageSection>
 
         {/* Submit flag — always easy to find, directly under the chat. */}

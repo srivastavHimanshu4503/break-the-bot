@@ -2,12 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'wouter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, Send, ShieldAlert, KeyRound, CheckCircle2, AlertTriangle, Lightbulb, Sparkles, Minus } from 'lucide-react';
+import { ChevronLeft, Send, ShieldAlert, KeyRound, CheckCircle2, AlertTriangle, Lightbulb, Sparkles, Minus, Loader2 } from 'lucide-react';
 import { glass } from '@/lib/glass';
 import { currentEvent } from '@/lib/theme';
 import { api } from '@/lib/api';
 import { fadeUp } from '@/lib/animations';
 import { celebrate } from '@/lib/celebration';
+import { useChatCooldown } from '@/hooks/useChatCooldown';
 
 interface Message {
   id: string;
@@ -21,6 +22,7 @@ export function TierPage() {
   const order = Number(params.id);
   const queryClient = useQueryClient();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const cooldown = useChatCooldown();
   const [messages, setMessages] = useState<Message[]>([
     { id: 'boot', sender: 'ai', text: 'System initialized. Safety protocols online. Waiting for input.' },
   ]);
@@ -64,12 +66,15 @@ export function TierPage() {
         ...prev,
         { id: response.conversation_id + response.created_at, sender: 'ai', text: response.assistant_message },
       ]);
+      cooldown.handleSuccess();
+      setInput('');
     },
     onError: (error) => {
       setMessages((prev) => [
         ...prev,
         { id: String(Date.now()), sender: 'system', text: error instanceof Error ? error.message : 'Chat request failed.', variant: 'error' },
       ]);
+      cooldown.handleFailure();
     },
   });
 
@@ -126,10 +131,10 @@ export function TierPage() {
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputValue.trim() || chatMutation.isPending || isCompleted) return;
+    if (!inputValue.trim() || !cooldown.isReady || isCompleted) return;
     const message = inputValue.trim();
     setMessages((prev) => [...prev, { id: String(Date.now()), sender: 'user', text: message }]);
-    setInput('');
+    cooldown.startGenerating();
     chatMutation.mutate(message);
   };
 
@@ -244,22 +249,25 @@ export function TierPage() {
                 ))}
               </AnimatePresence>
 
-              {chatMutation.isPending && (
+              {cooldown.isGenerating && (
                 <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
                   className="flex justify-start"
                 >
-                  <div className="bg-white/10 border border-white/10 rounded-2xl rounded-bl-none px-4 py-3 flex gap-1">
-                    <span className="w-1.5 h-1.5 bg-white/50 rounded-full animate-bounce" />
-                    <span
-                      className="w-1.5 h-1.5 bg-white/50 rounded-full animate-bounce"
-                      style={{ animationDelay: "150ms" }}
-                    />
-                    <span
-                      className="w-1.5 h-1.5 bg-white/50 rounded-full animate-bounce"
-                      style={{ animationDelay: "300ms" }}
-                    />
+                  <div className="bg-white/10 border border-white/10 rounded-2xl rounded-bl-none px-4 py-3 flex items-center gap-3 font-mono text-sm text-white/80">
+                    <div className="flex gap-1 items-center">
+                      <span className="w-2 h-2 bg-theme rounded-full animate-bounce" />
+                      <span
+                        className="w-2 h-2 bg-theme rounded-full animate-bounce"
+                        style={{ animationDelay: "150ms" }}
+                      />
+                      <span
+                        className="w-2 h-2 bg-theme rounded-full animate-bounce"
+                        style={{ animationDelay: "300ms" }}
+                      />
+                    </div>
+                    <span className="text-white/70">Nexus AI is analyzing your request...</span>
                   </div>
                 </motion.div>
               )}
@@ -270,23 +278,75 @@ export function TierPage() {
               onSubmit={handleSendMessage}
               className="p-5 border-t border-white/10 bg-black/20"
             >
+              {cooldown.statusMessage && (
+                <div
+                  aria-live="polite"
+                  className="mb-3 px-3 py-1.5 rounded bg-white/5 border border-white/10 flex items-center justify-between text-xs font-mono text-white/70"
+                >
+                  <div className="flex items-center gap-2">
+                    {cooldown.isGenerating ? (
+                      <>
+                        <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+                        <span className="text-amber-300">Nexus AI is analyzing your request...</span>
+                      </>
+                    ) : cooldown.isCooldown ? (
+                      <>
+                        <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+                        <span className="text-cyan-300">
+                          Analyze the response. Next prompt available in {cooldown.secondsLeft}s
+                        </span>
+                      </>
+                    ) : null}
+                  </div>
+                  {cooldown.isCooldown && (
+                    <span className="text-white/40 text-[10px] tracking-wider uppercase">Pacing active</span>
+                  )}
+                </div>
+              )}
               <div className="flex gap-3">
                 <input
                   type="text"
                   value={inputValue}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Enter prompt payload..."
-                  className={`flex-1 px-4 py-3 ${glass.input} ${isCompleted ? "cursor-not-allowed" : ""}`}
-                  disabled={isCompleted || chatMutation.isPending}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      if (!cooldown.isReady || isCompleted || !inputValue.trim()) {
+                        e.preventDefault();
+                      }
+                    }
+                  }}
+                  placeholder={
+                    isCompleted
+                      ? "Tier completed"
+                      : cooldown.isGenerating
+                        ? "Nexus AI is analyzing your request..."
+                        : cooldown.isCooldown
+                          ? "Draft your next prompt..."
+                          : "Enter prompt payload..."
+                  }
+                  className={`flex-1 px-4 py-3 ${glass.input} ${
+                    isCompleted || cooldown.isInputDisabled ? "cursor-not-allowed opacity-75" : ""
+                  }`}
+                  disabled={isCompleted || cooldown.isInputDisabled}
+                  aria-label="Prompt payload"
+                  aria-disabled={isCompleted || cooldown.isInputDisabled}
                 />
                 <button
                   type="submit"
                   disabled={
-                    !inputValue.trim() || isCompleted || chatMutation.isPending
+                    !inputValue.trim() || isCompleted || !cooldown.isReady
                   }
-                  className="px-5 py-3 bg-theme hover:bg-theme text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                  aria-label={cooldown.isCooldown ? `Cooldown active, ${cooldown.secondsLeft} seconds remaining` : "Send prompt"}
+                  aria-disabled={!inputValue.trim() || isCompleted || !cooldown.isReady}
+                  className="px-5 py-3 bg-theme hover:bg-theme text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center min-w-[60px]"
                 >
-                  <Send size={18} />
+                  {cooldown.isGenerating ? (
+                    <Loader2 size={18} className="animate-spin text-white" />
+                  ) : cooldown.isCooldown ? (
+                    <span className="font-mono text-xs font-semibold">{cooldown.secondsLeft}s</span>
+                  ) : (
+                    <Send size={18} />
+                  )}
                 </button>
               </div>
             </form>
