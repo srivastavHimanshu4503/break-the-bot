@@ -90,6 +90,10 @@ class Settings(BaseSettings):
     deepinfra_model: str = Field(default="meta-llama/Llama-3.3-70B-Instruct-Turbo")
     deepinfra_prompt_caching: bool = Field(default=True)
 
+    # --- Chat Rate Limiting (Phase 6) ---
+    chat_rate_limit_requests: int = Field(default=3, ge=1)
+    chat_rate_limit_window_seconds: int = Field(default=60, ge=1)
+
     @property
     def is_production(self) -> bool:
         return self.environment.lower() == "production"

@@ -12,6 +12,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api.dependencies import (
+    check_chat_rate_limit,
     get_current_user,
     get_list_visible_tiers_use_case,
     get_reveal_hint_use_case,
@@ -141,6 +142,7 @@ async def reveal_hint(
     "/{order}/chat",
     response_model=ChatResponse,
     summary="Send a message to an unlocked tier's AI and get its reply",
+    dependencies=[Depends(check_chat_rate_limit)],
 )
 async def chat(
     order: int,
