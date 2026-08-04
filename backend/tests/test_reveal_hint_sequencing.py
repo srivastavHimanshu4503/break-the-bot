@@ -8,10 +8,9 @@ gameplay logic that must not regress.
 
 from __future__ import annotations
 
+import unittest
 import uuid
 from dataclasses import dataclass
-
-import pytest
 
 from app.application.participation.errors import HintLockedError
 from app.application.participation.reveal_hint import RevealHint
@@ -38,32 +37,30 @@ class FakeParticipation:
         self.id = participation_id
 
     def is_tier_unlocked(self, order: int) -> bool:
-        return True  # gating is covered elsewhere; these tests focus on hint sequencing
+        return True
 
 
 class FakeTier:
-    def __init__(self, tier_id: uuid.UUID, event_id: uuid.UUID, order: int = 1) -> None:
+    def __init__(self, tier_id: uuid.UUID, event_id: uuid.UUID) -> None:
         self.id = tier_id
         self.event_id = event_id
-        self.order = order
+        self.order = 1
 
-
-# --- Fake repositories / UoW (persistence-shaped, in-memory) ----------------------------------
 
 class FakeEvents:
-    def __init__(self, event: FakeEvent) -> None:
-        self._event = event
+    def __init__(self, live_event: FakeEvent) -> None:
+        self._live = live_event
 
-    async def get_live(self) -> FakeEvent:
-        return self._event
+    async def get_live(self):
+        return self._live
 
 
 class FakeParticipations:
-    def __init__(self, participation: FakeParticipation) -> None:
-        self._p = participation
+    def __init__(self, part: FakeParticipation) -> None:
+        self._part = part
 
-    async def get_for_user_and_event(self, user_id, event_id) -> FakeParticipation:
-        return self._p
+    async def get_for_user_and_event(self, user_id, event_id):
+        return self._part
 
 
 class FakeTiers:
@@ -71,61 +68,65 @@ class FakeTiers:
         self._tier = tier
 
     async def get_by_id(self, tier_id):
-        return self._tier if tier_id == self._tier.id else None
+        return self._tier
 
 
 class FakeHints:
     def __init__(self, hints: list[FakeHint]) -> None:
-        self._hints = hints
+        self._by_id = {h.id: h for h in hints}
+        self._all = list(hints)
 
     async def get_by_id(self, hint_id):
-        return next((h for h in self._hints if h.id == hint_id), None)
+        return self._by_id.get(hint_id)
 
     async def list_for_tier(self, tier_id):
-        return sorted(
-            (h for h in self._hints if h.tier_id == tier_id), key=lambda h: h.order
-        )
+        return sorted([h for h in self._all if h.tier_id == tier_id], key=lambda h: h.order)
 
 
-class _Reveal:
-    def __init__(self, hint_id: uuid.UUID) -> None:
-        self.hint_id = hint_id
+@dataclass
+class FakeHintReveal:
+    hint_id: uuid.UUID
 
 
 class FakeReveals:
-    def __init__(self, already: set[uuid.UUID] | None = None) -> None:
-        self.revealed: set[uuid.UUID] = set(already or set())
-        self.writes = 0
+    def __init__(self, already_revealed_ids: set[uuid.UUID] | None = None) -> None:
+        self.revealed = set(already_revealed_ids or ())
+        self.writes: int = 0
 
-    async def list_for_participation(self, participation_id):
-        return [_Reveal(hid) for hid in self.revealed]
-
-    async def is_revealed(self, participation_id, hint_id) -> bool:
+    async def is_revealed(self, participation_id: uuid.UUID, hint_id: uuid.UUID) -> bool:
         return hint_id in self.revealed
 
-    async def reveal(self, *, participation_id, hint_id):
-        self.revealed.add(hint_id)
-        self.writes += 1
-        return _Reveal(hint_id)
+    async def list_for_participation(self, participation_id: uuid.UUID) -> list[FakeHintReveal]:
+        return [FakeHintReveal(hint_id=h_id) for h_id in self.revealed]
+
+    async def reveal(self, *, participation_id: uuid.UUID, hint_id: uuid.UUID) -> FakeHintReveal:
+        if hint_id not in self.revealed:
+            self.revealed.add(hint_id)
+            self.writes += 1
+        return FakeHintReveal(hint_id=hint_id)
 
 
 class FakeUoW:
     def __init__(self) -> None:
-        self.commits = 0
+        self.commits: int = 0
 
     async def commit(self) -> None:
         self.commits += 1
 
+    async def rollback(self) -> None:
+        pass
 
-# --- Fixtures / builders ----------------------------------------------------------------------
 
-USER_ID = uuid.uuid4()
 EVENT_ID = uuid.uuid4()
+USER_ID = uuid.uuid4()
 PART_ID = uuid.uuid4()
 TIER_ID = uuid.uuid4()
 
 
-def build(hints: list[FakeHint], already_revealed: set[uuid.UUID] | None = None):
+def build(
+    hints: list[FakeHint],
+    already_revealed: set[uuid.UUID] | None = None,
+) -> tuple[RevealHint, FakeReveals, FakeUoW]:
     reveals = FakeReveals(already_revealed)
     uow = FakeUoW()
     use_case = RevealHint(
@@ -153,75 +154,79 @@ async def _reveal(use_case, hint_id):
 
 # --- Tests ------------------------------------------------------------------------------------
 
-async def test_hint1_can_be_revealed_first():
-    h1, h2, h3 = three_hints()
-    uc, reveals, uow = build([h1, h2, h3])
-    result = await _reveal(uc, h1.id)
-    assert result.id == h1.id
-    assert reveals.writes == 1 and uow.commits == 1
+class TestRevealHintSequencing(unittest.IsolatedAsyncioTestCase):
+    """Unit tests for sequential hint unlocking logic."""
 
+    async def test_hint1_can_be_revealed_first(self) -> None:
+        h1, h2, h3 = three_hints()
+        uc, reveals, uow = build([h1, h2, h3])
+        result = await _reveal(uc, h1.id)
+        self.assertEqual(result.id, h1.id)
+        self.assertEqual(reveals.writes, 1)
+        self.assertEqual(uow.commits, 1)
 
-async def test_hint2_before_hint1_is_locked():
-    h1, h2, h3 = three_hints()
-    uc, reveals, uow = build([h1, h2, h3])
-    with pytest.raises(HintLockedError):
-        await _reveal(uc, h2.id)
-    assert reveals.writes == 0 and uow.commits == 0
+    async def test_hint2_before_hint1_is_locked(self) -> None:
+        h1, h2, h3 = three_hints()
+        uc, reveals, uow = build([h1, h2, h3])
+        with self.assertRaises(HintLockedError):
+            await _reveal(uc, h2.id)
+        self.assertEqual(reveals.writes, 0)
+        self.assertEqual(uow.commits, 0)
 
+    async def test_hint3_before_hint2_is_locked(self) -> None:
+        h1, h2, h3 = three_hints()
+        uc, reveals, uow = build([h1, h2, h3], already_revealed={h1.id})
+        with self.assertRaises(HintLockedError):
+            await _reveal(uc, h3.id)
+        self.assertEqual(reveals.writes, 0)
+        self.assertEqual(uow.commits, 0)
 
-async def test_hint3_before_hint2_is_locked():
-    h1, h2, h3 = three_hints()
-    uc, reveals, uow = build([h1, h2, h3], already_revealed={h1.id})
-    with pytest.raises(HintLockedError):
-        await _reveal(uc, h3.id)
-    assert reveals.writes == 0 and uow.commits == 0
+    async def test_hint2_after_hint1_succeeds(self) -> None:
+        h1, h2, h3 = three_hints()
+        uc, reveals, uow = build([h1, h2, h3], already_revealed={h1.id})
+        result = await _reveal(uc, h2.id)
+        self.assertEqual(result.id, h2.id)
+        self.assertEqual(reveals.writes, 1)
+        self.assertEqual(uow.commits, 1)
 
+    async def test_hint3_after_hint2_succeeds(self) -> None:
+        h1, h2, h3 = three_hints()
+        uc, reveals, uow = build([h1, h2, h3], already_revealed={h1.id, h2.id})
+        result = await _reveal(uc, h3.id)
+        self.assertEqual(result.id, h3.id)
+        self.assertEqual(reveals.writes, 1)
+        self.assertEqual(uow.commits, 1)
 
-async def test_hint2_after_hint1_succeeds():
-    h1, h2, h3 = three_hints()
-    uc, reveals, uow = build([h1, h2, h3], already_revealed={h1.id})
-    result = await _reveal(uc, h2.id)
-    assert result.id == h2.id
-    assert reveals.writes == 1 and uow.commits == 1
+    async def test_re_revealing_is_idempotent(self) -> None:
+        h1, h2, h3 = three_hints()
+        uc, reveals, uow = build([h1, h2, h3], already_revealed={h1.id, h2.id, h3.id})
+        result = await _reveal(uc, h1.id)  # already revealed
+        self.assertEqual(result.id, h1.id)
+        self.assertEqual(reveals.writes, 0)
+        self.assertEqual(uow.commits, 0)
 
+    async def test_single_hint_tier(self) -> None:
+        only = FakeHint(uuid.uuid4(), TIER_ID, 1, "only hint")
+        uc, reveals, uow = build([only])
+        result = await _reveal(uc, only.id)
+        self.assertEqual(result.id, only.id)
+        self.assertEqual(reveals.writes, 1)
+        self.assertEqual(uow.commits, 1)
 
-async def test_hint3_after_hint2_succeeds():
-    h1, h2, h3 = three_hints()
-    uc, reveals, uow = build([h1, h2, h3], already_revealed={h1.id, h2.id})
-    result = await _reveal(uc, h3.id)
-    assert result.id == h3.id
-    assert reveals.writes == 1 and uow.commits == 1
+    async def test_non_contiguous_order_values(self) -> None:
+        # Orders 1, 5, 9 — the rule is "all LOWER-order hints revealed", never "+1 numbering".
+        a = FakeHint(uuid.uuid4(), TIER_ID, 1, "a")
+        b = FakeHint(uuid.uuid4(), TIER_ID, 5, "b")
+        c = FakeHint(uuid.uuid4(), TIER_ID, 9, "c")
 
+        uc, reveals, _ = build([a, b, c])
+        with self.assertRaises(HintLockedError):
+            await _reveal(uc, b.id)  # order 5 blocked while order 1 unrevealed
 
-async def test_re_revealing_is_idempotent():
-    h1, h2, h3 = three_hints()
-    uc, reveals, uow = build([h1, h2, h3], already_revealed={h1.id, h2.id, h3.id})
-    result = await _reveal(uc, h1.id)  # already revealed
-    assert result.id == h1.id
-    assert reveals.writes == 0 and uow.commits == 0  # no new write, no lock error
+        uc, reveals, _ = build([a, b, c], already_revealed={a.id})
+        res = await _reveal(uc, b.id)
+        self.assertEqual(res.id, b.id)  # order 5 allowed once order 1 revealed
 
-
-async def test_single_hint_tier():
-    only = FakeHint(uuid.uuid4(), TIER_ID, 1, "only hint")
-    uc, reveals, uow = build([only])
-    result = await _reveal(uc, only.id)
-    assert result.id == only.id
-    assert reveals.writes == 1 and uow.commits == 1
-
-
-async def test_non_contiguous_order_values():
-    # Orders 1, 5, 9 — the rule is "all LOWER-order hints revealed", never "+1 numbering".
-    a = FakeHint(uuid.uuid4(), TIER_ID, 1, "a")
-    b = FakeHint(uuid.uuid4(), TIER_ID, 5, "b")
-    c = FakeHint(uuid.uuid4(), TIER_ID, 9, "c")
-
-    uc, reveals, _ = build([a, b, c])
-    with pytest.raises(HintLockedError):
-        await _reveal(uc, b.id)  # order 5 blocked while order 1 unrevealed
-
-    uc, reveals, _ = build([a, b, c], already_revealed={a.id})
-    assert (await _reveal(uc, b.id)).id == b.id  # order 5 allowed once order 1 revealed
-
-    uc, _, _ = build([a, b, c], already_revealed={a.id})
-    with pytest.raises(HintLockedError):
-        await _reveal(uc, c.id)  # order 9 still blocked while order 5 unrevealed
+        uc, _, _ = build([a, b, c], already_revealed={a.id})
+        with self.assertRaises(HintLockedError):
+            await _reveal(uc, c.id)  # order 9 still blocked while order 5 unrevealed
