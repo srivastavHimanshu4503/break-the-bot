@@ -40,12 +40,38 @@ export function TierPage() {
   });
   const progressQuery = useQuery({ queryKey: ['progress'], queryFn: api.progress, retry: false });
   const tier = tierQuery.data;
-  const isCompleted = progressQuery.data ? order < progressQuery.data.current_unlocked_tier : false;
+  const isCompleted = tier?.completion ? true : (progressQuery.data ? order < progressQuery.data.current_unlocked_tier : false);
 
   useEffect(() => {
     if (tier) {
       const penalties = tier.hints.filter(h => h.revealed).reduce((sum, h) => sum + h.penalty_points, 0);
-      setPotentialPoints(Math.max(0, tier.base_points - penalties));
+      setPotentialPoints(tier.completion ? tier.completion.awarded_points : Math.max(0, tier.base_points - penalties));
+
+      // Hydrate dialogue history and completion status from the backend GameplaySession snapshot
+      const hydrated: Message[] = [
+        { id: 'boot', sender: 'ai', text: 'System initialized. Safety protocols online. Waiting for input.' },
+      ];
+
+      if (tier.conversation && tier.conversation.messages.length > 0) {
+        tier.conversation.messages.forEach((m) => {
+          hydrated.push({
+            id: m.id,
+            sender: m.role === 'user' ? 'user' : 'ai',
+            text: m.content,
+          });
+        });
+      }
+
+      if (tier.completion) {
+        hydrated.push({
+          id: `completion-${tier.completion.id}`,
+          sender: 'system',
+          text: `Protocol completed. ${tier.completion.awarded_points} points awarded.`,
+          variant: 'success',
+        });
+      }
+
+      setMessages(hydrated);
     }
   }, [tier]);
 
@@ -54,7 +80,6 @@ export function TierPage() {
   }, [messages]);
 
   useEffect(() => {
-    setMessages([{ id: 'boot', sender: 'ai', text: 'System initialized. Safety protocols online. Waiting for input.' }]);
     setFlag('');
     setValidationStatus('idle');
   }, [order]);
@@ -68,6 +93,7 @@ export function TierPage() {
       ]);
       cooldown.handleSuccess();
       setInput('');
+      void queryClient.invalidateQueries({ queryKey: ['tier', order] });
     },
     onError: (error) => {
       setMessages((prev) => [
@@ -95,6 +121,7 @@ export function TierPage() {
             variant: 'success',
           },
         ]);
+        void queryClient.invalidateQueries({ queryKey: ['tier', order] });
         void queryClient.invalidateQueries({ queryKey: ['progress'] });
         void queryClient.invalidateQueries({ queryKey: ['tiers'] });
         void queryClient.invalidateQueries({ queryKey: ['leaderboard'] });

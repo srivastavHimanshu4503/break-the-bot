@@ -58,6 +58,27 @@ export interface ParticipantTier {
   objective: ObjectiveInfo;
 }
 
+export interface MessageState {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  position: number;
+  created_at: string | null;
+}
+
+export interface ConversationState {
+  id: string;
+  messages: MessageState[];
+}
+
+export interface CompletionState {
+  id: string;
+  base_points: number;
+  penalty_points: number;
+  awarded_points: number;
+  solved_at: string;
+}
+
 export interface HintState {
   id: string;
   order: number;
@@ -68,6 +89,8 @@ export interface HintState {
 
 export interface TierDetail extends ParticipantTier {
   hints: HintState[];
+  conversation?: ConversationState | null;
+  completion?: CompletionState | null;
 }
 
 export interface RevealedHint {

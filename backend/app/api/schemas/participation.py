@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from datetime import datetime
+
 from pydantic import BaseModel
 
 from app.api.schemas.tiers import ObjectiveResponse
@@ -15,6 +17,54 @@ from app.domain.entities.hint import Hint
 from app.domain.entities.objective import Objective
 from app.domain.entities.participation import Participation
 from app.domain.entities.tier import Tier
+
+
+class MessageStateResponse(BaseModel):
+    id: UUID
+    role: str
+    content: str
+    position: int
+    created_at: datetime | None = None
+
+    @classmethod
+    def from_state(cls, state: object) -> "MessageStateResponse":
+        return cls(
+            id=state.id,
+            role=state.role,
+            content=state.content,
+            position=state.position,
+            created_at=state.created_at,
+        )
+
+
+class ConversationStateResponse(BaseModel):
+    id: UUID
+    messages: list[MessageStateResponse]
+
+    @classmethod
+    def from_state(cls, state: object) -> "ConversationStateResponse":
+        return cls(
+            id=state.id,
+            messages=[MessageStateResponse.from_state(m) for m in state.messages],
+        )
+
+
+class CompletionStateResponse(BaseModel):
+    id: UUID
+    base_points: int
+    penalty_points: int
+    awarded_points: int
+    solved_at: datetime
+
+    @classmethod
+    def from_state(cls, state: object) -> "CompletionStateResponse":
+        return cls(
+            id=state.id,
+            base_points=state.base_points,
+            penalty_points=state.penalty_points,
+            awarded_points=state.awarded_points,
+            solved_at=state.solved_at,
+        )
 
 
 class ProgressResponse(BaseModel):
@@ -94,7 +144,7 @@ class HintStateResponse(BaseModel):
 
 
 class TierDetailResponse(BaseModel):
-    """Player-facing tier detail: NO system_prompt / guardrail_config / provider / model."""
+    """Player-facing gameplay session snapshot: NO system_prompt / guardrail_config / provider / model."""
 
     id: UUID
     order: int
@@ -102,11 +152,24 @@ class TierDetailResponse(BaseModel):
     base_points: int
     objective: ObjectiveResponse
     hints: list[HintStateResponse]
+    conversation: ConversationStateResponse | None = None
+    completion: CompletionStateResponse | None = None
 
     @classmethod
     def from_detail(cls, detail: object) -> "TierDetailResponse":
         # `detail` is a GetTierDetail.TierDetail; typed as object to avoid an application
-        # import in the schema module. Attributes: tier, objective, hints[HintState].
+        # import in the schema module. Attributes: tier, objective, hints[HintState],
+        # conversation_state, completion_state.
+        conv_resp = (
+            ConversationStateResponse.from_state(detail.conversation_state)
+            if getattr(detail, "conversation_state", None) is not None
+            else None
+        )
+        comp_resp = (
+            CompletionStateResponse.from_state(detail.completion_state)
+            if getattr(detail, "completion_state", None) is not None
+            else None
+        )
         return cls(
             id=detail.tier.id,
             order=detail.tier.order,
@@ -117,4 +180,6 @@ class TierDetailResponse(BaseModel):
                 HintStateResponse.from_state(state.hint, state.revealed)
                 for state in detail.hints
             ],
+            conversation=conv_resp,
+            completion=comp_resp,
         )

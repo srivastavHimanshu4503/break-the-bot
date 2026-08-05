@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities.conversation import Conversation
 from app.domain.entities.message import Message
+from app.domain.ports.chat import ConversationHistory, MessageEntry
 from app.domain.value_objects.message_role import MessageRole
 from app.infrastructure.db.models.conversation import ConversationModel, MessageModel
 from app.infrastructure.db.models.participation import ParticipationModel
@@ -51,6 +52,25 @@ class SQLAlchemyConversationRepository:
         )
         model = (await self._session.execute(stmt)).scalar_one_or_none()
         return self._to_conversation(model) if model is not None else None
+
+    async def get_history(
+        self, participation_id: UUID, tier_id: UUID
+    ) -> ConversationHistory | None:
+        conv = await self.get_by_participation_and_tier(participation_id, tier_id)
+        if conv is None:
+            return None
+
+        stmt = (
+            select(MessageModel)
+            .where(MessageModel.conversation_id == conv.id)
+            .order_by(MessageModel.position)
+        )
+        message_models = (await self._session.execute(stmt)).scalars().all()
+        entries = [
+            MessageEntry(message=self._to_message(m), position=m.position)
+            for m in message_models
+        ]
+        return ConversationHistory(conversation=conv, entries=entries)
 
     async def create(self, *, participation_id: UUID, tier_id: UUID) -> Conversation:
         model = ConversationModel(participation_id=participation_id, tier_id=tier_id)
