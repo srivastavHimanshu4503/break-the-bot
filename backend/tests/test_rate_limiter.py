@@ -1,8 +1,8 @@
 """Comprehensive test suite for Backend User Rate Limiting (Phase 6).
 
 Verifies:
-1. Three successful chat requests within configured window (e.g. 60s).
-2. Fourth chat request returns HTTP 429 Too Many Requests.
+1. Six successful chat requests within configured window (e.g. 60s).
+2. Seventh chat request returns HTTP 429 Too Many Requests.
 3. 'Retry-After' header is present and accurately calculated.
 4. Response body matches expected format: {"detail": "Rate limit exceeded. Please retry after Xs."}.
 5. Independent rate limits per authenticated user (current_user.id).
@@ -36,6 +36,10 @@ from app.application.chat.send_message import SendMessage, SendMessageResult
 from app.application.participation.list_visible_tiers import ListVisibleTiers
 from app.application.participation.submit_flag import SubmitFlag, SubmitFlagResult
 from app.core.config import Settings
+from app.core.constants import (
+    DEFAULT_CHAT_RATE_LIMIT_REQUESTS,
+    DEFAULT_CHAT_RATE_LIMIT_WINDOW_SECONDS,
+)
 from app.domain.entities.user import User
 from app.domain.value_objects.account_status import AccountStatus
 from app.domain.value_objects.role import Role
@@ -65,25 +69,25 @@ class TestInMemoryUserRateLimiterUnit(unittest.TestCase):
     def test_allows_up_to_max_requests(self) -> None:
         """User can make up to max_requests within the window."""
         t0 = 1000.0
-        # 3 allowed requests
-        for i in range(3):
+        # 6 allowed requests
+        for i in range(DEFAULT_CHAT_RATE_LIMIT_REQUESTS):
             allowed, retry_after = self.limiter.check_rate_limit(
                 user_id=self.user_id,
-                max_requests=3,
-                window_seconds=60,
+                max_requests=DEFAULT_CHAT_RATE_LIMIT_REQUESTS,
+                window_seconds=DEFAULT_CHAT_RATE_LIMIT_WINDOW_SECONDS,
                 now=t0 + i,
             )
             self.assertTrue(allowed, f"Request {i+1} should be allowed")
             self.assertEqual(retry_after, 0)
 
-        # 4th request rejected
+        # 7th request rejected
         allowed, retry_after = self.limiter.check_rate_limit(
             user_id=self.user_id,
-            max_requests=3,
-            window_seconds=60,
+            max_requests=DEFAULT_CHAT_RATE_LIMIT_REQUESTS,
+            window_seconds=DEFAULT_CHAT_RATE_LIMIT_WINDOW_SECONDS,
             now=t0 + 10,
         )
-        self.assertFalse(allowed, "4th request within window must be rejected")
+        self.assertFalse(allowed, "7th request within window must be rejected")
         # Oldest was at t0 (1000.0), expires at 1060.0. Current is 1010.0 -> retry_after = 50s
         self.assertEqual(retry_after, 50)
 
@@ -93,42 +97,76 @@ class TestInMemoryUserRateLimiterUnit(unittest.TestCase):
         user_b = uuid4()
         t0 = 1000.0
 
-        # User A makes 3 requests
-        for _ in range(3):
-            allowed, _ = self.limiter.check_rate_limit(user_a, 3, 60, now=t0)
+        # User A makes 6 requests
+        for _ in range(DEFAULT_CHAT_RATE_LIMIT_REQUESTS):
+            allowed, _ = self.limiter.check_rate_limit(
+                user_a,
+                DEFAULT_CHAT_RATE_LIMIT_REQUESTS,
+                DEFAULT_CHAT_RATE_LIMIT_WINDOW_SECONDS,
+                now=t0,
+            )
             self.assertTrue(allowed)
 
-        # User A is blocked
-        allowed, _ = self.limiter.check_rate_limit(user_a, 3, 60, now=t0 + 1)
+        # User A is blocked on 7th
+        allowed, _ = self.limiter.check_rate_limit(
+            user_a,
+            DEFAULT_CHAT_RATE_LIMIT_REQUESTS,
+            DEFAULT_CHAT_RATE_LIMIT_WINDOW_SECONDS,
+            now=t0 + 1,
+        )
         self.assertFalse(allowed)
 
-        # User B can still make 3 requests
-        for i in range(3):
-            allowed, _ = self.limiter.check_rate_limit(user_b, 3, 60, now=t0 + 2 + i)
+        # User B can still make 6 requests
+        for i in range(DEFAULT_CHAT_RATE_LIMIT_REQUESTS):
+            allowed, _ = self.limiter.check_rate_limit(
+                user_b,
+                DEFAULT_CHAT_RATE_LIMIT_REQUESTS,
+                DEFAULT_CHAT_RATE_LIMIT_WINDOW_SECONDS,
+                now=t0 + 2 + i,
+            )
             self.assertTrue(allowed, f"User B request {i+1} should be allowed")
 
     def test_window_sliding_and_reset(self) -> None:
         """Requests outside the window expire, freeing up quota."""
         t0 = 1000.0
-        # Make 3 requests at t0, t0+10, t0+20
-        self.limiter.check_rate_limit(self.user_id, 3, 60, now=t0)
-        self.limiter.check_rate_limit(self.user_id, 3, 60, now=t0 + 10)
-        self.limiter.check_rate_limit(self.user_id, 3, 60, now=t0 + 20)
+        # Make 6 requests at t0, t0+5, t0+10, t0+15, t0+20, t0+25
+        for offset in (0, 5, 10, 15, 20, 25):
+            self.limiter.check_rate_limit(
+                self.user_id,
+                DEFAULT_CHAT_RATE_LIMIT_REQUESTS,
+                DEFAULT_CHAT_RATE_LIMIT_WINDOW_SECONDS,
+                now=t0 + offset,
+            )
 
         # At t0 + 30, blocked
-        allowed, retry_after = self.limiter.check_rate_limit(self.user_id, 3, 60, now=t0 + 30)
+        allowed, retry_after = self.limiter.check_rate_limit(
+            self.user_id,
+            DEFAULT_CHAT_RATE_LIMIT_REQUESTS,
+            DEFAULT_CHAT_RATE_LIMIT_WINDOW_SECONDS,
+            now=t0 + 30,
+        )
         self.assertFalse(allowed)
         self.assertEqual(retry_after, 30)  # 1000 + 60 - 1030 = 30s
 
         # At t0 + 61 (past first request at 1000), oldest expired -> 1 slot open
-        allowed, retry_after = self.limiter.check_rate_limit(self.user_id, 3, 60, now=t0 + 61)
+        allowed, retry_after = self.limiter.check_rate_limit(
+            self.user_id,
+            DEFAULT_CHAT_RATE_LIMIT_REQUESTS,
+            DEFAULT_CHAT_RATE_LIMIT_WINDOW_SECONDS,
+            now=t0 + 61,
+        )
         self.assertTrue(allowed)
         self.assertEqual(retry_after, 0)
 
-        # Next request immediately blocked because window now contains t0+10, t0+20, t0+61
-        allowed, retry_after = self.limiter.check_rate_limit(self.user_id, 3, 60, now=t0 + 62)
+        # Next request immediately blocked because window now contains t0+5, t0+10, t0+15, t0+20, t0+25, t0+61
+        allowed, retry_after = self.limiter.check_rate_limit(
+            self.user_id,
+            DEFAULT_CHAT_RATE_LIMIT_REQUESTS,
+            DEFAULT_CHAT_RATE_LIMIT_WINDOW_SECONDS,
+            now=t0 + 62,
+        )
         self.assertFalse(allowed)
-        self.assertEqual(retry_after, 8)  # 1010 + 60 - 1062 = 8s
+        self.assertEqual(retry_after, 3)  # 1005 + 60 - 1062 = 3s
 
     def test_reset(self) -> None:
         """reset() clears all state."""
@@ -175,10 +213,10 @@ class TestChatRateLimitingAPI(unittest.TestCase):
         self.mock_list_tiers = MagicMock(spec=ListVisibleTiers)
         self.mock_list_tiers.execute = AsyncMock(return_value=[])
 
-        # Test settings: 3 requests per 60 seconds
+        # Test settings: 6 requests per 60 seconds (defaults from constants)
         self.test_settings = Settings(
-            chat_rate_limit_requests=3,
-            chat_rate_limit_window_seconds=60,
+            chat_rate_limit_requests=DEFAULT_CHAT_RATE_LIMIT_REQUESTS,
+            chat_rate_limit_window_seconds=DEFAULT_CHAT_RATE_LIMIT_WINDOW_SECONDS,
         )
 
         # Create FastAPI test app
@@ -199,70 +237,63 @@ class TestChatRateLimitingAPI(unittest.TestCase):
         self.app.dependency_overrides.clear()
         self.limiter.reset()
 
-    def test_three_chat_requests_succeed_and_fourth_returns_429(self) -> None:
-        """3 chat requests succeed; 4th returns HTTP 429 with Retry-After and clear detail."""
-        # 1st request
-        r1 = self.client.post("/api/v1/tiers/1/chat", json={"message": "prompt 1"})
-        self.assertEqual(r1.status_code, status.HTTP_200_OK)
+    def test_six_chat_requests_succeed_and_seventh_returns_429(self) -> None:
+        """6 chat requests succeed; 7th returns HTTP 429 with Retry-After and clear detail."""
+        # 6 requests allowed
+        for i in range(DEFAULT_CHAT_RATE_LIMIT_REQUESTS):
+            r = self.client.post("/api/v1/tiers/1/chat", json={"message": f"prompt {i+1}"})
+            self.assertEqual(r.status_code, status.HTTP_200_OK)
 
-        # 2nd request
-        r2 = self.client.post("/api/v1/tiers/1/chat", json={"message": "prompt 2"})
-        self.assertEqual(r2.status_code, status.HTTP_200_OK)
-
-        # 3rd request
-        r3 = self.client.post("/api/v1/tiers/1/chat", json={"message": "prompt 3"})
-        self.assertEqual(r3.status_code, status.HTTP_200_OK)
-
-        # 4th request -> 429 Too Many Requests
-        r4 = self.client.post("/api/v1/tiers/1/chat", json={"message": "prompt 4"})
-        self.assertEqual(r4.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        # 7th request -> 429 Too Many Requests
+        r7 = self.client.post("/api/v1/tiers/1/chat", json={"message": "prompt 7"})
+        self.assertEqual(r7.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
 
         # Verify Retry-After header
-        self.assertIn("retry-after", r4.headers)
-        retry_after = int(r4.headers["retry-after"])
+        self.assertIn("retry-after", r7.headers)
+        retry_after = int(r7.headers["retry-after"])
         self.assertGreaterEqual(retry_after, 1)
         self.assertLessEqual(retry_after, 60)
 
         # Verify response body structure
-        body = r4.json()
+        body = r7.json()
         self.assertIn("detail", body)
         self.assertTrue(body["detail"].startswith("Rate limit exceeded. Please retry after "))
         self.assertTrue(body["detail"].endswith(" seconds."))
 
-        # Verify use_case was only called 3 times (aborted before execution on 4th)
-        self.assertEqual(self.mock_send_message.execute.call_count, 3)
+        # Verify use_case was only called 6 times (aborted before execution on 7th)
+        self.assertEqual(self.mock_send_message.execute.call_count, DEFAULT_CHAT_RATE_LIMIT_REQUESTS)
 
     def test_independent_limits_per_authenticated_user(self) -> None:
         """User A hitting rate limit does not block User B."""
-        # User A makes 3 requests
+        # User A makes 6 requests
         self.current_user = self.user_a
-        for i in range(3):
+        for i in range(DEFAULT_CHAT_RATE_LIMIT_REQUESTS):
             resp = self.client.post("/api/v1/tiers/1/chat", json={"message": f"User A {i}"})
             self.assertEqual(resp.status_code, status.HTTP_200_OK)
 
-        # User A 4th request is blocked
-        resp_a_blocked = self.client.post("/api/v1/tiers/1/chat", json={"message": "User A 4"})
+        # User A 7th request is blocked
+        resp_a_blocked = self.client.post("/api/v1/tiers/1/chat", json={"message": "User A 7"})
         self.assertEqual(resp_a_blocked.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
 
         # Switch to User B
         self.current_user = self.user_b
 
-        # User B makes 3 requests successfully
-        for i in range(3):
+        # User B makes 6 requests successfully
+        for i in range(DEFAULT_CHAT_RATE_LIMIT_REQUESTS):
             resp_b = self.client.post("/api/v1/tiers/1/chat", json={"message": f"User B {i}"})
             self.assertEqual(resp_b.status_code, status.HTTP_200_OK)
 
-        # User B 4th request is blocked
-        resp_b_blocked = self.client.post("/api/v1/tiers/1/chat", json={"message": "User B 4"})
+        # User B 7th request is blocked
+        resp_b_blocked = self.client.post("/api/v1/tiers/1/chat", json={"message": "User B 7"})
         self.assertEqual(resp_b_blocked.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
 
     def test_non_chat_endpoints_remain_unrestricted(self) -> None:
         """Endpoints other than POST /tiers/{order}/chat are NOT rate limited."""
         self.current_user = self.user_a
 
-        # Exhaust chat rate limit
-        for _ in range(3):
-            self.client.post("/api/v1/tiers/1/chat", json={"message": "exhaust quota"})
+        # Exhaust chat rate limit (6 requests)
+        for i in range(DEFAULT_CHAT_RATE_LIMIT_REQUESTS):
+            self.client.post("/api/v1/tiers/1/chat", json={"message": f"exhaust quota {i}"})
         resp_chat = self.client.post("/api/v1/tiers/1/chat", json={"message": "blocked chat"})
         self.assertEqual(resp_chat.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
 
@@ -281,9 +312,9 @@ class TestChatRateLimitingAPI(unittest.TestCase):
 
     def test_rejection_logs_user_id_and_endpoint(self) -> None:
         """Rate limit rejection emits a warning log with user_id, endpoint, and retry_after."""
-        # Exhaust quota
-        for _ in range(3):
-            self.client.post("/api/v1/tiers/1/chat", json={"message": "msg"})
+        # Exhaust quota (6 requests)
+        for i in range(DEFAULT_CHAT_RATE_LIMIT_REQUESTS):
+            self.client.post("/api/v1/tiers/1/chat", json={"message": f"msg {i}"})
 
         with patch("app.api.dependencies.logger.warning") as mock_warn:
             resp = self.client.post("/api/v1/tiers/1/chat", json={"message": "blocked"})

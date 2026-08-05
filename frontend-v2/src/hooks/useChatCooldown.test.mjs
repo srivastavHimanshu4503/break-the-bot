@@ -1,5 +1,9 @@
 import { test, describe, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import {
+  COOLDOWN_DURATION_SECONDS,
+  COOLDOWN_STORAGE_KEY,
+} from "../lib/constants.ts";
 
 // Mock sessionStorage in node environment
 const storage = new Map();
@@ -14,9 +18,6 @@ globalThis.window = {
   sessionStorage: mockSessionStorage,
 };
 globalThis.sessionStorage = mockSessionStorage;
-
-const COOLDOWN_STORAGE_KEY = "cooldown_end_timestamp";
-const COOLDOWN_DURATION_SECONDS = 20;
 
 describe("Chat Cooldown UX Refinements (Phase 5.1)", () => {
   beforeEach(() => {
@@ -55,7 +56,7 @@ describe("Chat Cooldown UX Refinements (Phase 5.1)", () => {
 
   test("3. Cooldown State (Refinement 1 & 6): text input remains EDITABLE while send action is DISABLED", () => {
     const state = "COOLDOWN";
-    const secondsLeft = 19;
+    const secondsLeft = 9;
     const isReady = state === "READY";
     const isGenerating = state === "GENERATING";
     const isCooldown = state === "COOLDOWN";
@@ -70,7 +71,7 @@ describe("Chat Cooldown UX Refinements (Phase 5.1)", () => {
     assert.equal(isInputDisabled, false);
     // Send action is disabled during cooldown
     assert.equal(isSendDisabled, true);
-    assert.equal(statusMessage, "Analyze the response. Next prompt available in 19s");
+    assert.equal(statusMessage, "Analyze the response. Next prompt available in 9s");
   });
 
   test("4. Accidental duplicate submission prevention (Enter key & button clicks guarded)", () => {
@@ -89,7 +90,7 @@ describe("Chat Cooldown UX Refinements (Phase 5.1)", () => {
 
   test("5. Page refresh restores cooldown with editable input and disabled send button", () => {
     const now = Date.now();
-    const endTimestamp = now + 15000;
+    const endTimestamp = now + 8000;
     mockSessionStorage.setItem(COOLDOWN_STORAGE_KEY, String(endTimestamp));
 
     const stored = mockSessionStorage.getItem(COOLDOWN_STORAGE_KEY);
@@ -99,7 +100,7 @@ describe("Chat Cooldown UX Refinements (Phase 5.1)", () => {
     const restoredSeconds = Math.ceil((end - now) / 1000);
 
     assert.equal(isCooldownActive, true);
-    assert.equal(restoredSeconds, 15);
+    assert.equal(restoredSeconds, 8);
 
     const state = isCooldownActive ? "COOLDOWN" : "READY";
     const isInputDisabled = state === "GENERATING";
@@ -118,5 +119,10 @@ describe("Chat Cooldown UX Refinements (Phase 5.1)", () => {
     assert.equal(isInputDisabled, false);
     assert.equal(isSendDisabled, false);
     assert.equal(mockSessionStorage.getItem(COOLDOWN_STORAGE_KEY), null);
+  });
+
+  test("7. Cooldown duration constant is configured to 10s from central constants", () => {
+    assert.equal(COOLDOWN_DURATION_SECONDS, 10);
+    assert.equal(COOLDOWN_STORAGE_KEY, "cooldown_end_timestamp");
   });
 });

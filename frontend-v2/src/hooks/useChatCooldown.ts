@@ -1,9 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
-export type ChatLifecycleState = 'READY' | 'GENERATING' | 'COOLDOWN';
+import {
+  COOLDOWN_DURATION_SECONDS,
+  COOLDOWN_STORAGE_KEY,
+} from '@/lib/constants';
 
-export const COOLDOWN_STORAGE_KEY = 'cooldown_end_timestamp';
-export const COOLDOWN_DURATION_SECONDS = 20;
+export { COOLDOWN_DURATION_SECONDS, COOLDOWN_STORAGE_KEY };
+export type ChatLifecycleState = 'READY' | 'GENERATING' | 'COOLDOWN';
 
 export interface UseChatCooldownReturn {
   state: ChatLifecycleState;
