@@ -109,7 +109,7 @@ async def reveal_hint(
     use_case: RevealHint = Depends(get_reveal_hint_use_case),
 ) -> RevealedHintResponse:
     try:
-        hint = await use_case.execute(
+        result = await use_case.execute(
             user_id=current_user.id, tier_id=tier_id, hint_id=hint_id
         )
     except NoLiveEventError as exc:
@@ -135,7 +135,7 @@ async def reveal_hint(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Reveal the previous hint first."
         ) from exc
-    return RevealedHintResponse.from_entity(hint)
+    return RevealedHintResponse.from_result(result)
 
 
 @router.post(

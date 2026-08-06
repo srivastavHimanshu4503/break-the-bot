@@ -64,6 +64,8 @@ class CompletionState:
 class HintState:
     hint: Hint
     revealed: bool
+    status: str = "available"  # "locked" | "available" | "revealed"
+    unavailable_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -116,13 +118,48 @@ class GetTierDetail:
         objective = await self._tiers.get_objective(tier.id)
         assert objective is not None  # every tier has exactly one objective (MVP)
 
+        tier_hints = await self._hints.list_for_tier(tier.id)
+        sorted_hints = sorted(tier_hints, key=lambda h: h.order)
+
         revealed_ids = {
             r.hint_id for r in await self._reveals.list_for_participation(participation.id)
         }
-        hint_states = [
-            HintState(hint=hint, revealed=hint.id in revealed_ids)
-            for hint in await self._hints.list_for_tier(tier.id)
-        ]
+
+        hint_states: list[HintState] = []
+        for hint in sorted_hints:
+            is_revealed = hint.id in revealed_ids
+            if is_revealed:
+                hint_states.append(
+                    HintState(
+                        hint=hint,
+                        revealed=True,
+                        status="revealed",
+                        unavailable_reason=None,
+                    )
+                )
+            else:
+                has_unrevealed_prior = any(
+                    other.order < hint.order and other.id not in revealed_ids
+                    for other in sorted_hints
+                )
+                if has_unrevealed_prior:
+                    hint_states.append(
+                        HintState(
+                            hint=hint,
+                            revealed=False,
+                            status="locked",
+                            unavailable_reason="Reveal the previous hint first.",
+                        )
+                    )
+                else:
+                    hint_states.append(
+                        HintState(
+                            hint=hint,
+                            revealed=False,
+                            status="available",
+                            unavailable_reason=None,
+                        )
+                    )
 
         # Hydrate conversation state snapshot (messages ordered strictly by position ASC)
         history = await self._conversations.get_history(participation.id, tier.id)

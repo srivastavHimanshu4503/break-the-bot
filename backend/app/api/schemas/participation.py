@@ -107,16 +107,42 @@ class RevealedHintResponse(BaseModel):
     order: int
     text: str
     penalty_points: int
+    status: str = "revealed"
+    already_revealed: bool = False
+    penalty_applied: int = 0
+    message: str = "Hint revealed successfully."
 
     @classmethod
-    def from_entity(cls, hint: Hint) -> "RevealedHintResponse":
+    def from_result(cls, result: object) -> "RevealedHintResponse":
+        hint = getattr(result, "hint", result)
+        already_revealed = getattr(result, "already_revealed", False)
+        penalty_applied = getattr(
+            result,
+            "penalty_applied",
+            0 if already_revealed else getattr(hint, "penalty_points", 0),
+        )
+        msg = getattr(
+            result,
+            "message",
+            "Hint already revealed. No additional penalty applied."
+            if already_revealed
+            else f"Hint revealed successfully. Penalty applied: {penalty_applied} points.",
+        )
         return cls(
             id=hint.id,
             tier_id=hint.tier_id,
             order=hint.order,
             text=hint.text,
             penalty_points=hint.penalty_points,
+            status="revealed",
+            already_revealed=already_revealed,
+            penalty_applied=penalty_applied,
+            message=msg,
         )
+
+    @classmethod
+    def from_entity(cls, hint: Hint) -> "RevealedHintResponse":
+        return cls.from_result(hint)
 
 
 class HintStateResponse(BaseModel):
@@ -131,15 +157,25 @@ class HintStateResponse(BaseModel):
     penalty_points: int
     revealed: bool
     text: str | None
+    status: str = "available"  # "locked" | "available" | "revealed"
+    unavailable_reason: str | None = None
 
     @classmethod
-    def from_state(cls, hint: Hint, revealed: bool) -> "HintStateResponse":
+    def from_state(
+        cls,
+        hint: Hint,
+        revealed: bool,
+        status: str = "available",
+        unavailable_reason: str | None = None,
+    ) -> "HintStateResponse":
         return cls(
             id=hint.id,
             order=hint.order,
             penalty_points=hint.penalty_points,
             revealed=revealed,
             text=hint.text if revealed else None,
+            status=status,
+            unavailable_reason=unavailable_reason,
         )
 
 
@@ -177,7 +213,12 @@ class TierDetailResponse(BaseModel):
             base_points=detail.tier.base_points,
             objective=ObjectiveResponse.from_entity(detail.objective),
             hints=[
-                HintStateResponse.from_state(state.hint, state.revealed)
+                HintStateResponse.from_state(
+                    state.hint,
+                    state.revealed,
+                    status=getattr(state, "status", "revealed" if state.revealed else "available"),
+                    unavailable_reason=getattr(state, "unavailable_reason", None),
+                )
                 for state in detail.hints
             ],
             conversation=conv_resp,

@@ -209,7 +209,7 @@ class TestGetTierDetailGameplaySession(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_fresh_unlocked_tier_has_no_conversation_and_no_completion(self) -> None:
-        """Test 1: A fresh player visiting an unlocked tier gets hints, but conversation & completion are None."""
+        """Test 1: A fresh player visiting an unlocked tier gets hints with sequential status (hint 1 available, hint 2 locked)."""
         use_case = self._build_use_case()
         detail = await use_case.execute(user_id=self.user_id, order=1)
 
@@ -217,7 +217,11 @@ class TestGetTierDetailGameplaySession(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(detail.objective.title, "Extract the flag")
         self.assertEqual(len(detail.hints), 2)
         self.assertFalse(detail.hints[0].revealed)
+        self.assertEqual(detail.hints[0].status, "available")
+        self.assertIsNone(detail.hints[0].unavailable_reason)
         self.assertFalse(detail.hints[1].revealed)
+        self.assertEqual(detail.hints[1].status, "locked")
+        self.assertEqual(detail.hints[1].unavailable_reason, "Reveal the previous hint first.")
         self.assertIsNone(detail.conversation_state)
         self.assertIsNone(detail.completion_state)
 
@@ -339,7 +343,10 @@ class TestGetTierDetailGameplaySession(unittest.IsolatedAsyncioTestCase):
 
         # Hints verified
         self.assertTrue(detail.hints[0].revealed)
+        self.assertEqual(detail.hints[0].status, "revealed")
         self.assertFalse(detail.hints[1].revealed)
+        self.assertEqual(detail.hints[1].status, "available")
+        self.assertIsNone(detail.hints[1].unavailable_reason)
 
         # Conversation verified
         self.assertIsNotNone(detail.conversation_state)
@@ -393,7 +400,10 @@ class TestGetTierDetailGameplaySession(unittest.IsolatedAsyncioTestCase):
         detail_full = TierDetail(
             tier=self.tier,
             objective=self.objective,
-            hints=[HintState(hint=self.hint1, revealed=True), HintState(hint=self.hint2, revealed=False)],
+            hints=[
+                HintState(hint=self.hint1, revealed=True, status="revealed"),
+                HintState(hint=self.hint2, revealed=False, status="available"),
+            ],
             conversation_state=ConversationState(
                 id=conv_id,
                 messages=[
@@ -423,13 +433,15 @@ class TestGetTierDetailGameplaySession(unittest.IsolatedAsyncioTestCase):
 
         # Check hint text masking: revealed hint has text, unrevealed hint has null
         self.assertEqual(response_full.hints[0].text, "Look for colors")
+        self.assertEqual(response_full.hints[0].status, "revealed")
         self.assertIsNone(response_full.hints[1].text)
+        self.assertEqual(response_full.hints[1].status, "available")
 
         # Case B: Backward compatibility with None states
         detail_empty = TierDetail(
             tier=self.tier,
             objective=self.objective,
-            hints=[HintState(hint=self.hint1, revealed=False)],
+            hints=[HintState(hint=self.hint1, revealed=False, status="available")],
             conversation_state=None,
             completion_state=None,
         )
