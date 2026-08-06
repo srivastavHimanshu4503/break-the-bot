@@ -7,9 +7,10 @@ different password hasher or token service) is a change here and nowhere else.
 
 from __future__ import annotations
 
+import logging
 from uuid import UUID
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -81,9 +82,13 @@ from app.infrastructure.db.session import get_db
 from app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
 from app.infrastructure.llm.ollama_provider import OllamaProvider
 from app.infrastructure.llm.groq_provider import GroqProvider
+from app.infrastructure.llm.deepinfra_provider import DeepInfraProvider
 from app.infrastructure.llm.fallback_provider import FallbackProvider
 from app.infrastructure.security.password_hasher import Argon2PasswordHasher
+from app.infrastructure.security.rate_limiter import InMemoryUserRateLimiter
 from app.infrastructure.security.token_service import JwtTokenService
+
+logger = logging.getLogger(__name__)
 
 # Extracts "Authorization: Bearer <token>"; 403 automatically if the header is absent.
 _bearer_scheme = HTTPBearer(auto_error=True)
@@ -93,6 +98,9 @@ _password_hasher = Argon2PasswordHasher()
 
 # The score calculator is a pure, stateless domain service; safe to share across requests.
 _score_calculator = ScoreCalculator()
+
+# In-memory sliding-window rate limiter for chat requests (per authenticated user)
+_chat_rate_limiter = InMemoryUserRateLimiter()
 
 
 # --- Port providers (bind interfaces to adapters) ---
@@ -126,8 +134,16 @@ def get_unit_of_work(session: AsyncSession = Depends(get_db)) -> UnitOfWork:
 
 
 def get_llm_provider(settings: Settings = Depends(get_settings)) -> LLMProvider:
-    """Select the configured LLM provider. Ollama is the only implementation today;
-    adding another is a new adapter + a branch here, with no change to business logic."""
+    """Select the configured LLM provider.
+    Adding another is a new adapter + a branch here, with no change to business logic."""
+    deepinfra = DeepInfraProvider(
+        api_key=settings.deepinfra_api_key,
+        base_url=settings.deepinfra_base_url,
+        model=settings.deepinfra_model,
+        timeout_seconds=settings.llm_request_timeout_seconds,
+        prompt_caching=settings.deepinfra_prompt_caching,
+    )
+
     groq = GroqProvider(
         api_key=settings.groq_api_key,
         base_url=settings.groq_base_url,
@@ -141,12 +157,16 @@ def get_llm_provider(settings: Settings = Depends(get_settings)) -> LLMProvider:
         timeout_seconds=settings.llm_request_timeout_seconds,
     )
 
+    if settings.llm_provider == "deepinfra": return deepinfra
     if settings.llm_provider == "groq": return groq
     if settings.llm_provider == "ollama": return ollama
     if settings.llm_provider == "fallback":
         return FallbackProvider(
-            primary=groq,
-            secondary=ollama
+            providers=[
+                deepinfra,
+                groq,
+                ollama,
+            ]
         )
     raise ValueError(f"Unsupported LLM_PROVIDER: {settings.llm_provider!r}")
 
@@ -520,3 +540,49 @@ def get_delete_tier_use_case(
         reveals=reveals,
         uow=uow,
     )
+
+
+# --- Rate Limiting (Phase 6) ---
+
+def get_chat_rate_limiter() -> InMemoryUserRateLimiter:
+    """Return the shared in-memory rate limiter instance for chat requests."""
+    return _chat_rate_limiter
+
+
+async def check_chat_rate_limit(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+    rate_limiter: InMemoryUserRateLimiter = Depends(get_chat_rate_limiter),
+) -> None:
+    """Enforce per-authenticated-user rate limit on chat endpoints.
+
+    Evaluates request rate per current_user.id against configured quota.
+    If exceeded, logs rejection details and raises HTTP 429 with Retry-After header.
+    """
+    allowed, retry_after = rate_limiter.check_rate_limit(
+        user_id=current_user.id,
+        max_requests=settings.chat_rate_limit_requests,
+        window_seconds=settings.chat_rate_limit_window_seconds,
+    )
+    if not allowed:
+        endpoint = request.url.path
+        logger.warning(
+            "Rate limit exceeded for user_id=%s on endpoint=%s; retry_after=%ss",
+            current_user.id,
+            endpoint,
+            retry_after,
+            extra={
+                "context": {
+                    "user_id": str(current_user.id),
+                    "endpoint": endpoint,
+                    "retry_after": retry_after,
+                }
+            },
+        )
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Rate limit exceeded. Please retry after {retry_after} seconds.",
+            headers={"Retry-After": str(retry_after)},
+        )
+

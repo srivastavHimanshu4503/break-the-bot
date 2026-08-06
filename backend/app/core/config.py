@@ -10,6 +10,11 @@ from functools import lru_cache
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.constants import (
+    DEFAULT_CHAT_RATE_LIMIT_REQUESTS,
+    DEFAULT_CHAT_RATE_LIMIT_WINDOW_SECONDS,
+)
+
 # Sentinel value: acceptable for local dev, rejected in production by the validator below.
 _DEV_JWT_SECRET = "dev-insecure-secret-change-me"
 
@@ -83,6 +88,16 @@ class Settings(BaseSettings):
     groq_api_key: str = Field(default="")
     groq_base_url: str = Field(default="https://api.groq.com/openai/v1")
     groq_model: str = Field(default="llama-3.3-70b-versatile")
+
+    # --- DeepInfra ---
+    deepinfra_api_key: str = Field(default="")
+    deepinfra_base_url: str = Field(default="https://api.deepinfra.com/v1/openai")
+    deepinfra_model: str = Field(default="meta-llama/Llama-3.3-70B-Instruct-Turbo")
+    deepinfra_prompt_caching: bool = Field(default=True)
+
+    # --- Chat Rate Limiting (Phase 6) ---
+    chat_rate_limit_requests: int = Field(default=DEFAULT_CHAT_RATE_LIMIT_REQUESTS, ge=1)
+    chat_rate_limit_window_seconds: int = Field(default=DEFAULT_CHAT_RATE_LIMIT_WINDOW_SECONDS, ge=1)
 
     @property
     def is_production(self) -> bool:
