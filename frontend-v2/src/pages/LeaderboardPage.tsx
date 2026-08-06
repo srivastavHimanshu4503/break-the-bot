@@ -6,6 +6,7 @@ import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { eventConfig } from '@/lib/event-config';
 
 export function LeaderboardPage() {
   const leaderboardQuery = useQuery({ queryKey: ['leaderboard'], queryFn: api.leaderboard });
@@ -13,7 +14,7 @@ export function LeaderboardPage() {
   const myData = leaderboard?.me;
 
   if (leaderboardQuery.isLoading) {
-    return <div className="text-center text-white/40 font-mono mt-20">LOADING_LEADERBOARD...</div>;
+    return <div className="text-center text-white/40 font-mono mt-20">{eventConfig.ui.leaderboard.loadingText}</div>;
   }
 
   return (
@@ -21,11 +22,11 @@ export function LeaderboardPage() {
       <div className="flex items-center justify-between">
         <div>
           <Link href="/dashboard" className="inline-flex items-center gap-2 text-white/60 hover:text-white transition-colors mb-2 text-sm">
-            <ChevronLeft size={16} /> Dashboard
+            <ChevronLeft size={16} /> {eventConfig.terminology.dashboard}
           </Link>
           <h1 className="text-3xl font-bold text-white flex items-center gap-3">
             <Trophy className="text-yellow-400" />
-            Global Leaderboard
+            {eventConfig.ui.leaderboard.title}
           </h1>
         </div>
         <div className={`px-4 py-2 rounded-lg font-mono text-sm hidden sm:block ${glass.card}`}>
@@ -36,7 +37,7 @@ export function LeaderboardPage() {
       <div className="grid sm:grid-cols-2 gap-6">
         <motion.div variants={fadeUp} initial="hidden" animate="visible" className={`p-6 ${glass.card} flex items-center justify-between`}>
           <div>
-            <div className="text-sm font-medium text-white/50 uppercase tracking-wider mb-1">Your Rank</div>
+            <div className="text-sm font-medium text-white/50 uppercase tracking-wider mb-1">{eventConfig.ui.leaderboard.rankLabel}</div>
             <div className="text-3xl font-mono font-bold text-white flex items-center gap-2">
               #{myData?.rank || '-'}
             </div>
@@ -46,7 +47,7 @@ export function LeaderboardPage() {
 
         <motion.div variants={fadeUp} initial="hidden" animate="visible" className={`p-6 ${glass.card} flex items-center justify-between`}>
           <div>
-            <div className="text-sm font-medium text-white/50 uppercase tracking-wider mb-1">Total Points</div>
+            <div className="text-sm font-medium text-white/50 uppercase tracking-wider mb-1">{eventConfig.ui.leaderboard.totalPointsLabel}</div>
             <div className="text-3xl font-mono font-bold text-theme">{myData?.total_score || 0}</div>
           </div>
           <Trophy className="text-purple-400 opacity-50" size={48} />
@@ -60,9 +61,9 @@ export function LeaderboardPage() {
         className={`${glass.card} overflow-hidden`}
       >
         <div className="grid grid-cols-12 gap-4 p-4 border-b border-white/10 bg-white/5 font-mono text-sm font-semibold text-white/50 uppercase tracking-wider">
-          <div className="col-span-2 text-center">Rank</div>
-          <div className="col-span-7">Operative</div>
-          <div className="col-span-3 text-right pr-4">Score</div>
+          <div className="col-span-2 text-center">{eventConfig.ui.leaderboard.rankColumn}</div>
+          <div className="col-span-7">{eventConfig.ui.leaderboard.operativeColumn}</div>
+          <div className="col-span-3 text-right pr-4">{eventConfig.ui.leaderboard.scoreColumn}</div>
         </div>
 
         <div className="divide-y divide-white/5">
@@ -104,10 +105,11 @@ export function LeaderboardPage() {
             </motion.div>
           ))}
           {(leaderboard?.entries.length ?? 0) === 0 && (
-            <div className="p-8 text-center text-white/40 font-mono">NO_ENTRIES_YET</div>
+            <div className="p-8 text-center text-white/40 font-mono">{eventConfig.ui.leaderboard.noEntriesText}</div>
           )}
         </div>
       </motion.div>
     </div>
   );
 }
+

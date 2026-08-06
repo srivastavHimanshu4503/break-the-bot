@@ -5,11 +5,13 @@ import { motion } from 'framer-motion';
 import { glass } from '@/lib/glass';
 import { scaleIn } from '@/lib/animations';
 import inmobiLogo from "@assets/InMobi_Glance_Color_1784574486365.png";
-import { currentEvent } from '@/lib/theme';
+import { eventConfig } from '@/lib/event-config';
+import { getTheme } from '@/lib/theme';
 import * as LucideIcons from 'lucide-react';
 
 export function LoginPage() {
-  const EventIcon = (LucideIcons as any)[currentEvent.icon] || LucideIcons.Zap;
+  const activeTheme = getTheme(eventConfig.themeId);
+  const EventIcon = (LucideIcons as any)[activeTheme.icon || ''] || LucideIcons.Zap;
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -37,10 +39,10 @@ export function LoginPage() {
     <div className="min-h-screen flex flex-col">
       {/* ── Logo-only header ── */}
       <header className="w-full flex items-center justify-between px-6 sm:px-10 py-4 border-b border-theme/[0.15]">
-        <img src={inmobiLogo} alt="InMobi Glance" className="h-7 object-contain" />
+        <img src={inmobiLogo} alt={eventConfig.branding.organizationName} className="h-7 object-contain" />
         <div className="flex items-center gap-2 text-theme font-bold bg-theme/10 px-3 py-1.5 rounded-lg border border-theme/20">
           <EventIcon size={20} />
-          <span className="text-sm sm:text-base hidden sm:inline">{currentEvent.name}</span>
+          <span className="text-sm sm:text-base hidden sm:inline">{eventConfig.story.title}</span>
         </div>
       </header>
 
@@ -52,20 +54,20 @@ export function LoginPage() {
           animate="visible"
           className={`w-full max-w-sm p-10 ${glass.card}`}
         >
-          <h2 className="text-2xl font-bold text-white mb-1 tracking-tight">Welcome back</h2>
-          <p className="text-sm text-white/50 mb-10">Sign in to enter the arena</p>
+          <h2 className="text-2xl font-bold text-white mb-1 tracking-tight">{eventConfig.ui.login.welcomeTitle}</h2>
+          <p className="text-sm text-white/50 mb-10">{eventConfig.ui.login.welcomeSubtitle}</p>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className="block text-xs font-mono font-medium text-white/50 mb-2 uppercase tracking-wider">
-                Username
+                {eventConfig.ui.login.usernameLabel}
               </label>
               <input
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 className={`w-full px-4 py-3 outline-none ${glass.input}`}
-                placeholder="Enter your username…"
+                placeholder={eventConfig.ui.login.usernamePlaceholder}
                 autoFocus
                 autoComplete="username"
               />
@@ -73,14 +75,14 @@ export function LoginPage() {
 
             <div>
               <label className="block text-xs font-mono font-medium text-white/50 mb-2 uppercase tracking-wider">
-                Password
+                {eventConfig.ui.login.passwordLabel}
               </label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className={`w-full px-4 py-3 outline-none ${glass.input}`}
-                placeholder="Enter password…"
+                placeholder={eventConfig.ui.login.passwordPlaceholder}
                 autoComplete="current-password"
               />
             </div>
@@ -93,8 +95,8 @@ export function LoginPage() {
               <span className="absolute inset-0 bg-theme opacity-90 group-hover:opacity-100 transition-all duration-300" />
               <span className="relative flex items-center justify-center gap-2">
                 {isSubmitting
-                  ? <><span className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> SIGNING IN…</>
-                  : 'SIGN IN'
+                  ? <><span className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> {eventConfig.ui.login.submittingButton}</>
+                  : eventConfig.ui.login.submitButton
                 }
               </span>
             </button>
@@ -110,3 +112,4 @@ export function LoginPage() {
     </div>
   );
 }
+

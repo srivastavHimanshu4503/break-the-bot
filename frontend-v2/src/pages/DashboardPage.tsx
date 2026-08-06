@@ -6,8 +6,7 @@ import { glass } from '@/lib/glass';
 import { staggerContainer, fadeUp } from '@/lib/animations';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type ParticipantTier } from '@/lib/api';
-import { currentEvent } from '@/lib/theme';
-import * as LucideIcons from 'lucide-react';
+import { eventConfig } from '@/lib/event-config';
 
 // Helper for animated numbers
 const AnimatedNumber = ({ value }: { value: number }) => {
@@ -73,7 +72,7 @@ export function DashboardPage() {
   };
 
   if (eventQuery.isLoading || tiersQuery.isLoading || leaderboardQuery.isLoading) {
-    return <div className="text-center text-white/40 font-mono mt-20">SYNCING_{currentEvent.missionLabel.replace(' ', '_')}...</div>;
+    return <div className="text-center text-white/40 font-mono mt-20">{eventConfig.ui.dashboard.syncingPrefix}{eventConfig.terminology.tier.toUpperCase()}_CENTER...</div>;
   }
 
   return (
@@ -92,15 +91,15 @@ export function DashboardPage() {
           <div className="max-w-2xl">
             <div className="flex items-center gap-3 mb-4">
               <span className={`px-3 py-1 rounded-sm font-mono text-xs tracking-wider ${glass.badge.live}`}>
-                {event?.status === 'live' ? `LIVE ${currentEvent.missionLabel}` : (event?.status ?? 'NO EVENT').toUpperCase()}
+                {event?.status === 'live' ? `${eventConfig.ui.dashboard.liveBadgePrefix} ${eventConfig.terminology.tier.toUpperCase()} CENTER` : (event?.status ?? 'NO EVENT').toUpperCase()}
               </span>
               <span className="font-mono text-xs text-white/50">{new Date().toISOString().split('T')[0]}</span>
             </div>
             <h1 className="text-3xl md:text-4xl font-bold text-white mb-4 leading-tight">
-              {event?.name || currentEvent.name}
+              {event?.name || eventConfig.story.title}
             </h1>
             <p className="text-lg text-white/70 leading-relaxed hover:text-white hover:drop-shadow-[0_0_12px_rgba(255,255,255,0.6)] transition-all duration-300 cursor-default">
-              {currentEvent.storyText}
+              {eventConfig.story.description}
             </p>
             {!progress && event?.status === 'live' && (
               <button
@@ -108,7 +107,7 @@ export function DashboardPage() {
                 disabled={enterEvent.isPending}
                 className="mt-6 px-5 py-3 bg-theme hover:bg-theme/[0.8] text-white rounded-lg transition-colors font-medium disabled:opacity-50"
               >
-                {enterEvent.isPending ? 'Entering...' : 'Enter Event'}
+                {enterEvent.isPending ? eventConfig.ui.dashboard.enteringEventButton : eventConfig.ui.dashboard.enterEventButton}
               </button>
             )}
           </div>
@@ -123,10 +122,10 @@ export function DashboardPage() {
         className="grid grid-cols-2 md:grid-cols-4 gap-6"
       >
         {[
-          { label: 'Your Rank', value: myData?.rank ?? 0, icon: Trophy, color: 'text-yellow-400' },
-          { label: 'Your Points', value: progress?.total_score ?? myData?.total_score ?? 0, icon: Zap, color: 'text-theme' },
-          { label: 'Tiers Cleared', value: completedTiers, icon: Target, color: 'text-purple-400' },
-          { label: 'Active Agents', value: activeAgents, icon: Shield, color: 'text-green-400' }
+          { label: eventConfig.ui.dashboard.metrics.rank, value: myData?.rank ?? 0, icon: Trophy, color: 'text-yellow-400' },
+          { label: eventConfig.ui.dashboard.metrics.points, value: progress?.total_score ?? myData?.total_score ?? 0, icon: Zap, color: 'text-theme' },
+          { label: eventConfig.ui.dashboard.metrics.tiersCleared, value: completedTiers, icon: Target, color: 'text-purple-400' },
+          { label: eventConfig.ui.dashboard.metrics.activeAgents, value: activeAgents, icon: Shield, color: 'text-green-400' }
         ].map((stat, i) => (
           <motion.div key={i} variants={fadeUp} className={`p-6 ${glass.card}`}>
             <div className="flex items-start justify-between mb-4">
@@ -147,7 +146,7 @@ export function DashboardPage() {
         <div className="lg:col-span-2 space-y-6">
           <h2 className="text-xl font-mono font-semibold text-white flex items-center gap-2 mb-8 uppercase">
             <Target className="text-theme" size={20} />
-            ACTIVE {currentEvent.tierLabel}S
+            {eventConfig.ui.dashboard.activeTiersHeading}
           </h2>
 
           <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="space-y-5">
@@ -163,7 +162,7 @@ export function DashboardPage() {
                           <Lock size={18} className="text-white/40" />
                         </div>
                         <div>
-                          <h3 className="font-semibold text-white/60">{currentEvent.tierLabel} {tier.order}: {tier.name}</h3>
+                          <h3 className="font-semibold text-white/60">{eventConfig.terminology.tier} {tier.order}: {tier.name}</h3>
                           <div className="text-sm text-white/40">{tier.base_points} PTS</div>
                         </div>
                       </div>
@@ -184,7 +183,7 @@ export function DashboardPage() {
                           </div>
                           <div>
                             <h3 className="font-semibold text-white group-hover:text-theme transition-colors">
-                              {currentEvent.tierLabel} {tier.order}: {tier.name}
+                              {eventConfig.terminology.tier} {tier.order}: {tier.name}
                             </h3>
                             <div className="text-sm text-white/60">{tier.base_points} PTS</div>
                           </div>
@@ -206,7 +205,7 @@ export function DashboardPage() {
             })}
             {tiers.length === 0 && (
               <div className={`p-7 ${glass.card} text-white/50 font-mono`}>
-                No visible tiers yet. Enter the live event or ask an admin to publish challenge tiers.
+                {eventConfig.ui.dashboard.noTiersText}
               </div>
             )}
           </motion.div>
@@ -217,10 +216,10 @@ export function DashboardPage() {
           <div className="flex items-center justify-between mb-8">
             <h2 className="text-xl font-mono font-semibold text-white flex items-center gap-2">
               <Medal className="text-theme" size={20} />
-              YOUR STANDING
+              {eventConfig.ui.dashboard.standingHeading}
             </h2>
             <Link href="/leaderboard" className="text-sm text-theme hover:text-theme/[0.8] transition-colors">
-              Full Leaderboard
+              {eventConfig.ui.dashboard.fullLeaderboardLink}
             </Link>
           </div>
 
@@ -228,17 +227,17 @@ export function DashboardPage() {
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-theme/[0.1] border border-theme/[0.3] mb-6">
               <span className="text-3xl font-mono font-bold text-theme">#{myData?.rank ?? '-'}</span>
             </div>
-            <div className="text-sm text-white/50 uppercase tracking-wider mb-2">Current Rank</div>
+            <div className="text-sm text-white/50 uppercase tracking-wider mb-2">{eventConfig.ui.dashboard.currentRankLabel}</div>
             <div className="text-2xl font-mono font-bold text-white mb-6">{progress?.total_score ?? myData?.total_score ?? 0} PTS</div>
             <div className="text-sm text-white/60 leading-relaxed">
-              Keep breaking protocols to climb the global leaderboard.
+              {eventConfig.ui.dashboard.standingSubtitle}
             </div>
           </div>
 
           <div className={`p-6 ${glass.card}`}>
             <div className="flex items-center justify-between mb-4">
-              <span className="text-sm text-white/50">Next {currentEvent.tierLabel}</span>
-              <span className="text-xs text-theme font-mono">{currentEvent.tierLabel} {Math.min(unlockedTier + 1, Math.max(tiers.length, 1))}</span>
+              <span className="text-sm text-white/50">{eventConfig.ui.dashboard.nextTierLabel}</span>
+              <span className="text-xs text-theme font-mono">{eventConfig.terminology.tier} {Math.min(unlockedTier + 1, Math.max(tiers.length, 1))}</span>
             </div>
             <div className="h-2 rounded-full bg-white/10 overflow-hidden">
               <div className="h-full bg-theme rounded-full" style={{ width: `${tiers.length ? Math.min((completedTiers / tiers.length) * 100, 100) : 0}%` }} />
@@ -249,3 +248,4 @@ export function DashboardPage() {
     </div>
   );
 }
+

@@ -6,7 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, LogOut, ChevronDown } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
 import inmobiLogo from "@assets/InMobi_Glance_Color_1784574486365.png";
-import { currentEvent } from '@/lib/theme';
+import { eventConfig } from '@/lib/event-config';
+import { getTheme } from '@/lib/theme';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -79,7 +80,8 @@ export function Layout({ children }: LayoutProps) {
   if (!user) return <>{children}</>;
 
   const isAdmin = user.role === 'admin';
-  const EventIcon = (LucideIcons as any)[currentEvent.icon] || LucideIcons.Zap;
+  const activeTheme = getTheme(eventConfig.themeId);
+  const EventIcon = (LucideIcons as any)[activeTheme.icon || ''] || LucideIcons.Zap;
 
   const navLinks = isAdmin
     ? [
@@ -89,9 +91,9 @@ export function Layout({ children }: LayoutProps) {
         { label: 'Tiers', path: '/admin/tiers' },
       ]
     : [
-        { label: 'Dashboard', path: '/dashboard' },
-        { label: 'Leaderboard', path: '/leaderboard' },
-        { label: 'Profile', path: '/profile' },
+        { label: eventConfig.terminology.dashboard, path: '/dashboard' },
+        { label: eventConfig.terminology.leaderboard, path: '/leaderboard' },
+        { label: eventConfig.terminology.profile, path: '/profile' },
       ];
 
   const isActive = (path: string) =>
@@ -109,11 +111,11 @@ export function Layout({ children }: LayoutProps) {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-[68px] flex items-center">
 
-          {/* LEFT — InMobi Glance logo */}
+          {/* LEFT — Organization logo */}
           <Link href={isAdmin ? '/admin' : '/dashboard'} className="shrink-0 flex items-center group">
             <img
               src={inmobiLogo}
-              alt="InMobi Glance"
+              alt={eventConfig.branding.organizationName}
               className="h-7 md:h-8 object-contain transition-opacity group-hover:opacity-75"
             />
           </Link>
@@ -135,12 +137,12 @@ export function Layout({ children }: LayoutProps) {
             ))}
           </nav>
 
-          {/* RIGHT — Encore logo + user dropdown (desktop) */}
+          {/* RIGHT — Event logo + user dropdown (desktop) */}
           <div className="hidden md:flex items-center gap-4 shrink-0 ml-auto">
             <UserDropdown displayName={user.displayName} role={user.role} onLogout={logout} />
             <Link href={isAdmin ? '/admin' : '/dashboard'} className="flex items-center gap-2 bg-theme/10 text-theme border border-theme/20 px-3 py-1.5 rounded-lg hover:bg-theme/20 transition-all font-semibold">
               <EventIcon size={18} />
-              <span className="text-sm">{currentEvent.name}</span>
+              <span className="text-sm">{eventConfig.story.title}</span>
             </Link>
           </div>
 
@@ -181,7 +183,7 @@ export function Layout({ children }: LayoutProps) {
             >
               {/* panel header */}
               <div className="flex items-center justify-between p-5 border-b border-theme/[0.15]">
-                <img src={inmobiLogo} alt="InMobi Glance" className="h-6 object-contain" />
+                <img src={inmobiLogo} alt={eventConfig.branding.organizationName} className="h-6 object-contain" />
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2 text-theme font-bold">
                     <EventIcon size={20} />
@@ -239,13 +241,14 @@ export function Layout({ children }: LayoutProps) {
       </AnimatePresence>
 
       {/* ── Page content ── */}
-      <main className="flex-1 pt-24 md:pt-[88px] pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full relative z-10">
+      <main className="flex-1 pt-20 md:pt-[76px] pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full relative z-10 flex flex-col">
         <AnimatePresence mode="wait">
           <motion.div
             key={location}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0, transition: { duration: 0.26 } }}
             exit={{ opacity: 0, y: -8, transition: { duration: 0.16 } }}
+            className="flex-1 flex flex-col"
           >
             {children}
           </motion.div>

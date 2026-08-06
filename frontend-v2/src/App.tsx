@@ -87,15 +87,18 @@ function Router() {
   );
 }
 
-import { currentEvent } from '@/lib/theme';
+import { eventConfig } from '@/lib/event-config';
+import { getTheme } from '@/lib/theme';
 
 function App() {
+  const activeTheme = getTheme(eventConfig.themeId);
+
   return (
     <div 
       className="h-full w-full relative"
       style={{
-        '--theme-accent-hsl': currentEvent.accentHsl,
-        '--theme-accent-color': currentEvent.accentColor,
+        '--theme-accent-hsl': activeTheme.accentHsl,
+        '--theme-accent-color': activeTheme.accentColor,
       } as React.CSSProperties}
     >
       <AuthProvider>
@@ -111,3 +114,4 @@ function App() {
 }
 
 export default App;
+
