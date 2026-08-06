@@ -1,0 +1,91 @@
+# GX-007: Accessibility & Inclusivity (A11y) Guidelines
+
+- **Document Version**: 0.1.0 (Foundation Template)
+- **Current Status**: Draft / Foundation Specification
+- **Scope**: WCAG 2.1 AA Compliance, Keyboard Traversal, Focus Management, ARIA Semantics, Contrast Ratios, and Screen Reader Standards for `frontend-v2`
+- **Ownership**: Frontend Engineering & Accessibility Architecture
+- **Primary Source Code**:
+  - [`frontend-v2/src/pages/TierPage.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx)
+  - [`frontend-v2/src/components/ui/`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/ui)
+  - [`frontend-v2/src/components/ToastProvider.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/ToastProvider.tsx)
+
+---
+
+## 1. Purpose
+
+This document establishes the accessibility standards, WCAG 2.1 AA compliance checklists, and inclusive design principles governing `frontend-v2`. It ensures that all participants—regardless of assistive technology, motor ability, or visual acuity—can navigate, converse, decrypt intel, and submit flags effectively.
+
+---
+
+## 2. Dependencies & Context
+
+### Dependencies
+- **Radix UI Primitives**: Built-in WAI-ARIA accessible primitives (`components/ui/`).
+- **Web Content Accessibility Guidelines (WCAG 2.1 AA)**: International standard for web accessibility.
+
+### Related ADRs
+- [`ADR-0010`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0010-frontend-architecture.md): Frontend Architecture
+
+### Related GE Docs
+- [`GE-001`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Gameplay Architecture
+- [`GE-003`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Gameplay Assistance Engine
+
+---
+
+## 3. Core Accessibility Invariants
+
+1. **Full Keyboard Operability**: Every interactive element (inputs, buttons, cards, dialogs) must be reachable and operable via keyboard alone.
+2. **Visible Focus Indicators**: High-contrast, non-obtrusive focus rings (`focus-visible:ring-2 focus-visible:ring-theme`) on all focusable targets.
+3. **No Color-Only Information**: Status states (success, error, locked) must use text labels or icons in addition to color.
+4. **Live Region Announcements**: Dynamic chat responses, cooldown updates, and toast messages must announce to screen readers via `aria-live="polite"`.
+
+---
+
+## 4. Placeholders & Accessibility Checklists
+
+### 4.1 Keyboard Navigation & Focus Order Checklist
+- [ ] Logical `Tab` order: Navigation -> Briefing -> Chat Input -> Send -> Flag Input -> Submit -> Intel Decrypt buttons.
+- [ ] Form submission via `Enter` key without submitting empty payloads.
+- [ ] Modal / Dialog focus trapping and `Escape` key dismissal.
+<!-- TODO: Document full tab stop sequence and roving tabindex patterns -->
+
+### 4.2 ARIA Semantics & Live Regions Checklist
+- [ ] Pacing cooldown announcements: `<div aria-live="polite">` in [`TierPage.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx#L335).
+- [ ] Message feed labeled with `role="log"` or `role="region"` and `aria-label="Conversation Feed"`.
+- [ ] Toast notification container labeled with `role="status"` and `aria-live="polite"`.
+- [ ] Unlabeled icon-only buttons include explicit `aria-label` attributes.
+<!-- TODO: Document complete ARIA tree and role mapping -->
+
+### 4.3 Color Contrast & Visual Clarity Checklist
+- [ ] Normal text contrast ratio $\ge 4.5:1$ against dark background (`#08090C`).
+- [ ] Large text ($\ge 18\text{pt}$ / $24\text{px}$) contrast ratio $\ge 3:1$.
+- [ ] UI component boundaries and graphical objects contrast $\ge 3:1$.
+<!-- TODO: Document color contrast audit table for all dynamic accent themes -->
+
+### 4.4 Motion Reduction Checklist (`prefers-reduced-motion`)
+- [ ] Interactive canvas background throttled / disabled when `prefers-reduced-motion: reduce` is active.
+- [ ] Confetti celebration converted to static announcement badge.
+- [ ] Framer Motion `transition` durations minimized to $0\text{s}$ / instant fade.
+<!-- TODO: Document CSS media query and React hook implementations for reduced motion -->
+
+### 4.5 Screen Reader Experience Checklist
+- [ ] Target AI responses announced sequentially upon generation.
+- [ ] Locked Intel cards announce requirement: "Intel #2 Locked. Reveal Intel #1 first."
+- [ ] Flag validation errors announced immediately without page reload.
+<!-- TODO: Document VoiceOver (macOS/iOS) and NVDA (Windows) testing results -->
+
+---
+
+## 5. Future Work & Implementation Roadmap
+
+- [ ] Execute automated accessibility audits using Lighthouse and axe-core.
+- [ ] Conduct manual screen reader testing with VoiceOver and NVDA.
+- [ ] Add skip-to-content links for keyboard users on main layout.
+
+---
+
+## 6. TODO
+
+- [ ] **TODO-GX-007-01**: Implement automated a11y linting in CI/CD pipeline (`eslint-plugin-jsx-a11y`).
+- [ ] **TODO-GX-007-02**: Audit all form inputs for explicit `<label>` or `aria-labelledby` associations.
+- [ ] **TODO-GX-007-03**: Create a11y testing matrix across browsers (Chrome, Firefox, Safari) and screen readers.
