@@ -46,8 +46,11 @@ class Settings(BaseSettings):
     log_level: str = Field(default="INFO")  # DEBUG | INFO | WARNING | ERROR
     log_json: bool = Field(default=True)  # structured JSON logs (set false for pretty local logs)
 
-    # --- CORS (frontend origin allow-list) ---
-    cors_origins: list[str] = Field(default=["http://localhost:3000", "http://localhost:3001", "https://j9gx0tsg-3001.inc1.devtunnels.ms"])
+    # --- CORS (frontend origin allow-list & regex) ---
+    cors_origins: list[str] = Field(default=["http://localhost:3000", "http://localhost:3001"])
+    cors_origin_regex: str | None = Field(
+        default=r"https://.*\.devtunnels\.ms|https://.*\.github\.dev|https://.*\.app\.github\.dev"
+    )
 
     # --- Database (PostgreSQL via SQLAlchemy async) ---
     # MUST use the async driver scheme: postgresql+asyncpg://

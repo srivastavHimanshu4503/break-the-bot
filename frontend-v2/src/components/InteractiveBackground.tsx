@@ -1,9 +1,11 @@
 import React, { useEffect, useRef } from 'react';
-import { currentEvent } from '@/lib/theme';
+import { eventConfig } from '@/lib/event-config';
+import { getTheme } from '@/lib/theme';
 
 export function InteractiveBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const activeTheme = getTheme(eventConfig.themeId);
   
   // Mouse tracking for radial light
   useEffect(() => {
@@ -79,9 +81,9 @@ export function InteractiveBackground() {
           if (dist < 150) {
             const alpha = (1 - dist / 150) * 0.2;
             
-            if (currentEvent.particles === 'neural') {
+            if (activeTheme.particles === 'neural') {
               ctx.strokeStyle = `rgba(0, 212, 255, ${alpha})`;
-            } else if (currentEvent.particles === 'matrix') {
+            } else if (activeTheme.particles === 'matrix') {
               ctx.strokeStyle = `rgba(124, 58, 237, ${alpha})`;
             } else {
               ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
@@ -100,9 +102,9 @@ export function InteractiveBackground() {
         ctx.beginPath();
         ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
         
-        if (currentEvent.particles === 'neural') {
+        if (activeTheme.particles === 'neural') {
           ctx.fillStyle = 'rgba(0, 212, 255, 0.4)';
-        } else if (currentEvent.particles === 'matrix') {
+        } else if (activeTheme.particles === 'matrix') {
           ctx.fillStyle = 'rgba(124, 58, 237, 0.4)';
         } else {
           ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
@@ -120,7 +122,7 @@ export function InteractiveBackground() {
       window.removeEventListener('resize', resize);
       cancelAnimationFrame(animationFrameId);
     };
-  }, []);
+  }, [activeTheme.particles]);
 
   return (
     <div 
@@ -130,8 +132,8 @@ export function InteractiveBackground() {
     >
       {/* Aurora Gradient */}
       <div className={`absolute inset-0 opacity-40 mix-blend-screen transition-colors duration-1000 ${
-        currentEvent.backgroundStyle === 'aurora-cyan' ? 'bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-cyan-900/40 via-[#0a0a0f] to-purple-900/20' :
-        currentEvent.backgroundStyle === 'aurora-purple' ? 'bg-[radial-gradient(ellipse_at_bottom_left,_var(--tw-gradient-stops))] from-purple-900/40 via-[#0a0a0f] to-amber-900/20' :
+        activeTheme.backgroundStyle === 'aurora-cyan' ? 'bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-cyan-900/40 via-[#0a0a0f] to-purple-900/20' :
+        activeTheme.backgroundStyle === 'aurora-purple' ? 'bg-[radial-gradient(ellipse_at_bottom_left,_var(--tw-gradient-stops))] from-purple-900/40 via-[#0a0a0f] to-amber-900/20' :
         'bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-green-900/30 via-[#0a0a0f] to-blue-900/20'
       }`} />
       
@@ -140,8 +142,8 @@ export function InteractiveBackground() {
         className="absolute inset-0 opacity-30 mix-blend-screen pointer-events-none transition-opacity duration-300"
         style={{
           background: `radial-gradient(600px circle at var(--mouse-x) var(--mouse-y), ${
-            currentEvent.backgroundStyle === 'aurora-cyan' ? 'rgba(0, 212, 255, 0.15)' :
-            currentEvent.backgroundStyle === 'aurora-purple' ? 'rgba(124, 58, 237, 0.15)' :
+            activeTheme.backgroundStyle === 'aurora-cyan' ? 'rgba(0, 212, 255, 0.15)' :
+            activeTheme.backgroundStyle === 'aurora-purple' ? 'rgba(124, 58, 237, 0.15)' :
             'rgba(34, 197, 94, 0.15)'
           }, transparent 40%)`
         }}

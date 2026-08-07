@@ -8,6 +8,7 @@ chat use case in a later phase.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
@@ -16,10 +17,30 @@ from app.domain.entities.message import Message
 from app.domain.value_objects.message_role import MessageRole
 
 
+@dataclass(frozen=True)
+class MessageEntry:
+    """A message turn with its deterministic sequence position."""
+    message: Message
+    position: int
+
+
+@dataclass(frozen=True)
+class ConversationHistory:
+    """Domain snapshot of a conversation and its ordered messages."""
+    conversation: Conversation
+    entries: list[MessageEntry]
+
+
 class ConversationRepository(Protocol):
     async def get_by_participation_and_tier(
         self, participation_id: UUID, tier_id: UUID
     ) -> Conversation | None: ...
+
+    async def get_history(
+        self, participation_id: UUID, tier_id: UUID
+    ) -> ConversationHistory | None:
+        """Return the conversation snapshot and its ordered message entries, or None."""
+        ...
 
     async def create(self, *, participation_id: UUID, tier_id: UUID) -> Conversation:
         """Create a new (empty) conversation for a participant's tier attempt."""

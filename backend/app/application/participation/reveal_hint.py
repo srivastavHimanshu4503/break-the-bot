@@ -9,6 +9,7 @@ new reveal is recorded.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from uuid import UUID
 
 from app.application.participation.errors import (
@@ -30,6 +31,40 @@ from app.domain.ports.competition import (
 from app.domain.ports.unit_of_work import UnitOfWork
 
 
+@dataclass(frozen=True)
+class RevealHintResult:
+    """Gameplay outcome of revealing a hint.
+
+    Wraps the revealed Hint entity and provides gameplay awareness:
+    whether it was already revealed, the penalty points applied on this operation,
+    and a human-readable gameplay message.
+    """
+    hint: Hint
+    already_revealed: bool = False
+    penalty_applied: int = 0
+    message: str = ""
+
+    @property
+    def id(self) -> UUID:
+        return self.hint.id
+
+    @property
+    def tier_id(self) -> UUID:
+        return self.hint.tier_id
+
+    @property
+    def order(self) -> int:
+        return self.hint.order
+
+    @property
+    def text(self) -> str:
+        return self.hint.text
+
+    @property
+    def penalty_points(self) -> int:
+        return self.hint.penalty_points
+
+
 class RevealHint:
     def __init__(
         self,
@@ -47,7 +82,7 @@ class RevealHint:
         self._reveals = reveals
         self._uow = uow
 
-    async def execute(self, *, user_id: UUID, tier_id: UUID, hint_id: UUID) -> Hint:
+    async def execute(self, *, user_id: UUID, tier_id: UUID, hint_id: UUID) -> RevealHintResult:
         event = await self._events.get_live()
         if event is None:
             raise NoLiveEventError("There is no live event.")
@@ -73,9 +108,14 @@ class RevealHint:
             r.hint_id for r in await self._reveals.list_for_participation(participation.id)
         }
 
-        # Idempotent: re-revealing an already-revealed hint returns its text, no error, no write.
+        # Idempotent: re-revealing an already-revealed hint returns its text, no error, no write, no additional penalty.
         if hint.id in revealed_ids:
-            return hint
+            return RevealHintResult(
+                hint=hint,
+                already_revealed=True,
+                penalty_applied=0,
+                message="Hint already revealed. No additional penalty applied.",
+            )
 
         # Sequential gate: every hint of this tier with a LOWER order must already be revealed.
         # Compared by order (not contiguous numbering), so gaps in `order` are handled correctly.
@@ -85,4 +125,11 @@ class RevealHint:
 
         await self._reveals.reveal(participation_id=participation.id, hint_id=hint_id)
         await self._uow.commit()
-        return hint
+
+        return RevealHintResult(
+            hint=hint,
+            already_revealed=False,
+            penalty_applied=hint.penalty_points,
+            message=f"Hint revealed successfully. Penalty applied: {hint.penalty_points} points.",
+        )
+

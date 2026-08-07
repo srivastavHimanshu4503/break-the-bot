@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Target, Info, Shield, ArrowRight, ArrowLeft } from 'lucide-react';
 import { api } from '@/lib/api';
 import { glass } from '@/lib/glass';
+import { eventConfig } from '@/lib/event-config';
 
 import intro1 from '@/assets/nexus-incident/event-intro-1.png';
 import intro2 from '@/assets/nexus-incident/event-intro-2.png';
@@ -52,13 +53,13 @@ export function EventProloguePage() {
   const eventQuery = useQuery({ queryKey: ['event'], queryFn: api.event });
   const event = eventQuery.data;
 
-  const enterEvent = useMutation({
+  const enterEventMutation = useMutation({
     mutationFn: api.enterEvent,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['progress'] });
       void queryClient.invalidateQueries({ queryKey: ['tiers'] });
       void queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
-      setLocation('/dashboard');
+      setLocation('/tier/1');
     },
   });
 
@@ -66,7 +67,7 @@ export function EventProloguePage() {
     if (eventId) {
       localStorage.setItem(`prologue_completed_${eventId}`, 'true');
     }
-    enterEvent.mutate();
+    enterEventMutation.mutate();
   };
 
   const nextSlide = () => {
@@ -96,7 +97,7 @@ export function EventProloguePage() {
     if (currentSlide === slides.length - 1) return;
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev < slides.length - 1 ? prev + 1 : prev));
-    }, 5000); // 5 seconds per slide
+    }, 5000);
     return () => clearInterval(timer);
   }, [currentSlide]);
 
@@ -113,9 +114,9 @@ export function EventProloguePage() {
       <div className="flex justify-between items-center px-2">
         <div className="flex items-center gap-2">
           <span className={`px-3 py-1 rounded-sm font-mono text-xs tracking-wider ${glass.badge.live}`}>
-            MISSION BRIEFING
+            {eventConfig.story.prologueTitle}
           </span>
-          <span className="font-mono text-xs text-white/50">{event?.name || 'Unknown Event'}</span>
+          <span className="font-mono text-xs text-white/50">{event?.name || eventConfig.story.title}</span>
         </div>
         <button
           onClick={handleBeginMission}
@@ -211,10 +212,10 @@ export function EventProloguePage() {
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   onClick={handleBeginMission}
-                  disabled={enterEvent.isPending}
+                  disabled={enterEventMutation.isPending}
                   className="px-8 py-4 bg-theme hover:bg-theme/[0.8] text-white rounded-lg transition-colors font-bold text-lg disabled:opacity-50 flex items-center gap-3 shadow-[0_0_30px_rgba(var(--theme-accent-color),0.3)]"
                 >
-                  {enterEvent.isPending ? 'DEPLOYING...' : 'BEGIN MISSION'}
+                  {enterEventMutation.isPending ? 'DEPLOYING...' : 'BEGIN MISSION'}
                   <ChevronRight size={24} />
                 </motion.button>
               ) : (
@@ -233,3 +234,4 @@ export function EventProloguePage() {
     </div>
   );
 }
+

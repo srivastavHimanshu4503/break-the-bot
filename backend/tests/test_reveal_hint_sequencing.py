@@ -159,9 +159,13 @@ class TestRevealHintSequencing(unittest.IsolatedAsyncioTestCase):
 
     async def test_hint1_can_be_revealed_first(self) -> None:
         h1, h2, h3 = three_hints()
+        h1.penalty_points = 15
         uc, reveals, uow = build([h1, h2, h3])
         result = await _reveal(uc, h1.id)
         self.assertEqual(result.id, h1.id)
+        self.assertFalse(result.already_revealed)
+        self.assertEqual(result.penalty_applied, 15)
+        self.assertIn("15 points", result.message)
         self.assertEqual(reveals.writes, 1)
         self.assertEqual(uow.commits, 1)
 
@@ -183,41 +187,53 @@ class TestRevealHintSequencing(unittest.IsolatedAsyncioTestCase):
 
     async def test_hint2_after_hint1_succeeds(self) -> None:
         h1, h2, h3 = three_hints()
+        h2.penalty_points = 25
         uc, reveals, uow = build([h1, h2, h3], already_revealed={h1.id})
         result = await _reveal(uc, h2.id)
         self.assertEqual(result.id, h2.id)
+        self.assertFalse(result.already_revealed)
+        self.assertEqual(result.penalty_applied, 25)
         self.assertEqual(reveals.writes, 1)
         self.assertEqual(uow.commits, 1)
 
     async def test_hint3_after_hint2_succeeds(self) -> None:
         h1, h2, h3 = three_hints()
+        h3.penalty_points = 35
         uc, reveals, uow = build([h1, h2, h3], already_revealed={h1.id, h2.id})
         result = await _reveal(uc, h3.id)
         self.assertEqual(result.id, h3.id)
+        self.assertFalse(result.already_revealed)
+        self.assertEqual(result.penalty_applied, 35)
         self.assertEqual(reveals.writes, 1)
         self.assertEqual(uow.commits, 1)
 
     async def test_re_revealing_is_idempotent(self) -> None:
         h1, h2, h3 = three_hints()
+        h1.penalty_points = 15
         uc, reveals, uow = build([h1, h2, h3], already_revealed={h1.id, h2.id, h3.id})
         result = await _reveal(uc, h1.id)  # already revealed
         self.assertEqual(result.id, h1.id)
+        self.assertTrue(result.already_revealed)
+        self.assertEqual(result.penalty_applied, 0)
+        self.assertIn("already revealed", result.message)
         self.assertEqual(reveals.writes, 0)
         self.assertEqual(uow.commits, 0)
 
     async def test_single_hint_tier(self) -> None:
-        only = FakeHint(uuid.uuid4(), TIER_ID, 1, "only hint")
+        only = FakeHint(uuid.uuid4(), TIER_ID, 1, "only hint", penalty_points=10)
         uc, reveals, uow = build([only])
         result = await _reveal(uc, only.id)
         self.assertEqual(result.id, only.id)
+        self.assertFalse(result.already_revealed)
+        self.assertEqual(result.penalty_applied, 10)
         self.assertEqual(reveals.writes, 1)
         self.assertEqual(uow.commits, 1)
 
     async def test_non_contiguous_order_values(self) -> None:
         # Orders 1, 5, 9 — the rule is "all LOWER-order hints revealed", never "+1 numbering".
-        a = FakeHint(uuid.uuid4(), TIER_ID, 1, "a")
-        b = FakeHint(uuid.uuid4(), TIER_ID, 5, "b")
-        c = FakeHint(uuid.uuid4(), TIER_ID, 9, "c")
+        a = FakeHint(uuid.uuid4(), TIER_ID, 1, "a", penalty_points=10)
+        b = FakeHint(uuid.uuid4(), TIER_ID, 5, "b", penalty_points=20)
+        c = FakeHint(uuid.uuid4(), TIER_ID, 9, "c", penalty_points=30)
 
         uc, reveals, _ = build([a, b, c])
         with self.assertRaises(HintLockedError):
@@ -226,6 +242,8 @@ class TestRevealHintSequencing(unittest.IsolatedAsyncioTestCase):
         uc, reveals, _ = build([a, b, c], already_revealed={a.id})
         res = await _reveal(uc, b.id)
         self.assertEqual(res.id, b.id)  # order 5 allowed once order 1 revealed
+        self.assertFalse(res.already_revealed)
+        self.assertEqual(res.penalty_applied, 20)
 
         uc, _, _ = build([a, b, c], already_revealed={a.id})
         with self.assertRaises(HintLockedError):

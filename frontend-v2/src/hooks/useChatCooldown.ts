@@ -4,9 +4,11 @@ import {
   COOLDOWN_DURATION_SECONDS,
   COOLDOWN_STORAGE_KEY,
 } from '@/lib/constants';
+import { eventConfig } from '@/lib/event-config';
 
 export { COOLDOWN_DURATION_SECONDS, COOLDOWN_STORAGE_KEY };
 export type ChatLifecycleState = 'READY' | 'GENERATING' | 'COOLDOWN';
+
 
 export interface UseChatCooldownReturn {
   state: ChatLifecycleState;
@@ -165,9 +167,9 @@ export function useChatCooldown(
 
   let statusMessage: string | null = null;
   if (state === 'GENERATING') {
-    statusMessage = 'Nexus AI is analyzing your request...';
+    statusMessage = eventConfig.ui.tier.analyzingMessage;
   } else if (state === 'COOLDOWN') {
-    statusMessage = `Analyze the response. Next prompt available in ${secondsLeft}s`;
+    statusMessage = eventConfig.ui.tier.cooldownNotice(secondsLeft);
   }
 
   return {

@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import Lanyard from '@/components/Lanyard';
 import { useBadgeImage } from '@/components/badge/useBadgeImage';
-import { currentEvent } from '@/lib/theme';
+import { eventConfig } from '@/lib/event-config';
 
 export function ProfilePage() {
   const { user, setAuthenticatedUser } = useAuth();
@@ -18,9 +18,9 @@ export function ProfilePage() {
   const [message, setMessage] = useState('');
   
   const { frontUrl, backUrl } = useBadgeImage({
-    displayName: user?.displayName || user?.username || 'Operative',
+    displayName: user?.displayName || user?.username || eventConfig.branding.playerTitle,
     role: user?.role || 'Agent',
-    eventName: currentEvent.name.toUpperCase(),
+    eventName: eventConfig.story.title.toUpperCase(),
     level: `LEVEL ${progressQuery.data?.current_unlocked_tier || 1}`,
     uid: user?.id ? `BTB-${String(user.id).slice(0, 8)}` : 'BTB-00000000'
   });
@@ -29,10 +29,10 @@ export function ProfilePage() {
     mutationFn: () => api.updateDisplayName(displayName.trim()),
     onSuccess: (profile) => {
       setAuthenticatedUser(profile);
-      setMessage('Identity updated.');
+      setMessage(eventConfig.ui.profile.identityUpdatedMessage);
       void queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
     },
-    onError: (error) => setMessage(error instanceof Error ? error.message : 'Unable to update identity.'),
+    onError: (error) => setMessage(error instanceof Error ? error.message : eventConfig.ui.profile.identityUpdateErrorMessage),
   });
 
   const handleSave = (e: React.FormEvent) => {
@@ -47,7 +47,7 @@ export function ProfilePage() {
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12">
       <h1 className="text-2xl font-bold text-white uppercase tracking-widest opacity-80 mb-4">
-        Operative Profile
+        {eventConfig.ui.profile.title}
       </h1>
 
       {/* IDENTITY VERIFICATION TERMINAL */}
@@ -77,10 +77,10 @@ export function ProfilePage() {
           <div className="absolute top-6 left-6 z-20 pointer-events-none flex flex-col items-start">
             <div className="flex items-center gap-2 text-white/80 font-mono tracking-widest uppercase text-xs mb-0.5">
               <div className="w-1.5 h-1.5 rounded-full bg-theme/50 border border-theme"></div>
-              Identity Verification Terminal
+              {eventConfig.ui.profile.terminalHeader}
             </div>
             <div className="text-white/40 font-mono tracking-widest uppercase text-[9px] pl-3.5">
-              Secure Access Interface
+              {eventConfig.ui.profile.terminalSubtitle}
             </div>
           </div>
 
@@ -114,13 +114,13 @@ export function ProfilePage() {
                 <div className="absolute w-2 h-2 rounded-full bg-green-500"></div>
                 <div className="absolute w-2 h-2 rounded-full bg-green-500 animate-ping opacity-75"></div>
               </div>
-              <div className="text-[11px] font-mono text-white/70 tracking-widest uppercase">AUTHENTICATION SIGNATURE VERIFIED</div>
+              <div className="text-[11px] font-mono text-white/70 tracking-widest uppercase">{eventConfig.ui.profile.terminalFooterAuth}</div>
             </div>
             
             <div className="flex items-center gap-2">
               <div className="w-1.5 h-1.5 rounded-full bg-theme shadow-[0_0_5px_currentColor]"></div>
               <div className="text-[10px] font-mono text-theme/80 tracking-widest uppercase">
-                {user.status === 'active' ? 'Session Active' : 'Idle'}
+                {user.status === 'active' ? eventConfig.ui.profile.sessionActive : eventConfig.ui.profile.sessionIdle}
               </div>
             </div>
           </div>
@@ -134,7 +134,7 @@ export function ProfilePage() {
         <motion.div variants={fadeUp} initial="hidden" animate="visible" className={`p-5 ${glass.card} border-white/5`}>
           <div className="text-xs text-white/50 font-mono tracking-widest uppercase mb-5 flex items-center gap-2">
             <Shield size={14} />
-            Operative Control
+            {eventConfig.ui.profile.controlHeading}
           </div>
           
           <div className="flex items-center gap-5 mb-5">
@@ -152,14 +152,14 @@ export function ProfilePage() {
           <form onSubmit={handleSave} className="space-y-4">
             <div>
               <label className="block text-[11px] font-mono text-white/40 uppercase tracking-widest mb-2">
-                Override Identity Alias
+                {eventConfig.ui.profile.overrideAliasLabel}
               </label>
               <input
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 className={`w-full px-4 py-2.5 font-mono text-sm bg-black/40 border-white/10 focus:border-theme/50 transition-colors ${glass.input}`}
-                placeholder="Enter new identity..."
+                placeholder={eventConfig.ui.profile.overrideAliasPlaceholder}
               />
             </div>
             <button 
@@ -167,7 +167,7 @@ export function ProfilePage() {
               disabled={updateName.isPending || displayName.trim() === user.displayName}
               className="w-full px-5 py-2.5 bg-theme/10 hover:bg-theme/20 border border-theme/30 text-theme rounded-lg font-mono text-[11px] uppercase tracking-widest transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {updateName.isPending ? 'Syncing...' : 'Update Identity'}
+              {updateName.isPending ? eventConfig.ui.profile.updatingIdentityButton : eventConfig.ui.profile.updateIdentityButton}
             </button>
             {message && (
               <div className="text-[11px] text-theme font-mono mt-3 text-center tracking-wide">
@@ -181,12 +181,12 @@ export function ProfilePage() {
         <motion.div variants={fadeUp} initial="hidden" animate="visible" className={`p-5 flex flex-col gap-4 ${glass.card} border-white/5`}>
           <div className="text-xs text-white/50 font-mono tracking-widest uppercase mb-2 flex items-center gap-2">
             <Trophy size={14} />
-            Mission Telemetry
+            {eventConfig.ui.profile.telemetryHeading}
           </div>
           
           <div className="flex-1 p-4 rounded-lg bg-black/40 border border-white/5 flex flex-col justify-center relative overflow-hidden group">
             <div className="absolute inset-0 bg-gradient-to-r from-theme/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <div className="text-[11px] text-white/40 font-mono uppercase tracking-widest mb-1.5">Total Experience Points</div>
+            <div className="text-[11px] text-white/40 font-mono uppercase tracking-widest mb-1.5">{eventConfig.ui.profile.totalPointsLabel}</div>
             <div className="text-4xl font-mono font-bold text-theme tracking-tighter">
               {progressQuery.data?.total_score ?? 0}
             </div>
@@ -194,7 +194,7 @@ export function ProfilePage() {
 
           <div className="flex-1 p-4 rounded-lg bg-black/40 border border-white/5 flex flex-col justify-center relative overflow-hidden group">
             <div className="absolute inset-0 bg-gradient-to-r from-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <div className="text-[11px] text-white/40 font-mono uppercase tracking-widest mb-1.5">Missions Cleared</div>
+            <div className="text-[11px] text-white/40 font-mono uppercase tracking-widest mb-1.5">{eventConfig.ui.profile.missionsClearedLabel}</div>
             <div className="text-4xl font-mono font-bold text-purple-400 tracking-tighter">
               {Math.max(0, (progressQuery.data?.current_unlocked_tier ?? 1) - 1)}
             </div>
@@ -204,4 +204,5 @@ export function ProfilePage() {
     </div>
   );
 }
+
 

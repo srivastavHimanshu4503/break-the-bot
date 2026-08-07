@@ -344,24 +344,6 @@ def get_reveal_hint_use_case(
     )
 
 
-def get_tier_detail_use_case(
-    events: EventRepository = Depends(get_event_repository),
-    participations: ParticipationRepository = Depends(get_participation_repository),
-    tiers: TierRepository = Depends(get_tier_repository),
-    hints: HintRepository = Depends(get_hint_repository),
-    reveals: HintRevealRepository = Depends(get_hint_reveal_repository),
-) -> GetTierDetail:
-    return GetTierDetail(
-        events=events,
-        participations=participations,
-        tiers=tiers,
-        hints=hints,
-        reveals=reveals,
-    )
-
-
-# --- Chat ---
-
 def get_conversation_repository(
     session: AsyncSession = Depends(get_db),
 ) -> ConversationRepository:
@@ -372,6 +354,26 @@ def get_tier_completion_repository(
     session: AsyncSession = Depends(get_db),
 ) -> TierCompletionRepository:
     return SQLAlchemyTierCompletionRepository(session)
+
+
+def get_tier_detail_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    participations: ParticipationRepository = Depends(get_participation_repository),
+    tiers: TierRepository = Depends(get_tier_repository),
+    hints: HintRepository = Depends(get_hint_repository),
+    reveals: HintRevealRepository = Depends(get_hint_reveal_repository),
+    conversations: ConversationRepository = Depends(get_conversation_repository),
+    completions: TierCompletionRepository = Depends(get_tier_completion_repository),
+) -> GetTierDetail:
+    return GetTierDetail(
+        events=events,
+        participations=participations,
+        tiers=tiers,
+        hints=hints,
+        reveals=reveals,
+        conversations=conversations,
+        completions=completions,
+    )
 
 
 def get_restart_event_use_case(

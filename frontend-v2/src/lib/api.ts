@@ -58,16 +58,41 @@ export interface ParticipantTier {
   objective: ObjectiveInfo;
 }
 
+export interface MessageState {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  position: number;
+  created_at: string | null;
+}
+
+export interface ConversationState {
+  id: string;
+  messages: MessageState[];
+}
+
+export interface CompletionState {
+  id: string;
+  base_points: number;
+  penalty_points: number;
+  awarded_points: number;
+  solved_at: string;
+}
+
 export interface HintState {
   id: string;
   order: number;
   penalty_points: number;
   revealed: boolean;
   text: string | null;
+  status?: 'locked' | 'available' | 'revealed';
+  unavailable_reason?: string | null;
 }
 
 export interface TierDetail extends ParticipantTier {
   hints: HintState[];
+  conversation?: ConversationState | null;
+  completion?: CompletionState | null;
 }
 
 export interface RevealedHint {
@@ -76,6 +101,10 @@ export interface RevealedHint {
   order: number;
   text: string;
   penalty_points: number;
+  status?: string;
+  already_revealed?: boolean;
+  penalty_applied?: number;
+  message?: string;
 }
 
 export interface ChatResponse {
