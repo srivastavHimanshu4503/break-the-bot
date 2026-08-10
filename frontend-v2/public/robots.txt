@@ -1,2 +1,7 @@
 User-agent: *
-Allow: /
+Disallow: /
+Allow: /buried
+Allow: /login
+
+# You found what the site tells machines.
+# Now follow what was buried.

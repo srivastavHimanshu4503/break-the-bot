@@ -130,6 +130,15 @@ export function TierPage() {
   const tier = tierQuery.data;
   const isCompleted = tier?.completion ? true : (progressQuery.data ? order < progressQuery.data.current_unlocked_tier : false);
 
+  // Tier 9 Extraction Mechanic
+  useEffect(() => {
+    if (order === 9 && tier) {
+      if (localStorage.getItem('venom_memory') === null) {
+        localStorage.setItem('venom_memory', 'BTB{LIZARD_WHAT_REMAINS_IS_HUMAN}');
+      }
+    }
+  }, [order, tier]);
+
   // Auto-select initial active hint on tier load or update
   useEffect(() => {
     if (tier?.hints && tier.hints.length > 0) {

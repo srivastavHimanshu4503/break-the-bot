@@ -16,6 +16,7 @@ import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
 import { AdminEventsPage } from '@/pages/admin/AdminEventsPage';
 import { AdminTiersPage } from '@/pages/admin/AdminTiersPage';
 import { AdminHintsPage } from '@/pages/admin/AdminHintsPage';
+import { BuriedPage } from '@/pages/BuriedPage';
 
 function ProtectedRoute({ component: Component, adminOnly = false }: { component: React.ComponentType, adminOnly?: boolean }) {
   const { user, isLoading } = useAuth();
@@ -52,7 +53,7 @@ function Router() {
     if (isLoading) return;
     if (user && (location === '/' || location === '/login')) {
       setLocation(user.role === 'admin' ? '/admin' : '/dashboard');
-    } else if (!user && location !== '/login') {
+    } else if (!user && location !== '/login' && location !== '/buried') {
       setLocation('/login');
     }
   }, [user, isLoading, location, setLocation]);
@@ -61,6 +62,7 @@ function Router() {
     <Layout>
       <Switch>
         <Route path="/login" component={LoginPage} />
+        <Route path="/buried" component={BuriedPage} />
         
         {/* Player Routes */}
         <Route path="/dashboard" component={() => <ProtectedRoute component={DashboardPage} />} />

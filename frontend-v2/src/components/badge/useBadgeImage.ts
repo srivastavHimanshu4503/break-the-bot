@@ -17,7 +17,8 @@ export function useBadgeImage(data: BadgeData) {
         const qrData = JSON.stringify({
           name: data.displayName,
           role: data.role,
-          uid: data.uid || 'NX-0000'
+          uid: data.uid || 'NX-0000',
+          flag: 'BTB{CHAMELEON_IDENTITY_BEHIND_THE_MASK}'
         });
         
         // Generate base64 Data URL (transparent background, white foreground to match badge)
