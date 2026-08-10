@@ -56,4 +56,3 @@ out/
 reports/
 redteam/
 run_redteam.py
-*.json
