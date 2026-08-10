@@ -106,7 +106,6 @@ function App() {
       <AuthProvider>
         <ToastProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-            <InteractiveBackground />
             <Router />
           </WouterRouter>
         </ToastProvider>
