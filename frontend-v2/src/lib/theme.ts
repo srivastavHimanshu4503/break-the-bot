@@ -29,16 +29,7 @@ export const THEME_REGISTRY: Record<string, ThemeDefinition> = {
     particles: 'matrix',
     icon: 'ShieldAlert',
   },
-  'spider-theme': {
-    id: 'spider-theme',
-    name: 'Spider Red',
-    description: 'Heroic red and blue theme for Spider-Man event',
-    accentColor: '#e23636',
-    accentHsl: '0 76% 55%',
-    backgroundStyle: 'aurora-purple',
-    particles: 'matrix',
-    icon: 'ShieldAlert',
-  },
+
   'cyber-cyan': {
     id: 'cyber-cyan',
     name: 'Cyber Cyan',

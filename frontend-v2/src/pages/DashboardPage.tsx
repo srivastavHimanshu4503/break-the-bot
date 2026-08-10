@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useLocation } from 'wouter';
-import { Trophy, Target, Zap, Shield, ChevronRight, Lock, Medal, Skull, Bug } from 'lucide-react';
+import { Trophy, Target, Zap, Shield, ChevronRight, Lock, Medal, Skull, Bug, Network } from 'lucide-react';
 import { glass } from '@/lib/glass';
 import { staggerContainer, fadeUp } from '@/lib/animations';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
