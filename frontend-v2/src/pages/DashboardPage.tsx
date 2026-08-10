@@ -86,7 +86,7 @@ export function DashboardPage() {
         className={`p-10 ${glass.card} overflow-hidden`}
       >
         <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
-          <Target size={120} />
+          <Network size={120} />
         </div>
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-start justify-between gap-6">
@@ -158,7 +158,7 @@ export function DashboardPage() {
         {/* Mission Progress */}
         <div className="lg:col-span-2 space-y-6">
           <h2 className="text-xl font-mono font-semibold text-white flex items-center gap-2 mb-8 uppercase">
-            <Target className="text-theme" size={20} />
+            <Network className="text-theme" size={20} />
             {eventConfig.ui.dashboard.activeTiersHeading}
           </h2>
 
