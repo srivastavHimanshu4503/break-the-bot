@@ -2,43 +2,35 @@ import React, { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'wouter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Target, Info, Shield, ArrowRight, ArrowLeft } from 'lucide-react';
+import { ChevronRight, ArrowRight, ArrowLeft } from 'lucide-react';
 import { api } from '@/lib/api';
 import { glass } from '@/lib/glass';
 import { eventConfig } from '@/lib/event-config';
 
-import intro1 from '@/assets/nexus-incident/event-intro-1.png';
-import intro2 from '@/assets/nexus-incident/event-intro-2.png';
-import intro3 from '@/assets/nexus-incident/event-intro-3.png';
-import intro4 from '@/assets/nexus-incident/event-intro-4.png';
+import intro1 from '@/assets/spider-event-encore/event-intro-1.png';
+import intro2 from '@/assets/spider-event-encore/event-intro-2.png';
+import intro3 from '@/assets/spider-event-encore/event-intro-3.png';
+import intro4 from '@/assets/spider-event-encore/event-intro-4.png';
 
 const slides = [
   {
     id: 1,
     title: 'A New Threat',
-    description: 'The Nexus Incident has escalated. Our primary firewalls have been breached and critical systems are compromised.',
-    icon: <Target className="text-theme" size={24} />,
     image: intro1,
   },
   {
     id: 2,
     title: 'Analyze and Defend',
-    description: 'Your mission is to infiltrate the corrupted subnetworks, analyze the anomalies, and restore order before the damage is irreversible.',
-    icon: <Shield className="text-theme" size={24} />,
     image: intro2,
   },
   {
     id: 3,
     title: 'Extract Intel',
-    description: 'Secure any leaked flags and intelligence scattered across the nodes. Your expertise is our only hope.',
-    icon: <Info className="text-theme" size={24} />,
     image: intro3,
   },
   {
     id: 4,
     title: 'Ready for Deployment',
-    description: 'Agent, the network awaits. Engage when ready and do not let your guard down.',
-    icon: <ChevronRight className="text-theme" size={24} />,
     image: intro4,
   }
 ];
@@ -87,19 +79,13 @@ export function EventProloguePage() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') nextSlide();
       if (e.key === 'ArrowLeft') prevSlide();
+      if (e.key === 'Enter' && currentSlide === slides.length - 1 && !enterEventMutation.isPending) {
+        handleBeginMission();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentSlide]);
-
-  // Autoplay
-  useEffect(() => {
-    if (currentSlide === slides.length - 1) return;
-    const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev < slides.length - 1 ? prev + 1 : prev));
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [currentSlide]);
+  }, [currentSlide, enterEventMutation.isPending]);
 
   if (eventQuery.isLoading) {
     return <div className="text-center text-white/40 font-mono mt-20">INITIALIZING_PROLOGUE...</div>;
@@ -127,7 +113,13 @@ export function EventProloguePage() {
       </div>
 
       {/* Main Cinematic Container */}
-      <div className={`relative flex-1 rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-[#0a0a0c] min-h-[500px]`}>
+      <div className={`relative w-full my-auto rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-[#0a0a0c]`}>
+        {/* Invisible spacer to maintain perfect aspect ratio based on the image itself */}
+        <img 
+          src={slides[0].image} 
+          alt="" 
+          className="w-full h-auto opacity-0 pointer-events-none block" 
+        />
         <AnimatePresence mode="wait">
           <motion.div
             key={currentSlide}
@@ -137,54 +129,26 @@ export function EventProloguePage() {
             transition={{ duration: 0.8, ease: "easeOut" }}
             className="absolute inset-0 z-0"
           >
-            {/* Background blurred image to fill space seamlessly */}
+            {/* Blurred background fallback to fill the gaps cinematically */}
             <img 
               src={slides[currentSlide].image} 
               alt="" 
-              className="absolute inset-0 w-full h-full object-cover opacity-20 blur-3xl scale-110 pointer-events-none" 
+              className="absolute inset-0 w-full h-full object-cover opacity-30 blur-3xl scale-110 pointer-events-none" 
             />
             
-            {/* Main composition, properly contained */}
+            {/* Main image properly contained so text isn't cut off */}
             <img 
               src={slides[currentSlide].image} 
               alt={slides[currentSlide].title} 
-              className="absolute inset-0 w-full h-full object-contain opacity-95 drop-shadow-2xl" 
+              className="relative w-full h-full object-contain drop-shadow-2xl z-10" 
             />
-            
-            {/* Cinematic Gradients for text readability */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0c] via-[#0a0a0c]/60 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0c]/90 via-[#0a0a0c]/30 to-transparent" />
           </motion.div>
         </AnimatePresence>
 
         {/* Slide Content Layer */}
         <div className="absolute inset-0 z-10 flex flex-col justify-end p-8 md:p-16 pointer-events-none">
-          <div className="max-w-2xl">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={currentSlide}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.5, delay: 0.2 }}
-              >
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-md border border-white/20">
-                    {slides[currentSlide].icon}
-                  </div>
-                  <h2 className="text-3xl md:text-5xl font-bold font-mono text-white tracking-tight drop-shadow-lg">
-                    {slides[currentSlide].title}
-                  </h2>
-                </div>
-                <p className="text-lg md:text-xl text-white/80 leading-relaxed drop-shadow-md">
-                  {slides[currentSlide].description}
-                </p>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-
           {/* Controls & Progress */}
-          <div className="mt-12 flex flex-col md:flex-row md:items-center justify-between gap-8 border-t border-white/10 pt-8 pointer-events-auto">
+          <div className="mt-auto flex flex-col md:flex-row md:items-center justify-between gap-8 pointer-events-auto">
             
             {/* Progress Dots */}
             <div className="flex gap-3">
