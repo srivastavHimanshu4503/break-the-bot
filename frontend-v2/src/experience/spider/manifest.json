@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json.breakthebot.io/schemas/experience-v1.json",
+  "id": "spider-event",
+  "name": "Spider-Man: Save New York",
+  "version": "1.0.0",
+  "schemaVersion": "1.0",
+  "minimumFrontendVersion": "2.1.0",
+  "themeId": "spider-theme",
+  "description": "Stop Spider-Man's greatest enemies who have taken over the AI terminals and recover the stolen Web Keys.",
+  "author": "Security Engineering Team",
+  "modules": {
+    "branding": "./branding.json",
+    "story": "./story.json",
+    "terminology": "./terminology.json",
+    "ui": "./ui.json",
+    "assets": "./assets.json"
+  }
+}

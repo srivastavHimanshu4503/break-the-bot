@@ -1,0 +1,15 @@
+{
+  "branding": {
+    "primaryLogo": "InMobi_Glance_Color_1784574486365.png",
+    "secondaryLogo": "encore-logo_1784613699898.png"
+  },
+  "introSlides": [
+    "spider-event-encore/event-intro-1.png",
+    "spider-event-encore/event-intro-2.png",
+    "spider-event-encore/event-intro-3.png",
+    "spider-event-encore/event-intro-4.png"
+  ],
+  "models": {
+    "idBadge3D": "lanyard/card.glb"
+  }
+}

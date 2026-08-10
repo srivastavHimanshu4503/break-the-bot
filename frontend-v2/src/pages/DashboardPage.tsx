@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useLocation } from 'wouter';
-import { Trophy, Target, Zap, Shield, ChevronRight, Lock, Medal } from 'lucide-react';
+import { Trophy, Target, Zap, Bug, Network, ChevronRight, Lock, Medal } from 'lucide-react';
 import { glass } from '@/lib/glass';
 import { staggerContainer, fadeUp } from '@/lib/animations';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -49,6 +49,7 @@ export function DashboardPage() {
   });
 
   const [, setLocation] = useLocation();
+  const [isDescExpanded, setIsDescExpanded] = useState<boolean>(false);
 
   const handleEnterEvent = () => {
     if (!eventQuery.data) return;
@@ -84,7 +85,7 @@ export function DashboardPage() {
         className={`p-10 ${glass.card} overflow-hidden`}
       >
         <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
-          <Target size={120} />
+          <Network size={120} />
         </div>
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-start justify-between gap-6">
@@ -98,9 +99,20 @@ export function DashboardPage() {
             <h1 className="text-3xl md:text-4xl font-bold text-white mb-4 leading-tight">
               {event?.name || eventConfig.story.title}
             </h1>
-            <p className="text-lg text-white/70 leading-relaxed hover:text-white hover:drop-shadow-[0_0_12px_rgba(255,255,255,0.6)] transition-all duration-300 cursor-default">
-              {eventConfig.story.description}
-            </p>
+            <div className="text-lg text-white/70 leading-relaxed hover:text-white hover:drop-shadow-[0_0_12px_rgba(255,255,255,0.6)] transition-all duration-300 cursor-default">
+              {eventConfig.story.description.length > 140 && !isDescExpanded 
+                ? `${eventConfig.story.description.slice(0, 140)}...` 
+                : eventConfig.story.description}
+              {eventConfig.story.description.length > 140 && (
+                <button
+                  type="button"
+                  onClick={() => setIsDescExpanded(v => !v)}
+                  className="ml-2 text-theme hover:underline font-semibold focus:outline-none text-sm inline-block"
+                >
+                  {isDescExpanded ? 'Read Less' : 'Read More'}
+                </button>
+              )}
+            </div>
             {!progress && event?.status === 'live' && (
               <button
                 onClick={handleEnterEvent}
@@ -124,8 +136,8 @@ export function DashboardPage() {
         {[
           { label: eventConfig.ui.dashboard.metrics.rank, value: myData?.rank ?? 0, icon: Trophy, color: 'text-yellow-400' },
           { label: eventConfig.ui.dashboard.metrics.points, value: progress?.total_score ?? myData?.total_score ?? 0, icon: Zap, color: 'text-theme' },
-          { label: eventConfig.ui.dashboard.metrics.tiersCleared, value: completedTiers, icon: Target, color: 'text-purple-400' },
-          { label: eventConfig.ui.dashboard.metrics.activeAgents, value: activeAgents, icon: Shield, color: 'text-green-400' }
+          { label: eventConfig.ui.dashboard.metrics.tiersCleared, value: completedTiers, icon: Network, color: 'text-purple-400' },
+          { label: eventConfig.ui.dashboard.metrics.activeAgents, value: activeAgents, icon: Bug, color: 'text-green-400' }
         ].map((stat, i) => (
           <motion.div key={i} variants={fadeUp} className={`p-6 ${glass.card}`}>
             <div className="flex items-start justify-between mb-4">
@@ -145,7 +157,7 @@ export function DashboardPage() {
         {/* Mission Progress */}
         <div className="lg:col-span-2 space-y-6">
           <h2 className="text-xl font-mono font-semibold text-white flex items-center gap-2 mb-8 uppercase">
-            <Target className="text-theme" size={20} />
+            <Network className="text-theme" size={20} />
             {eventConfig.ui.dashboard.activeTiersHeading}
           </h2>
 

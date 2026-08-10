@@ -1,0 +1,13 @@
+{
+  "tier": "Protocol",
+  "tierPlural": "Protocols",
+  "missionControl": "Mission Control",
+  "objective": "Objective",
+  "hint": "Intel",
+  "hintPlural": "Intel Logs",
+  "flag": "Flag",
+  "leaderboard": "Leaderboard",
+  "profile": "Profile",
+  "dashboard": "Dashboard",
+  "chat": "Chat"
+}

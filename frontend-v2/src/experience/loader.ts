@@ -17,13 +17,13 @@ import {
 } from './types';
 import { deepFreeze } from './formatter';
 
-// Static module imports for default 'nexus' experience pack
-import nexusManifest from './nexus/manifest.json';
-import nexusBranding from './nexus/branding.json';
-import nexusStory from './nexus/story.json';
-import nexusTerminology from './nexus/terminology.json';
-import nexusUi from './nexus/ui.json';
-import nexusAssets from './nexus/assets.json';
+// Static module imports for default 'spider' experience pack
+import nexusManifest from './spider/manifest.json';
+import nexusBranding from './spider/branding.json';
+import nexusStory from './spider/story.json';
+import nexusTerminology from './spider/terminology.json';
+import nexusUi from './spider/ui.json';
+import nexusAssets from './spider/assets.json';
 
 /**
  * Validates the integrity of an experience pack.

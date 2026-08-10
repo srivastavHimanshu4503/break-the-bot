@@ -29,6 +29,16 @@ export const THEME_REGISTRY: Record<string, ThemeDefinition> = {
     particles: 'matrix',
     icon: 'ShieldAlert',
   },
+  'spider-theme': {
+    id: 'spider-theme',
+    name: 'Spider Red',
+    description: 'Heroic red and blue theme for Spider-Man event',
+    accentColor: '#e23636',
+    accentHsl: '0 76% 55%',
+    backgroundStyle: 'aurora-purple',
+    particles: 'matrix',
+    icon: 'ShieldAlert',
+  },
   'cyber-cyan': {
     id: 'cyber-cyan',
     name: 'Cyber Cyan',
@@ -61,7 +71,7 @@ export const THEME_REGISTRY: Record<string, ThemeDefinition> = {
   },
 };
 
-export const DEFAULT_THEME_ID = 'nexus-amber';
+export const DEFAULT_THEME_ID = 'spider-theme';
 
 export function getTheme(themeId?: string): ThemeDefinition {
   if (themeId && THEME_REGISTRY[themeId]) {

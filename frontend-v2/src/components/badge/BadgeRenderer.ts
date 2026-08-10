@@ -13,9 +13,9 @@ export class BadgeRenderer {
     // Replace dynamic regions
     svg = svg.replace('{{DISPLAY_NAME}}', this.escapeXML(data.displayName || 'Operative'));
     svg = svg.replace('{{ROLE}}', this.escapeXML(data.role || 'Agent'));
-    svg = svg.replace('{{EVENT_NAME}}', this.escapeXML(data.eventName || 'NEXUS INCIDENT'));
+    svg = svg.replace('{{EVENT_NAME}}', this.escapeXML(data.eventName || 'SPIDER-MAN: SAVE NEW YORK'));
     svg = svg.replace('{{LEVEL}}', this.escapeXML(data.level || 'LEVEL 1'));
-    svg = svg.replace('{{UID}}', this.escapeXML(data.uid || 'NX-0000'));
+    svg = svg.replace('{{UID}}', this.escapeXML(data.uid || 'SM-0000'));
     
     // Default QR code transparent pixel if none provided
     const emptyQr = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
