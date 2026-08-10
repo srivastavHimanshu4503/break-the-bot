@@ -18,7 +18,7 @@ export function LeaderboardPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-12">
+    <div className="w-full space-y-12">
       <div className="flex items-center justify-between">
         <div>
           <Link href="/dashboard" className="inline-flex items-center gap-2 text-white/60 hover:text-white transition-colors mb-2 text-sm">

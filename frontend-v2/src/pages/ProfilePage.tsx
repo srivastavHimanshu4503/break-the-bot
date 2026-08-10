@@ -45,7 +45,7 @@ export function ProfilePage() {
   if (!user) return null;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 pb-12">
+    <div className="w-full space-y-8 pb-12">
       <h1 className="text-2xl font-bold text-white uppercase tracking-widest opacity-80 mb-4">
         {eventConfig.ui.profile.title}
       </h1>
