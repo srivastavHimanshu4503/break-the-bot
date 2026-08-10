@@ -17,13 +17,12 @@ import {
 } from './types';
 import { deepFreeze } from './formatter';
 
-// Static module imports for default 'nexus' experience pack
-import nexusManifest from './nexus/manifest.json';
-import nexusBranding from './nexus/branding.json';
-import nexusStory from './nexus/story.json';
-import nexusTerminology from './nexus/terminology.json';
-import nexusUi from './nexus/ui.json';
-import nexusAssets from './nexus/assets.json';
+import spiderManifest from './spider/manifest.json';
+import spiderBranding from './spider/branding.json';
+import spiderStory from './spider/story.json';
+import spiderTerminology from './spider/terminology.json';
+import spiderUi from './spider/ui.json';
+import spiderAssets from './spider/assets.json';
 
 /**
  * Validates the integrity of an experience pack.
@@ -79,12 +78,12 @@ function validateExperiencePack(pack: RawExperiencePack): void {
  */
 function loadActiveExperiencePack(): Readonly<RawExperiencePack> {
   const rawPack: RawExperiencePack = {
-    manifest: nexusManifest as ExperienceManifest,
-    branding: nexusBranding as RawBrandingModule,
-    story: nexusStory as RawStoryModule,
-    terminology: nexusTerminology as RawTerminologyModule,
-    ui: nexusUi as RawUiModule,
-    assets: nexusAssets as RawAssetsModule,
+    manifest: spiderManifest as ExperienceManifest,
+    branding: spiderBranding as RawBrandingModule,
+    story: spiderStory as RawStoryModule,
+    terminology: spiderTerminology as RawTerminologyModule,
+    ui: spiderUi as RawUiModule,
+    assets: spiderAssets as RawAssetsModule,
   };
 
   validateExperiencePack(rawPack);
