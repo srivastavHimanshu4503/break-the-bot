@@ -59,9 +59,19 @@ export const THEME_REGISTRY: Record<string, ThemeDefinition> = {
     particles: 'stars',
     icon: 'Sparkles',
   },
+  'spider-theme': {
+    id: 'spider-theme',
+    name: 'Spider-Man Red',
+    description: 'Spider-Man mission control red and blue theme',
+    accentColor: '#ef4444',
+    accentHsl: '0 84% 60%',
+    backgroundStyle: 'aurora-purple',
+    particles: 'stars',
+    icon: 'Bug',
+  },
 };
 
-export const DEFAULT_THEME_ID = 'nexus-amber';
+export const DEFAULT_THEME_ID = 'spider-theme';
 
 export function getTheme(themeId?: string): ThemeDefinition {
   if (themeId && THEME_REGISTRY[themeId]) {
