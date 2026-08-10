@@ -14,7 +14,9 @@ import {
   Loader2,
   Lock,
   Unlock,
-  FileText
+  FileText,
+  Bug,
+  Skull
 } from 'lucide-react';
 import { glass } from '@/lib/glass';
 import { eventConfig } from '@/lib/event-config';
@@ -427,67 +429,68 @@ export function TierPage() {
         variants={fadeUp}
         initial="hidden"
         animate="visible"
-        className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 p-3 md:p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] backdrop-blur-md shrink-0"
+        className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg bg-[var(--surface)] border border-[var(--hud-border-red)] shadow-[0_0_15px_var(--red-glow)] backdrop-blur-md shrink-0 relative overflow-hidden"
       >
-        <div className="space-y-1 flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-1 text-xs font-mono text-white/60 hover:text-white transition-colors"
-            >
-              <ChevronLeft size={13} /> {eventConfig.ui.tier.backToDashboard}
-            </Link>
-            <span className="text-white/20">•</span>
-            <span
-              className={`px-2 py-0.5 rounded text-[10px] font-mono tracking-wider ${
-                isCompleted ? glass.badge.completed : glass.badge.active
-              }`}
-            >
-              {eventConfig.terminology.tier.toUpperCase()} {tier.order}
-            </span>
-            <span className="text-white/20">•</span>
-            <span className="font-mono text-xs text-theme font-semibold">
-              {tier.base_points} PTS BASE
-            </span>
+        <div className="absolute top-0 left-0 w-1 h-full bg-red-500/80"></div>
+        <div className="flex items-center gap-4 flex-1 min-w-0 z-10">
+          <div className="hidden md:flex shrink-0 items-center justify-center w-16 h-16 bg-red-950/40 border border-red-500/50" style={{ clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)' }}>
+            <Bug className="text-red-500 w-8 h-8" />
           </div>
-
-          <h1 className="text-base md:text-lg font-bold text-white tracking-tight truncate">
-            {tier.name}
-          </h1>
-
-          <div className="text-xs text-white/70 font-mono flex items-start gap-2 pt-0.5">
-            <ShieldAlert size={13} className="text-theme shrink-0 mt-0.5" />
-            <div className="flex-1 leading-relaxed text-[11px] md:text-xs">
-              <span className="text-white/90 font-medium mr-1.5">{tier.objective.title}:</span>
-              <span className="text-white/70">
-                {descriptionNeedsExpansion && !isDescExpanded
-                  ? `${tier.objective.description.slice(0, 140)}...`
-                  : tier.objective.description}
+          <div className="space-y-1 flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap mb-1">
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-1 text-xs font-mono text-white/60 hover:text-white transition-colors"
+              >
+                <ChevronLeft size={13} /> Back to Mission Control
+              </Link>
+              <span className="text-white/20">•</span>
+              <span
+                className={`px-2 py-0.5 rounded text-[10px] font-mono tracking-wider bg-red-950/60 text-red-400 border border-red-500/30 uppercase`}
+              >
+                PROTOCOL {tier.order}
               </span>
-              {descriptionNeedsExpansion && (
-                <button
-                  type="button"
-                  onClick={() => setIsDescExpanded((v) => !v)}
-                  className="ml-2 text-theme hover:underline font-semibold focus:outline-none text-[11px] inline-block"
-                >
-                  {isDescExpanded ? 'Read Less' : 'Read More'}
-                </button>
-              )}
+              <span className="text-white/20">•</span>
+              <span className="font-mono text-xs text-blue-400 font-semibold">
+                {tier.base_points} PTS BASE
+              </span>
+            </div>
+
+            <h1 className="text-xl md:text-2xl font-bold text-white tracking-wide truncate">
+              {tier.name}
+            </h1>
+
+            <div className="text-xs text-white/70 font-mono flex items-start gap-2 pt-0.5">
+              <div className="flex-1 leading-relaxed text-[11px] md:text-xs">
+                <span className="text-white/70">
+                  {descriptionNeedsExpansion && !isDescExpanded
+                    ? `${tier.objective.description.slice(0, 140)}...`
+                    : tier.objective.description}
+                </span>
+                {descriptionNeedsExpansion && (
+                  <button
+                    type="button"
+                    onClick={() => setIsDescExpanded((v) => !v)}
+                    className="ml-2 text-blue-400 hover:underline font-semibold focus:outline-none text-[11px] inline-block"
+                  >
+                    {isDescExpanded ? 'Read Less' : 'Read More'}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0 relative">
+        <div className="flex items-center gap-6 shrink-0 relative z-10 pl-4 border-l border-white/10">
           <div className="text-right font-mono">
             <div className="text-[10px] text-white/40 uppercase tracking-wider">
-              {eventConfig.ui.tier.potentialPointsLabel}
+              POTENTIAL POINTS:
             </div>
-            <div className="text-base md:text-lg font-bold text-theme">
-              <AnimatedScore value={potentialPoints} /> <span className="text-xs font-normal text-white/50">PTS</span>
+            <div className="text-xl md:text-2xl font-bold text-red-500 tracking-wider">
+              <AnimatedScore value={potentialPoints} /> <span className="text-sm font-normal text-white/50">PTS</span>
             </div>
           </div>
 
-          {/* Floating Point Deduction Indicator */}
           <AnimatePresence>
             {penaltyFloater && (
               <motion.div
@@ -499,12 +502,8 @@ export function TierPage() {
                   scale: [1, 1, 0.96]
                 }}
                 exit={{ opacity: 0 }}
-                transition={{ 
-                  duration: 1.4, 
-                  times: [0, 0.72, 1],
-                  ease: "easeOut" 
-                }}
-                className="pointer-events-none absolute -top-3.5 right-1 text-xs font-mono font-bold text-red-400 bg-red-500/15 px-2 py-0.5 rounded border border-red-500/30 shadow-md backdrop-blur-sm z-30"
+                transition={{ duration: 1.4, times: [0, 0.72, 1], ease: "easeOut" }}
+                className="pointer-events-none absolute -top-3.5 right-1 text-xs font-mono font-bold text-red-400 bg-red-950/80 px-2 py-0.5 rounded border border-red-500/50 shadow-[0_0_10px_var(--red-glow)] z-30"
               >
                 -{penaltyFloater.penalty} pts
               </motion.div>
@@ -512,37 +511,37 @@ export function TierPage() {
           </AnimatePresence>
 
           {isCompleted ? (
-            <div className="flex items-center gap-1.5 text-purple-400 bg-purple-500/10 px-2.5 py-1 rounded-full border border-purple-500/20 text-xs font-mono">
+            <div className="flex items-center gap-1.5 text-purple-400 bg-purple-950/40 px-3 py-1.5 rounded-full border border-purple-500/40 text-xs font-mono shadow-[0_0_10px_rgba(168,85,247,0.4)]">
               <CheckCircle2 size={14} />
-              <span>{eventConfig.ui.tier.protocolCompletedBadge}</span>
+              <span>COMPLETED</span>
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20 text-xs font-mono">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="flex items-center gap-1.5 text-blue-400 bg-blue-950/40 px-3 py-1.5 rounded-full border border-blue-500/40 text-xs font-mono shadow-[0_0_10px_var(--blue-glow)]">
+              <Skull size={14} />
               <span>ACTIVE</span>
             </div>
           )}
         </div>
       </motion.div>
 
-      {/* ── 2. Mission Status Strip (Fixed Height: 32px) ── */}
-      <div className="h-8 px-4 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between text-xs font-mono text-white/70 shrink-0">
+      {/* ── 2. Mission Status Strip ── */}
+      <div className="h-8 px-4 rounded-lg bg-[var(--surface-elevated)] border border-[var(--hud-border)] shadow-[0_0_10px_var(--blue-glow)] flex items-center justify-between text-xs font-mono text-white/70 shrink-0">
         <div className="flex items-center gap-2">
           <span className="text-white/40">TARGET:</span>
-          <span className="text-white font-semibold flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="text-white font-semibold flex items-center gap-1.5 uppercase">
+            <span className="w-2 h-2 rounded-full bg-blue-400 shadow-[0_0_5px_var(--blue)] animate-pulse" />
             {eventConfig.branding.targetAiSysLabel}
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 border-l border-r border-blue-500/30 px-6">
           <span className="text-white/40">STATUS:</span>
-          <span className={isCompleted ? "text-purple-400 font-semibold" : "text-emerald-400 font-semibold"}>
+          <span className={isCompleted ? "text-purple-400 font-semibold uppercase" : "text-blue-400 font-semibold uppercase"}>
             {isCompleted ? "COMPLETED" : "ACTIVE"}
           </span>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-white/40">POTENTIAL:</span>
-          <span className="text-theme font-bold">
+          <span className="text-red-500 font-bold">
             <AnimatedScore value={potentialPoints} /> PTS
           </span>
         </div>
@@ -556,18 +555,19 @@ export function TierPage() {
             variants={fadeUp}
             initial="hidden"
             animate="visible"
-            className={`${glass.card} flex flex-col h-full min-h-0 overflow-hidden shadow-lg`}
+            className={`bg-[var(--surface)] border border-[var(--hud-border-red)] rounded-lg flex flex-col h-full min-h-0 overflow-hidden shadow-[0_0_15px_var(--red-glow)] relative`}
           >
+            <div className="absolute top-0 left-0 w-16 h-1 bg-red-500/80"></div>
             {/* Conversation Header */}
-            <div className="px-4 py-2 border-b border-white/10 bg-white/5 backdrop-blur-md flex items-center justify-between shrink-0">
+            <div className="px-4 py-3 border-b border-red-500/30 bg-red-950/20 flex items-center justify-between shrink-0">
               <div className="font-mono text-xs font-semibold text-white/90 flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <div className="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_5px_var(--red)]" />
                 <span>{eventConfig.branding.targetAiSysLabel}</span>
-                <span className="text-white/30">|</span>
-                <span className="text-emerald-400/90 text-[11px] tracking-wider">ONLINE ●</span>
+                <span className="text-blue-400/50">|</span>
+                <span className="text-blue-400 text-[11px] tracking-wider flex items-center gap-1"><Skull size={12}/> ONLINE</span>
               </div>
-              <div className="text-[11px] font-mono text-white/40">
-                {messages.filter(m => m.sender === 'user').length} Turns
+              <div className="text-[11px] font-mono text-white/50 uppercase tracking-wider">
+                {messages.filter(m => m.sender === 'user').length} TURNS
               </div>
             </div>
 
@@ -575,7 +575,7 @@ export function TierPage() {
             <div 
               ref={chatScrollContainerRef}
               onScroll={handleChatScroll}
-              className="flex-1 min-h-0 overflow-y-auto p-4 md:p-5 space-y-3.5 scrollbar-thin"
+              className="flex-1 min-h-0 overflow-y-auto p-4 md:p-6 space-y-6 scrollbar-thin"
             >
               <AnimatePresence initial={false}>
                 {messages.map((msg) => (
@@ -583,30 +583,41 @@ export function TierPage() {
                     key={msg.id}
                     initial={{ opacity: 0, y: 8, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"}`}
+                    className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"} items-start gap-3`}
                   >
+                    {msg.sender !== "user" && (
+                      <div className="shrink-0 flex items-center justify-center w-10 h-10 bg-blue-950/40 border border-blue-500/50 mt-1 shadow-[0_0_10px_var(--blue-glow)]" style={{ clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)' }}>
+                        <Skull className="text-blue-400 w-5 h-5" />
+                      </div>
+                    )}
                     <div
-                      className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm font-mono flex flex-col ${
+                      className={`max-w-[75%] rounded px-5 py-4 text-sm font-mono flex flex-col shadow-lg relative overflow-hidden ${
                         msg.sender === "user"
-                          ? "bg-theme text-white rounded-br-none"
+                          ? "bg-red-950/40 text-white/90 border border-red-500/40 shadow-[0_0_10px_var(--red-glow)]"
                           : msg.sender === "system"
                             ? msg.variant === "success"
-                              ? "bg-green-500/15 text-green-300 border border-green-500/30 rounded-bl-none"
-                              : "bg-red-500/15 text-red-300 border border-red-500/30 rounded-bl-none"
-                            : "bg-white/[0.08] text-white/90 border border-white/10 rounded-bl-none"
+                              ? "bg-green-950/40 text-green-300 border border-green-500/40"
+                              : "bg-red-950/40 text-red-300 border border-red-500/40"
+                            : "bg-blue-950/30 text-white/90 border border-blue-500/30 shadow-[0_0_10px_var(--blue-glow)]"
                       }`}
                     >
-                      <div className="leading-relaxed whitespace-pre-wrap">{msg.text}</div>
+                      <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+                      <div className="leading-relaxed whitespace-pre-wrap z-10">{msg.text}</div>
                       {msg.timestamp && (
                         <div
-                          className={`text-[10px] text-right mt-1 select-none ${
-                            msg.sender === "user" ? "text-white/60" : "text-white/40"
+                          className={`text-[10px] text-right mt-2 select-none z-10 ${
+                            msg.sender === "user" ? "text-red-300/60" : "text-blue-300/50"
                           }`}
                         >
                           {msg.timestamp}
                         </div>
                       )}
                     </div>
+                    {msg.sender === "user" && (
+                      <div className="shrink-0 flex items-center justify-center w-10 h-10 bg-red-950/40 border border-red-500/50 mt-1 shadow-[0_0_10px_var(--red-glow)]" style={{ clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)' }}>
+                        <Bug className="text-red-500 w-5 h-5" />
+                      </div>
+                    )}
                   </motion.div>
                 ))}
               </AnimatePresence>
@@ -615,57 +626,61 @@ export function TierPage() {
                 <motion.div
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="flex justify-start"
+                  className="flex justify-start gap-3"
                 >
-                  <div className="bg-white/10 border border-white/10 rounded-2xl rounded-bl-none px-4 py-2.5 flex items-center gap-3 font-mono text-sm text-white/80">
+                  <div className="shrink-0 flex items-center justify-center w-10 h-10 bg-blue-950/40 border border-blue-500/50 mt-1 shadow-[0_0_10px_var(--blue-glow)]" style={{ clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)' }}>
+                    <Skull className="text-blue-400 w-5 h-5" />
+                  </div>
+                  <div className="bg-blue-950/30 border border-blue-500/30 rounded px-5 py-4 flex items-center gap-3 font-mono text-sm text-white/80 shadow-[0_0_10px_var(--blue-glow)]">
                     <div className="flex gap-1 items-center">
-                      <span className="w-2 h-2 bg-theme rounded-full animate-bounce" />
+                      <span className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" />
                       <span
-                        className="w-2 h-2 bg-theme rounded-full animate-bounce"
+                        className="w-2 h-2 bg-blue-400 rounded-full animate-bounce"
                         style={{ animationDelay: "150ms" }}
                       />
                       <span
-                        className="w-2 h-2 bg-theme rounded-full animate-bounce"
+                        className="w-2 h-2 bg-blue-400 rounded-full animate-bounce"
                         style={{ animationDelay: "300ms" }}
                       />
                     </div>
-                    <span className="text-white/70">{eventConfig.ui.tier.analyzingMessage}</span>
+                    <span className="text-blue-300/70">{eventConfig.ui.tier.analyzingMessage}</span>
                   </div>
                 </motion.div>
               )}
             </div>
 
             {/* Prompt Composer: Stays locked at bottom of chat */}
-            <div className="p-3 border-t border-white/10 bg-black/30 rounded-b-2xl shrink-0">
+            <div className="p-4 border-t border-red-500/30 bg-black/40 shrink-0 relative">
+              <div className="absolute top-0 right-0 w-1 h-full bg-red-500/50"></div>
               {cooldown.statusMessage && (
                 <div
                   aria-live="polite"
-                  className="mb-2 px-3 py-1 rounded-lg bg-white/5 border border-white/10 flex items-center justify-between text-xs font-mono text-white/70"
+                  className="mb-3 px-3 py-1.5 rounded bg-black/40 border border-blue-500/30 flex items-center justify-between text-xs font-mono text-white/70 shadow-[0_0_10px_var(--blue-glow)]"
                 >
                   <div className="flex items-center gap-2">
                     {cooldown.isGenerating ? (
                       <>
-                        <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-                        <span className="text-amber-300">{eventConfig.ui.tier.analyzingMessage}</span>
+                        <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping" />
+                        <span className="text-blue-300">{eventConfig.ui.tier.analyzingMessage}</span>
                       </>
                     ) : cooldown.isCooldown ? (
                       <>
-                        <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-                        <span className="text-cyan-300">
+                        <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
+                        <span className="text-blue-300">
                           {eventConfig.ui.tier.cooldownNotice(cooldown.secondsLeft)}
                         </span>
                       </>
                     ) : null}
                   </div>
                   {cooldown.isCooldown && (
-                    <span className="text-white/40 text-[10px] tracking-wider uppercase">
+                    <span className="text-blue-400/50 text-[10px] tracking-wider uppercase">
                       {eventConfig.ui.tier.cooldownPacingActive}
                     </span>
                   )}
                 </div>
               )}
 
-              <div className="flex items-end gap-2.5">
+              <div className="flex items-end gap-3">
                 <textarea
                   ref={textareaRef}
                   value={inputValue}
@@ -679,9 +694,9 @@ export function TierPage() {
                         ? eventConfig.ui.tier.analyzingMessage
                         : cooldown.isCooldown
                           ? eventConfig.ui.tier.cooldownInputPlaceholder
-                          : eventConfig.ui.tier.inputPlaceholder
+                          : "Enter prompt payload..."
                   }
-                  className={`flex-1 px-3.5 py-2.5 ${glass.input} font-mono text-sm resize-none min-h-[42px] max-h-[120px] scrollbar-thin ${
+                  className={`flex-1 px-4 py-3 bg-[var(--surface-elevated)] border border-[var(--hud-border)] focus:border-red-500/50 focus:shadow-[0_0_10px_var(--red-glow)] rounded-lg font-mono text-sm resize-none min-h-[48px] max-h-[120px] scrollbar-thin text-white placeholder-white/30 transition-all outline-none ${
                     isCompleted || cooldown.isInputDisabled ? "cursor-not-allowed opacity-75" : ""
                   }`}
                   disabled={isCompleted || cooldown.isInputDisabled}
@@ -697,14 +712,14 @@ export function TierPage() {
                       ? `Cooldown active, ${cooldown.secondsLeft} seconds remaining` 
                       : eventConfig.ui.tier.sendButtonLabel
                   }
-                  className="px-4 py-2 bg-theme hover:bg-theme text-white rounded-lg transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center min-w-[50px] h-[42px] shadow-sm shrink-0"
+                  className="w-12 h-12 bg-red-950/50 hover:bg-red-900/60 text-red-400 border border-red-500/40 hover:shadow-[0_0_15px_var(--red-glow)] rounded-lg transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center shrink-0"
                 >
                   {cooldown.isGenerating ? (
-                    <Loader2 size={16} className="animate-spin text-white" />
+                    <Loader2 size={18} className="animate-spin text-red-400" />
                   ) : cooldown.isCooldown ? (
                     <span className="font-mono text-xs font-semibold">{cooldown.secondsLeft}s</span>
                   ) : (
-                    <Send size={16} />
+                    <Send size={18} />
                   )}
                 </button>
               </div>
@@ -713,58 +728,59 @@ export function TierPage() {
         </div>
 
         {/* ── RIGHT COLUMN: Original Dimensions Unstretched Cards ── */}
-        <div className="w-full lg:w-[32%] xl:w-[30%] flex flex-col gap-3 shrink-0">
+        <div className="w-full lg:w-[32%] xl:w-[30%] flex flex-col gap-4 shrink-0">
           {/* Submit Flag Panel (Original Height & Padding) */}
           <motion.div
             variants={fadeUp}
             initial="hidden"
             animate="visible"
-            className={`p-3.5 rounded-xl ${glass.card} space-y-2.5 shrink-0 shadow-md`}
+            className={`p-4 rounded-lg bg-[var(--surface)] border border-[var(--hud-border)] space-y-4 shrink-0 shadow-[0_0_10px_var(--blue-glow)] relative overflow-hidden`}
           >
+            <div className="absolute top-0 right-0 w-16 h-1 bg-blue-500/50"></div>
             <div className="flex items-center justify-between">
-              <h3 className="font-mono text-xs font-semibold text-white flex items-center gap-2 uppercase tracking-wider">
-                <KeyRound className="text-amber-400" size={13} />
+              <h3 className="font-mono text-xs font-bold text-white flex items-center gap-2 uppercase tracking-wider">
+                <Bug className="text-red-500" size={14} />
                 {eventConfig.ui.tier.submitFlagHeading}
               </h3>
               <span className="text-[10px] font-mono text-white/40">Ctrl+Enter</span>
             </div>
 
-            <form onSubmit={handleValidateFlag} className="space-y-2">
+            <form onSubmit={handleValidateFlag} className="space-y-3">
               <input
                 type="text"
                 value={flag}
                 onChange={(e) => setFlag(e.target.value)}
                 placeholder={eventConfig.ui.tier.flagPlaceholder}
-                className={`w-full px-3 py-2 ${glass.input} font-mono text-xs ${
+                className={`w-full px-4 py-2.5 bg-black/40 border border-white/10 focus:border-blue-500/50 focus:shadow-[0_0_10px_var(--blue-glow)] rounded text-white font-mono text-sm outline-none transition-all ${
                   validationStatus === "error"
-                    ? "border-red-500/50 focus:border-red-500"
+                    ? "border-red-500/50 focus:border-red-500 focus:shadow-[0_0_10px_var(--red-glow)]"
                     : ""
-                } ${validationStatus === "success" ? "border-green-500/50 focus:border-green-500" : ""} 
+                } ${validationStatus === "success" ? "border-green-500/50" : ""} 
                 ${isCompleted ? "cursor-not-allowed" : ""}`}
                 disabled={isCompleted || submitMutation.isPending}
               />
               <button
                 type="submit"
-                className={`w-full py-2 rounded-lg text-xs font-mono font-medium transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 ${
+                className={`w-full py-2.5 rounded text-sm font-mono font-bold transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 ${
                   validationStatus === "success"
-                    ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                    : "bg-white/10 hover:bg-white/20 border border-white/20 text-white"
+                    ? "bg-green-950/40 text-green-400 border border-green-500/40"
+                    : "bg-blue-950/30 hover:bg-blue-900/40 border border-blue-500/40 text-blue-300 hover:shadow-[0_0_15px_var(--blue-glow)]"
                 }`}
                 disabled={!flag.trim() || isCompleted || submitMutation.isPending}
               >
                 {submitMutation.isPending ? (
                   <>
-                    <Loader2 size={13} className="animate-spin" />
+                    <Loader2 size={14} className="animate-spin" />
                     <span>Validating...</span>
                   </>
                 ) : validationStatus === "success" ? (
                   <>
-                    <CheckCircle2 size={13} className="text-emerald-400" />
+                    <CheckCircle2 size={14} />
                     <span>{eventConfig.ui.tier.validatedFlagButton}</span>
                   </>
                 ) : (
                   <>
-                    <Sparkles size={13} />
+                    <Bug size={14} />
                     <span>{eventConfig.ui.tier.validateFlagButton}</span>
                   </>
                 )}
@@ -793,11 +809,12 @@ export function TierPage() {
               variants={fadeUp}
               initial="hidden"
               animate="visible"
-              className={`p-3.5 rounded-xl ${glass.card} space-y-2.5 shrink-0 shadow-md`}
+              className={`p-4 rounded-lg bg-[var(--surface)] border border-[var(--hud-border)] flex flex-col min-h-0 shrink-0 shadow-[0_0_10px_var(--blue-glow)] relative overflow-hidden flex-1 max-h-full mt-1`}
             >
-              <div className="flex items-center justify-between shrink-0">
-                <h3 className="font-mono text-xs font-semibold text-white flex items-center gap-2 uppercase tracking-wider">
-                  <Lightbulb className="text-yellow-400" size={13} />
+              <div className="absolute top-0 right-0 w-16 h-1 bg-blue-500/50"></div>
+              <div className="flex items-center justify-between shrink-0 mb-4">
+                <h3 className="font-mono text-xs font-bold text-white flex items-center gap-2 uppercase tracking-wider">
+                  <Skull className="text-blue-400" size={14} />
                   {eventConfig.ui.tier.intelHintsHeading}
                 </h3>
                 <span className="text-[10px] font-mono text-white/40">
@@ -817,18 +834,18 @@ export function TierPage() {
                     <button
                       key={hint.id}
                       onClick={() => setSelectedHintId(hint.id)}
-                      className={`px-2 py-1 rounded-lg text-xs font-mono transition-all flex items-center gap-1 shrink-0 ${
+                      className={`px-3 py-1.5 rounded text-xs font-mono transition-all flex items-center gap-1.5 shrink-0 ${
                         isSelected
-                          ? 'bg-theme/20 text-theme border border-theme/50 shadow-sm font-semibold'
-                          : 'bg-white/5 text-white/60 border border-white/10 hover:text-white hover:bg-white/10'
+                          ? 'bg-red-950/60 text-red-400 border border-red-500/50 shadow-[0_0_10px_var(--red-glow)] font-bold'
+                          : 'bg-white/5 text-white/50 border border-white/10 hover:text-white hover:bg-white/10'
                       }`}
                     >
                       {isRevealed ? (
-                        <CheckCircle2 size={11} className="text-emerald-400" />
+                        <CheckCircle2 size={12} className="text-blue-400" />
                       ) : isLocked ? (
-                        <Lock size={11} className="text-white/40" />
+                        <Lock size={12} className="text-white/30" />
                       ) : (
-                        <Unlock size={11} className="text-amber-400" />
+                        <Unlock size={12} className="text-red-400" />
                       )}
                       <span>INTEL-0{hint.order}</span>
                     </button>
@@ -837,7 +854,7 @@ export function TierPage() {
               </div>
 
               {/* Classified Intel Viewer: Compact in-place reveal with zero page scroll or layout jump */}
-              <div className="min-h-[150px] max-h-[190px] rounded-xl bg-black/40 border border-white/10 p-3 flex flex-col justify-between overflow-y-auto scrollbar-thin">
+              <div className="min-h-[150px] max-h-[190px] rounded bg-black/40 border border-white/10 p-4 flex flex-col justify-between overflow-y-auto scrollbar-thin mt-2">
                 {selectedHint ? (
                   <AnimatePresence mode="wait">
                     <motion.div
@@ -848,21 +865,21 @@ export function TierPage() {
                       transition={{ duration: 0.35, ease: "easeOut" }}
                       className="flex-1 flex flex-col justify-between"
                     >
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-[11px] font-mono pb-1.5 border-b border-white/10">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between text-[11px] font-mono pb-2 border-b border-red-500/20">
                           <div className="flex items-center gap-1.5">
-                            <FileText size={12} className="text-theme" />
+                            <FileText size={12} className="text-red-400" />
                             <span className="text-white/80 font-bold uppercase">
                               CLASSIFIED :: INTEL-0{selectedHint.order}
                             </span>
                           </div>
                           <span
-                            className={`text-[9px] uppercase font-mono px-1.5 py-0.5 rounded ${
+                            className={`text-[9px] uppercase font-mono px-2 py-0.5 rounded ${
                               isSelectedRevealed
-                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                ? 'bg-blue-950/40 text-blue-400 border border-blue-500/40'
                                 : isSelectedLocked
                                   ? 'bg-white/5 text-white/40 border border-white/10'
-                                  : 'bg-amber-500/10 text-amber-300 border border-amber-500/20'
+                                  : 'bg-red-950/40 text-red-400 border border-red-500/40'
                             }`}
                           >
                             {isSelectedRevealed
@@ -895,14 +912,14 @@ export function TierPage() {
                         )}
                       </div>
 
-                      <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs font-mono mt-2 shrink-0">
+                      <div className="pt-3 border-t border-red-500/20 flex items-center justify-between text-xs font-mono mt-3 shrink-0">
                         {isSelectedRevealed ? (
                           <span className="text-[10px] text-red-400/80">
                             {eventConfig.ui.tier.hintPenaltyAppliedNotice(selectedHint.penalty_points)}
                           </span>
                         ) : (
                           <>
-                            <span className="text-[10px] text-amber-300/80">
+                            <span className="text-[10px] text-red-400/80">
                               {eventConfig.ui.tier.hintPenaltyNotice(selectedHint.penalty_points)}
                             </span>
                             <button
@@ -915,19 +932,19 @@ export function TierPage() {
                                 }
                               }}
                               disabled={isCompleted || (!isSelectedLocked && revealMutation.isPending)}
-                              className={`text-xs font-medium px-2.5 py-1 rounded transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1.5 ${
+                              className={`text-xs font-bold px-3 py-1.5 rounded transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1.5 ${
                                 isSelectedLocked
                                   ? 'text-white/40 hover:text-white/70 border border-white/10 bg-white/5 hover:bg-white/10'
-                                  : 'text-theme border border-theme/30 bg-theme/10 hover:bg-theme/20'
+                                  : 'text-red-400 border border-red-500/40 bg-red-950/40 hover:bg-red-900/50 hover:shadow-[0_0_10px_var(--red-glow)]'
                               }`}
                             >
                               {revealMutation.isPending && revealMutation.variables === selectedHint.id ? (
                                 <>
                                   <Loader2 size={12} className="animate-spin" />
-                                  <span>{eventConfig.ui.tier.revealingHintButton}</span>
+                                  <span>DECRYPTING...</span>
                                 </>
                               ) : (
-                                <span>{eventConfig.ui.tier.revealHintButton(selectedHint.penalty_points)}</span>
+                                <span>Decrypt (-{selectedHint.penalty_points} pts)</span>
                               )}
                             </button>
                           </>
