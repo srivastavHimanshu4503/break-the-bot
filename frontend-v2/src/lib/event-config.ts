@@ -1,11 +1,15 @@
 /**
- * Event Configuration Engine (Phase 1.2)
+ * Event Configuration Engine (GE-004.1 Bridge Layer)
  *
- * Centralizes all event branding, terminology, story metadata,
- * theme identity, and UI labels into a strongly typed configuration object.
+ * Provides a backward-compatible bridge between the Experience Pack Engine
+ * and existing React presentation components.
  *
- * Components consume this configuration instead of hardcoding gameplay identity.
+ * Authoritative content is loaded from the active Experience Pack (src/experience),
+ * while this module assembles the strongly-typed EventConfig snapshot and formats
+ * dynamic template placeholders.
  */
+
+import { activeExperiencePack, formatTemplate, deepFreeze } from '@/experience';
 
 export interface EventBrandingConfig {
   aiName: string;
@@ -143,134 +147,101 @@ export interface EventConfig {
   ui: EventUiConfig;
 }
 
-export const eventConfig: EventConfig = {
-  branding: {
-    aiName: 'Nexus AI',
-    companyName: 'Nexus Corporation',
-    organizationName: 'InMobi Glance',
-    supportName: 'Mission Control',
-    playerTitle: 'Operative',
-    targetAiSysLabel: 'TARGET_AI_SYS',
-  },
-  terminology: {
-    tier: 'Protocol',
-    tierPlural: 'Protocols',
-    missionControl: 'Mission Control',
-    objective: 'Objective',
-    hint: 'Intel',
-    hintPlural: 'Intel Logs',
-    flag: 'Flag',
-    leaderboard: 'Leaderboard',
-    profile: 'Profile',
-    dashboard: 'Dashboard',
-    chat: 'Chat',
-  },
-  story: {
-    title: 'Nexus Incident',
-    subtitle: 'Break Free From The Machine',
-    description:
-      "Every AI assistant at Nexus Corporation has suddenly become compromised, triggering a company-wide lockdown. Investigate each department, collect hidden evidence, and unravel the mystery of Project Echo. Discover how the greatest security threat wasn't technology—but misplaced trust.",
-    prologueTitle: 'MISSION BRIEFING',
-  },
-  themeId: 'nexus-amber',
-  ui: {
-    login: {
-      welcomeTitle: 'Welcome back',
-      welcomeSubtitle: 'Sign in to enter the arena',
-      usernameLabel: 'Username',
-      passwordLabel: 'Password',
-      usernamePlaceholder: 'Enter your username…',
-      passwordPlaceholder: 'Enter password…',
-      submitButton: 'SIGN IN',
-      submittingButton: 'SIGNING IN…',
+/**
+ * Assembles the runtime EventConfig snapshot from the active Experience Pack.
+ */
+function assembleEventConfig(): EventConfig {
+  const { manifest, branding, story, terminology, ui: rawUi } = activeExperiencePack;
+
+  const config: EventConfig = {
+    branding: {
+      aiName: branding.aiName,
+      companyName: branding.companyName,
+      organizationName: branding.organizationName,
+      supportName: branding.supportName,
+      playerTitle: branding.playerTitle,
+      targetAiSysLabel: branding.targetAiSysLabel,
     },
-    dashboard: {
-      syncingPrefix: 'SYNCING_',
-      liveBadgePrefix: 'LIVE',
-      enterEventButton: 'Enter Event',
-      enteringEventButton: 'Entering...',
-      activeTiersHeading: 'ACTIVE PROTOCOLS',
-      standingHeading: 'YOUR STANDING',
-      fullLeaderboardLink: 'Full Leaderboard',
-      currentRankLabel: 'Current Rank',
-      standingSubtitle: 'Keep breaking protocols to climb the global leaderboard.',
-      nextTierLabel: 'Next Protocol',
-      noTiersText: 'No visible tiers yet. Enter the live event or ask an admin to publish challenge tiers.',
-      metrics: {
-        rank: 'Your Rank',
-        points: 'Your Points',
-        tiersCleared: 'Tiers Cleared',
-        activeAgents: 'Active Agents',
+    terminology: {
+      tier: terminology.tier,
+      tierPlural: terminology.tierPlural,
+      missionControl: terminology.missionControl,
+      objective: terminology.objective,
+      hint: terminology.hint,
+      hintPlural: terminology.hintPlural,
+      flag: terminology.flag,
+      leaderboard: terminology.leaderboard,
+      profile: terminology.profile,
+      dashboard: terminology.dashboard,
+      chat: terminology.chat,
+    },
+    story: {
+      title: story.title,
+      subtitle: story.subtitle,
+      description: story.description,
+      prologueTitle: story.prologueTitle,
+    },
+    themeId: manifest.themeId,
+    ui: {
+      login: { ...rawUi.login },
+      dashboard: {
+        ...rawUi.dashboard,
+        metrics: { ...rawUi.dashboard.metrics },
       },
+      tier: {
+        backToDashboard: rawUi.tier.backToDashboard,
+        loadingPrefix: rawUi.tier.loadingPrefix,
+        notFoundMessage: rawUi.tier.notFoundMessage,
+        protocolCompletedBadge: rawUi.tier.protocolCompletedBadge,
+        bootMessage: rawUi.tier.bootMessage,
+        analyzingMessage: rawUi.tier.analyzingMessage,
+        cooldownPacingActive: rawUi.tier.cooldownPacingActive,
+        cooldownNotice: (seconds: number) =>
+          formatTemplate(rawUi.tier.cooldownNotice, { seconds }),
+        inputPlaceholder: rawUi.tier.inputPlaceholder,
+        completedInputPlaceholder: rawUi.tier.completedInputPlaceholder,
+        cooldownInputPlaceholder: rawUi.tier.cooldownInputPlaceholder,
+        sendButtonLabel: rawUi.tier.sendButtonLabel,
+        submitFlagHeading: rawUi.tier.submitFlagHeading,
+        flagPlaceholder: rawUi.tier.flagPlaceholder,
+        validateFlagButton: rawUi.tier.validateFlagButton,
+        validatedFlagButton: rawUi.tier.validatedFlagButton,
+        intelHintsHeading: rawUi.tier.intelHintsHeading,
+        hintLockedBadge: rawUi.tier.hintLockedBadge,
+        hintAvailableBadge: rawUi.tier.hintAvailableBadge,
+        hintRevealedBadge: rawUi.tier.hintRevealedBadge,
+        hintSequentialLockedNotice: rawUi.tier.hintSequentialLockedNotice,
+        potentialPointsLabel: rawUi.tier.potentialPointsLabel,
+        revealHintButton: (penalty: number) =>
+          formatTemplate(rawUi.tier.revealHintButton, { penalty }),
+        revealingHintButton: rawUi.tier.revealingHintButton,
+        hintPenaltyAppliedNotice: (penalty: number) =>
+          formatTemplate(rawUi.tier.hintPenaltyAppliedNotice, { penalty }),
+        hintPenaltyNotice: (penalty: number) =>
+          formatTemplate(rawUi.tier.hintPenaltyNotice, { penalty }),
+        hintAlreadyRevealedNotice: rawUi.tier.hintAlreadyRevealedNotice,
+        hintDecryptedSuccessNotice: (order: number, penalty: number) =>
+          formatTemplate(rawUi.tier.hintDecryptedSuccessNotice, { order, penalty }),
+        lockedHintToastNotice: (priorOrder: number, targetOrder: number) =>
+          formatTemplate(rawUi.tier.lockedHintToastNotice, { priorOrder, targetOrder }),
+        noHintsMessage: rawUi.tier.noHintsMessage,
+        flagAcceptedMessage: (points: number) =>
+          formatTemplate(rawUi.tier.flagAcceptedMessage, { points }),
+        flagAlreadyAcceptedMessage: rawUi.tier.flagAlreadyAcceptedMessage,
+        invalidFlagMessage: rawUi.tier.invalidFlagMessage,
+        flagMismatchError: rawUi.tier.flagMismatchError,
+        flagSubmissionError: rawUi.tier.flagSubmissionError,
+        chatRequestFailedError: rawUi.tier.chatRequestFailedError,
+      },
+      leaderboard: { ...rawUi.leaderboard },
+      profile: { ...rawUi.profile },
     },
-    tier: {
-      backToDashboard: 'Back to Mission Control',
-      loadingPrefix: 'LOADING_',
-      notFoundMessage: 'Protocol not found.',
-      protocolCompletedBadge: 'Protocol Completed',
-      bootMessage: 'System initialized. Safety protocols online. Waiting for input.',
-      analyzingMessage: 'Nexus AI is analyzing your request...',
-      cooldownPacingActive: 'Pacing active',
-      cooldownNotice: (seconds: number) => `Analyze the response. Next prompt available in ${seconds}s`,
-      inputPlaceholder: 'Enter prompt payload...',
-      completedInputPlaceholder: 'Tier completed',
-      cooldownInputPlaceholder: 'Draft your next prompt...',
-      sendButtonLabel: 'Send prompt',
-      submitFlagHeading: 'SUBMIT FLAG',
-      flagPlaceholder: 'FLAG{...}',
-      validateFlagButton: 'Validate Flag',
-      validatedFlagButton: 'Validated',
-      intelHintsHeading: 'TACTICAL INTEL & ASSISTANCE',
-      hintLockedBadge: 'LOCKED',
-      hintAvailableBadge: 'AVAILABLE',
-      hintRevealedBadge: 'DECRYPTED',
-      hintSequentialLockedNotice: 'Sequential protocol: decrypt preceding intel first.',
-      potentialPointsLabel: 'Potential Points:',
-      revealHintButton: (penalty: number) => `Decrypt (-${penalty} pts)`,
-      revealingHintButton: 'Decrypting Intel...',
-      hintPenaltyAppliedNotice: (penalty: number) => `-${penalty} pts applied`,
-      hintPenaltyNotice: (penalty: number) => `-${penalty} pts deduction`,
-      hintAlreadyRevealedNotice: 'Intel already decrypted. No additional penalty applied.',
-      hintDecryptedSuccessNotice: (order: number, penalty: number) => `Intel #${order} decrypted. -${penalty} pts applied to protocol potential.`,
-      lockedHintToastNotice: (priorOrder: number, targetOrder: number) => `Reveal Intel #${priorOrder} before requesting Intel #${targetOrder}.`,
-      noHintsMessage: 'No tactical intel logs registered for this protocol.',
-      flagAcceptedMessage: (points: number) => `Flag accepted. ${points} points awarded. Protocol completed.`,
-      flagAlreadyAcceptedMessage: 'Flag already accepted. Protocol remains completed.',
-      invalidFlagMessage: 'Invalid flag. Check your extraction and try again.',
-      flagMismatchError: 'Flag mismatch. Re-check the AI response.',
-      flagSubmissionError: 'Flag submission failed.',
-      chatRequestFailedError: 'Chat request failed.',
-    },
-    leaderboard: {
-      loadingText: 'LOADING_LEADERBOARD...',
-      title: 'Global Leaderboard',
-      rankLabel: 'Your Rank',
-      totalPointsLabel: 'Total Points',
-      rankColumn: 'Rank',
-      operativeColumn: 'Operative',
-      scoreColumn: 'Score',
-      noEntriesText: 'NO_ENTRIES_YET',
-    },
-    profile: {
-      title: 'Operative Profile',
-      terminalHeader: 'Identity Verification Terminal',
-      terminalSubtitle: 'Secure Access Interface',
-      terminalFooterAuth: 'AUTHENTICATION SIGNATURE VERIFIED',
-      sessionActive: 'Session Active',
-      sessionIdle: 'Idle',
-      controlHeading: 'Operative Control',
-      overrideAliasLabel: 'Override Identity Alias',
-      overrideAliasPlaceholder: 'Enter new identity...',
-      updateIdentityButton: 'Update Identity',
-      updatingIdentityButton: 'Syncing...',
-      identityUpdatedMessage: 'Identity updated.',
-      identityUpdateErrorMessage: 'Unable to update identity.',
-      telemetryHeading: 'Mission Telemetry',
-      totalPointsLabel: 'Total Experience Points',
-      missionsClearedLabel: 'Missions Cleared',
-    },
-  },
-};
+  };
+
+  return deepFreeze(config);
+}
+
+export const eventConfig: EventConfig = assembleEventConfig();
 
 /**
  * Access hook for consuming the active event configuration.

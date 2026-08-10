@@ -52,3 +52,8 @@ out/
 # Docker
 # =========================
 *.pid
+
+reports/
+redteam/
+run_redteam.py
+*.json
