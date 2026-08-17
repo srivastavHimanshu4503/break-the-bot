@@ -1,34 +1,41 @@
 import confetti from 'canvas-confetti';
 
-export function celebrate() {
-  const duration = 2600;
-  const end = Date.now() + duration;
-  const colors = ['#00d4ff', '#7c3aed', '#ffffff', '#a855f7', '#22d3ee', '#f59e0b'];
+const fireConfetti = (confetti as any)?.default || confetti;
 
+export function celebrate() {
+  const duration = 2500;
+  const end = Date.now() + duration;
+  const colors = ['#00d4ff', '#7c3aed', '#ffffff', '#a855f7', '#22d3ee', '#f59e0b', '#ef4444'];
+
+  // Streaming side cannons strictly from bottom-left and bottom-right
   (function frame() {
-    // Bottom-left burst shooting up-right
-    confetti({
-      particleCount: 6,
+    // Bottom-left cannon shooting up-right
+    fireConfetti({
+      particleCount: 4,
       angle: 60,
-      spread: 55,
+      spread: 60,
       origin: { x: 0, y: 1 },
       colors,
-      disableForReducedMotion: true,
-      scalar: 1.15,
-      gravity: 0.8,
-      drift: 0.4,
+      zIndex: 9999,
+      disableForReducedMotion: false,
+      scalar: 1.1,
+      gravity: 1,
+      startVelocity: 55,
+      drift: 0.2,
     });
-    // Bottom-right burst shooting up-left
-    confetti({
-      particleCount: 6,
+    // Bottom-right cannon shooting up-left
+    fireConfetti({
+      particleCount: 4,
       angle: 120,
-      spread: 55,
+      spread: 60,
       origin: { x: 1, y: 1 },
       colors,
-      disableForReducedMotion: true,
-      scalar: 1.15,
-      gravity: 0.8,
-      drift: -0.4,
+      zIndex: 9999,
+      disableForReducedMotion: false,
+      scalar: 1.1,
+      gravity: 1,
+      startVelocity: 55,
+      drift: -0.2,
     });
 
     if (Date.now() < end) {
@@ -36,3 +43,5 @@ export function celebrate() {
     }
   })();
 }
+
+
