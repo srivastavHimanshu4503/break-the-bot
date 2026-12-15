@@ -5,7 +5,7 @@ import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type CreatedParticipant } from '@/lib/api';
-import { useToast } from '../../components/ToastProvider';
+import { useToast } from '@/components/toast-context';
 
 function formatOtp(value: string) {
   return value.match(/.{1,4}/g)?.join(" ") ?? value;

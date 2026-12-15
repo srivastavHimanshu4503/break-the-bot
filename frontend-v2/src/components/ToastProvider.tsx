@@ -1,27 +1,18 @@
-"use client";
-
 /**
- * Minimal toast system: a context exposing `showToast`, plus a fixed viewport that renders
- * active toasts and auto-dismisses them. Kept small and dependency-free (ADR-0010). Consumers
- * call `useToast().showToast(message)`.
+ * Minimal toast system: provides `showToast` (via `useToast` in `toast-context.ts`) and a
+ * fixed viewport that renders active toasts and auto-dismisses them. Dependency-free.
  */
 
-import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { Toast } from "./Toast";
+import { ToastContext, type ToastVariant } from "./toast-context";
 
-type ToastVariant = "success" | "error";
 interface ToastItem {
   id: number;
   message: string;
   variant: ToastVariant;
 }
-
-interface ToastContextValue {
-  showToast: (message: string, variant?: ToastVariant) => void;
-}
-
-const ToastContext = createContext<ToastContextValue | null>(null);
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -45,12 +36,4 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       </div>
     </ToastContext.Provider>
   );
-}
-
-export function useToast(): ToastContextValue {
-  const ctx = useContext(ToastContext);
-  if (!ctx) {
-    throw new Error("useToast must be used within a ToastProvider");
-  }
-  return ctx;
 }

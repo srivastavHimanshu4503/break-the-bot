@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Lightbulb, Plus, Pencil, X, Trash2, ArrowLeft } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useToast } from '@/components/ToastProvider';
+import { useToast } from '@/components/toast-context';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useRoute, useLocation } from 'wouter';
 import { glass } from '@/lib/glass';
@@ -240,7 +240,8 @@ export function AdminHintsPage() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  editingHint ? updateHint.mutate() : addHint.mutate();
+                  if (editingHint) updateHint.mutate();
+                  else addHint.mutate();
                 }}
                 className="space-y-6"
               >

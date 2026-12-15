@@ -1,19 +1,11 @@
 /// <reference types="vite/client" />
-export {};
 
-declare module '*.glb';
-declare module '*.png';
-
-declare module 'meshline' {
-  export const MeshLineGeometry: any;
-  export const MeshLineMaterial: any;
+// Binary assets imported as URLs (Vite handles both; see assetsInclude in vite.config.ts).
+declare module '*.glb' {
+  const url: string;
+  export default url;
 }
-
-declare global {
-  namespace JSX {
-    interface IntrinsicElements {
-      meshLineGeometry: any;
-      meshLineMaterial: any;
-    }
-  }
+declare module '*.png' {
+  const url: string;
+  export default url;
 }

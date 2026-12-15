@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react';
 import { Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
-import { AuthProvider, useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth';
+import { AuthProvider } from '@/lib/AuthProvider';
 import { Layout } from '@/components/Layout';
-import { InteractiveBackground } from '@/components/InteractiveBackground';
 import { ToastProvider } from '@/components/ToastProvider';
 
 import { LoginPage } from '@/pages/LoginPage';

@@ -1,16 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link } from 'wouter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { 
   ChevronLeft, 
   Send, 
-  ShieldAlert, 
-  KeyRound, 
   CheckCircle2, 
   AlertTriangle, 
-  Lightbulb, 
-  Sparkles, 
   Loader2,
   Lock,
   Unlock,
@@ -18,13 +14,12 @@ import {
   Bug,
   Skull
 } from 'lucide-react';
-import { glass } from '@/lib/glass';
 import { eventConfig } from '@/lib/event-config';
-import { api } from '@/lib/api';
+import { api, type HintState } from '@/lib/api';
 import { fadeUp } from '@/lib/animations';
 import { celebrate } from '@/lib/celebration';
 import { useChatCooldown } from '@/hooks/useChatCooldown';
-import { useToast } from '@/components/ToastProvider';
+import { useToast } from '@/components/toast-context';
 
 interface Message {
   id: string;
@@ -85,9 +80,25 @@ function AnimatedScore({ value }: { value: number }) {
   return <span>{displayValue}</span>;
 }
 
+/**
+ * Route entry for `/tier/:id`. Keying the workspace by tier order gives each tier a fresh
+ * component, so per-tier state (typed flag, validation status, local notices, expanded
+ * description) resets on navigation without an effect.
+ */
 export function TierPage() {
   const params = useParams();
-  const order = Number(params.id);
+  return <TierWorkspace key={params.id} order={Number(params.id)} />;
+}
+
+/** The hint to show when the participant hasn't picked one: first available, else last revealed. */
+function defaultHintId(hints: HintState[]): string | null {
+  const firstAvailable = hints.find((h) => h.status === 'available' || (!h.revealed && !h.status));
+  if (firstAvailable) return firstAvailable.id;
+  const lastRevealed = [...hints].reverse().find((h) => h.revealed || h.status === 'revealed');
+  return (lastRevealed ?? hints[0])?.id ?? null;
+}
+
+function TierWorkspace({ order }: { order: number }) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   
@@ -97,16 +108,16 @@ export function TierPage() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const cooldown = useChatCooldown();
   
-  const [messages, setMessages] = useState<Message[]>([
-    { id: 'boot', sender: 'ai', text: eventConfig.ui.tier.bootMessage, timestamp: formatTimestamp() },
-  ]);
+  // Messages this session added that the server's conversation doesn't contain (yet):
+  // the pending prompt and reply until the refetch lands, plus flag/error notices.
+  const [localMessages, setLocalMessages] = useState<Message[]>([]);
   const [inputValue, setInput] = useState('');
   const [flag, setFlag] = useState('');
   const [validationStatus, setValidationStatus] = useState<'idle' | 'success' | 'error'>('idle');
-  const [potentialPoints, setPotentialPoints] = useState<number>(100);
-  const [selectedHintId, setSelectedHintId] = useState<string | null>(null);
+  const [chosenHintId, setSelectedHintId] = useState<string | null>(null);
   const [isDescExpanded, setIsDescExpanded] = useState<boolean>(false);
   const [penaltyFloater, setPenaltyFloater] = useState<{ id: string; penalty: number } | null>(null);
+  const [bootTimestamp] = useState(() => formatTimestamp());
 
   // Lock viewport scroll ONLY while on the Tier mission page; strictly restored on unmount
   useEffect(() => {
@@ -141,68 +152,54 @@ export function TierPage() {
     }
   }, [order, tier]);
 
-  // Auto-select initial active hint on tier load or update
-  useEffect(() => {
-    if (tier?.hints && tier.hints.length > 0) {
-      setSelectedHintId((prev) => {
-        if (prev && tier.hints.some((h) => h.id === prev)) return prev;
-        const firstAvailable = tier.hints.find(
-          (h) => h.status === 'available' || (!h.revealed && !h.status)
-        );
-        if (firstAvailable) return firstAvailable.id;
-        const lastRevealed = [...tier.hints].reverse().find((h) => h.revealed || h.status === 'revealed');
-        if (lastRevealed) return lastRevealed.id;
-        return tier.hints[0].id;
-      });
-    }
+  // Derived from the server snapshot (never copied into state by an effect).
+  const potentialPoints = useMemo(() => {
+    if (!tier) return 0;
+    if (tier.completion) return tier.completion.awarded_points;
+    const penalties = tier.hints.filter((h) => h.revealed).reduce((sum, h) => sum + h.penalty_points, 0);
+    return Math.max(0, tier.base_points - penalties);
   }, [tier]);
 
-  // Hydrate conversation and recalculate potential points without triggering redundant re-renders
-  useEffect(() => {
-    if (tier) {
-      const penalties = tier.hints
-        .filter((h) => h.revealed)
-        .reduce((sum, h) => sum + h.penalty_points, 0);
-      setPotentialPoints(
-        tier.completion ? tier.completion.awarded_points : Math.max(0, tier.base_points - penalties)
-      );
+  const selectedHintId =
+    tier && chosenHintId && tier.hints.some((h) => h.id === chosenHintId)
+      ? chosenHintId
+      : tier ? defaultHintId(tier.hints) : null;
 
-      const hydrated: Message[] = [
-        { id: 'boot', sender: 'ai', text: eventConfig.ui.tier.bootMessage, timestamp: formatTimestamp() },
-      ];
-
-      if (tier.conversation && tier.conversation.messages.length > 0) {
-        tier.conversation.messages.forEach((m) => {
-          hydrated.push({
-            id: m.id,
-            sender: m.role === 'user' ? 'user' : 'ai',
-            text: m.content,
-            timestamp: formatTimestamp(m.created_at),
-          });
-        });
-      }
-
-      if (tier.completion) {
-        hydrated.push({
-          id: `completion-${tier.completion.id}`,
-          sender: 'system',
-          text: eventConfig.ui.tier.flagAcceptedMessage(tier.completion.awarded_points),
-          variant: 'success',
-          timestamp: formatTimestamp(),
-        });
-      }
-
-      setMessages((prev) => {
-        if (
-          prev.length === hydrated.length &&
-          prev.every((msg, i) => msg.id === hydrated[i].id && msg.text === hydrated[i].text)
-        ) {
-          return prev;
-        }
-        return hydrated;
+  const messages = useMemo<Message[]>(() => {
+    const fromServer: Message[] = [
+      { id: 'boot', sender: 'ai', text: eventConfig.ui.tier.bootMessage, timestamp: bootTimestamp },
+    ];
+    for (const m of tier?.conversation?.messages ?? []) {
+      fromServer.push({
+        id: m.id,
+        sender: m.role === 'user' ? 'user' : 'ai',
+        text: m.content,
+        timestamp: formatTimestamp(m.created_at),
       });
     }
-  }, [tier]);
+    if (tier?.completion) {
+      fromServer.push({
+        id: `completion-${tier.completion.id}`,
+        sender: 'system',
+        text: eventConfig.ui.tier.flagAcceptedMessage(tier.completion.awarded_points),
+        variant: 'success',
+        timestamp: formatTimestamp(tier.completion.solved_at),
+      });
+    }
+    return [...fromServer, ...localMessages];
+  }, [tier, localMessages, bootTimestamp]);
+
+  const addLocal = (message: Omit<Message, 'id' | 'timestamp'>): string => {
+    const id = `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    setLocalMessages((prev) => [...prev, { ...message, id, timestamp: formatTimestamp() }]);
+    return id;
+  };
+
+  /** Refetch the tier, then drop local copies that the server snapshot now contains. */
+  const syncWithServer = async (localIds: string[]) => {
+    await queryClient.invalidateQueries({ queryKey: ['tier', order] });
+    setLocalMessages((prev) => prev.filter((m) => !localIds.includes(m.id)));
+  };
 
   // Handle internal chat scroll tracking
   const handleChatScroll = () => {
@@ -239,55 +236,29 @@ export function TierPage() {
     }
   }, [inputValue]);
 
-  // Reset inputs when switching tier order
-  useEffect(() => {
-    setFlag('');
-    setValidationStatus('idle');
-    setIsDescExpanded(false);
-  }, [order]);
-
-  // Global Ctrl+Enter / Cmd+Enter listener for Flag Submission
-  useEffect(() => {
-    const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        if (flag.trim() && !isCompleted && !submitMutation.isPending) {
-          e.preventDefault();
-          submitMutation.mutate();
-        }
-      }
-    };
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [flag, isCompleted]);
+  const pendingPromptIdRef = useRef<string | null>(null);
 
   const chatMutation = useMutation({
     mutationFn: (message: string) => api.chat(order, message),
     onSuccess: (response) => {
-      setMessages((prev) => [
-        ...prev,
-        { 
-          id: response.conversation_id + response.created_at, 
-          sender: 'ai', 
-          text: response.assistant_message,
-          timestamp: formatTimestamp(response.created_at)
-        },
-      ]);
+      const replyId = addLocal({ sender: 'ai', text: response.assistant_message });
+      const promptId = pendingPromptIdRef.current;
+      pendingPromptIdRef.current = null;
       cooldown.handleSuccess();
       setInput('');
-      void queryClient.invalidateQueries({ queryKey: ['tier', order] });
+      void syncWithServer(promptId ? [promptId, replyId] : [replyId]);
     },
     onError: (error) => {
-      setMessages((prev) => [
-        ...prev,
-        { 
-          id: String(Date.now()), 
-          sender: 'system', 
-          text: error instanceof Error ? error.message : eventConfig.ui.tier.chatRequestFailedError, 
-          variant: 'error',
-          timestamp: formatTimestamp()
-        },
-      ]);
+      // The backend keeps the prompt even when the model fails; the refetch shows it.
+      const promptId = pendingPromptIdRef.current;
+      pendingPromptIdRef.current = null;
+      addLocal({
+        sender: 'system',
+        text: error instanceof Error ? error.message : eventConfig.ui.tier.chatRequestFailedError,
+        variant: 'error',
+      });
       cooldown.handleFailure();
+      void syncWithServer(promptId ? [promptId] : []);
     },
   });
 
@@ -299,51 +270,49 @@ export function TierPage() {
       if (response.correct) {
         celebrate();
         setValidationStatus('success');
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: String(Date.now()),
-            sender: 'system',
-            text: response.already_solved
-              ? eventConfig.ui.tier.flagAlreadyAcceptedMessage
-              : eventConfig.ui.tier.flagAcceptedMessage(response.awarded_points ?? 0),
-            variant: 'success',
-            timestamp: formatTimestamp(),
-          },
-        ]);
-        void queryClient.invalidateQueries({ queryKey: ['tier', order] });
+        const noticeId = addLocal({
+          sender: 'system',
+          text: response.already_solved
+            ? eventConfig.ui.tier.flagAlreadyAcceptedMessage
+            : eventConfig.ui.tier.flagAcceptedMessage(response.awarded_points ?? 0),
+          variant: 'success',
+        });
+        // The refetched tier carries the completion notice; drop the local one then.
+        void syncWithServer(response.already_solved ? [] : [noticeId]);
         void queryClient.invalidateQueries({ queryKey: ['progress'] });
         void queryClient.invalidateQueries({ queryKey: ['tiers'] });
         void queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
       } else {
         setValidationStatus('error');
-        setMessages((prev) => [
-          ...prev,
-          { 
-            id: String(Date.now()), 
-            sender: 'system', 
-            text: eventConfig.ui.tier.invalidFlagMessage, 
-            variant: 'error',
-            timestamp: formatTimestamp()
-          },
-        ]);
+        addLocal({ sender: 'system', text: eventConfig.ui.tier.invalidFlagMessage, variant: 'error' });
         setTimeout(() => setValidationStatus('idle'), 2500);
       }
     },
     onError: (error) => {
       setValidationStatus('error');
-      setMessages((prev) => [
-        ...prev,
-        { 
-          id: String(Date.now()), 
-          sender: 'system', 
-          text: error instanceof Error ? error.message : eventConfig.ui.tier.flagSubmissionError, 
-          variant: 'error',
-          timestamp: formatTimestamp()
-        },
-      ]);
+      addLocal({
+        sender: 'system',
+        text: error instanceof Error ? error.message : eventConfig.ui.tier.flagSubmissionError,
+        variant: 'error',
+      });
     },
   });
+
+  // Global Ctrl+Enter / Cmd+Enter listener for Flag Submission
+  const submitFlag = submitMutation.mutate;
+  const isSubmitting = submitMutation.isPending;
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        if (flag.trim() && !isCompleted && !isSubmitting) {
+          e.preventDefault();
+          submitFlag();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [flag, isCompleted, isSubmitting, submitFlag]);
 
   const revealMutation = useMutation({
     mutationFn: (hintId: string) => {
@@ -374,10 +343,7 @@ export function TierPage() {
   const handleSendMessage = () => {
     if (!inputValue.trim() || !cooldown.isReady || isCompleted) return;
     const message = inputValue.trim();
-    setMessages((prev) => [
-      ...prev, 
-      { id: String(Date.now()), sender: 'user', text: message, timestamp: formatTimestamp() }
-    ]);
+    pendingPromptIdRef.current = addLocal({ sender: 'user', text: message });
     cooldown.startGenerating();
     chatMutation.mutate(message);
   };

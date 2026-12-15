@@ -4,7 +4,7 @@ import { Link, useLocation } from 'wouter';
 import { glass } from '@/lib/glass';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, LogOut, ChevronDown } from 'lucide-react';
-import * as LucideIcons from 'lucide-react';
+import { themeIcon } from '@/lib/theme-icon';
 import inmobiLogo from "@assets/InMobi_Glance_Color_1784574486365.png";
 import { eventConfig } from '@/lib/event-config';
 import { getTheme } from '@/lib/theme';
@@ -69,19 +69,24 @@ function UserDropdown({ displayName, role, onLogout }: { displayName: string; ro
   );
 }
 
+// The theme is fixed at build time (experience pack), so its icon is resolved once here.
+const EventIcon = themeIcon(getTheme(eventConfig.themeId));
+
 export function Layout({ children }: LayoutProps) {
   const { user, logout } = useAuth();
   const [location] = useLocation();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  useEffect(() => { setIsMobileMenuOpen(false); }, [location]);
+  // The menu belongs to the page it was opened on, so navigating away closes it (no effect).
+  const [menuOpenAt, setMenuOpenAt] = useState<string | null>(null);
+  const isMobileMenuOpen = menuOpenAt === location;
+  const setIsMobileMenuOpen = (next: boolean | ((open: boolean) => boolean)) => {
+    const open = typeof next === 'function' ? next(isMobileMenuOpen) : next;
+    setMenuOpenAt(open ? location : null);
+  };
 
   // No header when unauthenticated — handled separately in LoginPage
   if (!user) return <>{children}</>;
 
   const isAdmin = user.role === 'admin';
-  const activeTheme = getTheme(eventConfig.themeId);
-  const EventIcon = (LucideIcons as any)[activeTheme.icon || ''] || LucideIcons.Zap;
 
   const navLinks = isAdmin
     ? [

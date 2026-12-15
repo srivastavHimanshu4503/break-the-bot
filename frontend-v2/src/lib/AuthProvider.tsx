@@ -1,50 +1,22 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { api, clearToken, getToken, type Role, type UserProfile } from '@/lib/api';
+import { useEffect, useState, type ReactNode } from 'react';
 
-export type UserRole = Role;
+import { api, clearToken, getToken, type UserProfile } from '@/lib/api';
+import { AuthContext, normalizeUser, type User } from '@/lib/auth';
 
-export interface User {
-  id: string;
-  username: string;
-  role: UserRole;
-  displayName: string;
-  status?: string;
-}
-
-interface AuthContextType {
-  user: User | null;
-  isLoading: boolean;
-  login: (username: string, password: string) => Promise<User>;
-  logout: () => void;
-  refreshUser: () => Promise<void>;
-  setAuthenticatedUser: (profile: UserProfile) => void;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-function normalizeUser(profile: UserProfile): User {
-  return {
-    id: profile.id,
-    username: profile.username,
-    role: profile.role,
-    displayName: profile.display_name,
-    status: profile.status,
-  };
-}
-
+/**
+ * Restores the session from the stored token on load and exposes login, logout, and
+ * refresh through `useAuth()` (see `@/lib/auth`).
+ */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // With no stored token there is nothing to restore, so loading is already done.
+  const [isLoading, setIsLoading] = useState(() => getToken() !== null);
 
   useEffect(() => {
+    if (!getToken()) return;
     let cancelled = false;
 
     async function bootstrap() {
-      if (!getToken()) {
-        setIsLoading(false);
-        return;
-      }
-
       try {
         const profile = await api.me();
         if (!cancelled) setUser(normalizeUser(profile));
@@ -92,12 +64,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
 }
