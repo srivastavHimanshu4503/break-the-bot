@@ -12,8 +12,8 @@ chat with your decision, and the item moves to "Done".
 - [ ] **Branch protection on `main`** (GitHub → Settings → Branches): require the four CI
       jobs `Backend unit tests`, `Backend integration tests (full API suite)`,
       `Frontend tests, typecheck, lint, build`, `End-to-end tests (Playwright)`.
-- [ ] **Merge `test/foundation` into `main`.** Open the PR from the pushed branch once CI is
-      green, review, and merge (or tell Claude to open it).
+- [ ] **Merge `test/foundation` into `main`.** CI run #1 on the pushed branch passed all four
+      jobs. Open the PR, review, and merge (or tell Claude to open it).
 - [ ] **Approve each `git push`.** Standing rule in `CLAUDE.md`: Claude asks every time.
 
 ## Needs your decision
@@ -53,11 +53,12 @@ chat with your decision, and the item moves to "Done".
 
 ## In progress (Claude)
 
-- Phase 1: fix the double page mount after navigation (`Layout.tsx`), which can discard typed
-  input.
+- Waiting for your decisions on the three T.2 findings (next phase).
 
 ## Done
 
+- Phase 1: pages no longer mount twice after navigation (typed input was discarded). Fixed in
+  `App.tsx`; guarded by `src/App.test.tsx` and an E2E regression test.
 - Testing policy, documentation rules, and standing permissions in `CLAUDE.md`.
 - Test foundation milestone (T.1–T.6): backend unit + integration suites, frontend Vitest
   suite, Playwright E2E, GitHub Actions CI. Pushed as `test/foundation`.
