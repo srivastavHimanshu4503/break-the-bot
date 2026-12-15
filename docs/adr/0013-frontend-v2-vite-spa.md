@@ -2,7 +2,7 @@
 
 - **Status:** Accepted. Records the frontend as built; supersedes ADR-0010.
 - **Supersedes:** ADR-0010 (Next.js App Router frontend with a BFF and httpOnly-cookie auth).
-- **Relates to:** ADR-0007 (JWT access token only), ADR-0009 (leaderboard by polling),
+- **Relates to:** ADR-0007 (JWT access token only), ADR-0009 (leaderboard computed on read),
   ADR-0012 (testing strategy), GE-004 (experience packs), GE-005 (retiring `frontend/`).
 
 ## Context
@@ -25,7 +25,7 @@ developed. ADR-0010 therefore no longer describes the system.
 |---------|--------|
 | Build / runtime | Vite 7, React 19, TypeScript; built to static files and served by nginx (`frontend-v2/Dockerfile`) |
 | Routing | `wouter` (`src/App.tsx`); `ProtectedRoute` is a UX guard only, the backend enforces every permission |
-| Server state | TanStack React Query (`src/main.tsx`), with polling where data must refresh (ADR-0009) |
+| Server state | TanStack React Query (`src/main.tsx`); queries refetch on page load and after the user's own mutations. Nothing polls (window-focus refetch is off), so other players' changes, such as leaderboard moves, appear only after a reload |
 | Client state | One React context for auth (`src/lib/auth.tsx`); everything else is component-local |
 | HTTP | Native `fetch` wrapped once in `src/lib/api.ts` (typed DTOs, `ApiError` normalization) |
 | Backend access | Direct cross-origin calls to `VITE_API_BASE_URL` (baked in at build time); the backend allows the origin via `CORS_ORIGINS` |

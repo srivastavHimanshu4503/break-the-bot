@@ -108,7 +108,7 @@ Key points (see ADRs for rationale):
   `max(0, base_points − Σ penalties of hints revealed for that tier before the solve)`.
 - **Leaderboard** ([ADR-0009](adr/0009-leaderboard-computed-on-read.md)): one aggregate query
   per request over the live event, ranked by total score, ties broken by the earliest last
-  solve, then username (never shown). Clients poll; there is no push channel.
+  solve, then username (never shown). There is no push channel, and `frontend-v2` does not poll either: standings refresh on page load and after the participant's own actions (GE-002 DEBT-02).
 - **Resumability:** all state is in PostgreSQL; the tier view rehydrates the conversation,
   hint states, and completion after a reload.
 
@@ -158,7 +158,7 @@ code applies it yet; pre/post checks are reserved for a future milestone (`app/g
   implement domain ports; use cases commit through the `UnitOfWork` port.
 - **Migrations are a discrete step.** The `migrate` compose service runs `alembic upgrade head`
   once; the backend starts only after it succeeds.
-- **Redis is intentionally absent**; nothing requires it yet (leaderboard by polling,
+- **Redis is intentionally absent**; nothing requires it yet (leaderboard computed on read,
   rate limiting in process).
 - **Configuration and secrets come from the environment** through one typed `Settings`
   object (`core/config.py`), which fails fast on invalid or insecure production settings

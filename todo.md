@@ -34,9 +34,12 @@ chat with your decision, and the item moves to "Done".
 ### Scope of upcoming phases
 - [ ] **Lint debt:** 49 suppressed errors in `frontend-v2` (`eslint-suppressions.json`).
       Approve a phase to fix them?
-- [ ] **Docs follow-up:** `RELEASE_CHECKLIST.md` describes the legacy Next.js `frontend/`
-      (BFF, `BACKEND_INTERNAL_URL`). Rewrite it for `frontend-v2`, or retire it together with
-      `frontend/` in GE-005 Phase 5.0?
+- [x] **Docs follow-up:** `RELEASE_CHECKLIST.md` rewritten for `frontend-v2` (done).
+- [ ] **Leaderboard doesn't update live.** `frontend-v2` neither polls nor receives pushes;
+      other players' solves appear only after a reload (GE-002 DEBT-02). Add light polling
+      (e.g. every 15 s on the leaderboard page) as a quick fix, or wait for a push channel?
+- [ ] **Dialogs ignore Escape.** No `frontend-v2` dialog closes with the Escape key (an
+      accessibility gap, GX-007). Fix in a small phase?
 - [ ] **GE-005 open questions:**
       - Delete `frontend/` (Next.js), or keep it one release behind a compose profile?
       - Story precedence: should the admin-edited `event.story` override the pack's description
