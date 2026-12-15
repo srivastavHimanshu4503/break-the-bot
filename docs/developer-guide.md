@@ -957,6 +957,22 @@ unauthenticated or wrong role, 422 validation, and every domain error it maps.
 removing, or renaming an endpoint fails this test until the inventory is updated, which is
 the reminder to write that endpoint's integration tests in the same phase.
 
+**Deterministic LLM for running stacks (`LLM_PROVIDER=scripted`):** integration tests inject
+`FakeLLMProvider` in-process, but end-to-end tests drive a real backend container where that
+isn't possible. Setting `LLM_PROVIDER=scripted` selects `ScriptedProvider`
+(`app/infrastructure/llm/scripted_provider.py`), which needs no network, key, or model and
+always replies:
+
+```
+[scripted] Turn <n>: you said "<last user message>"
+```
+
+`<n>` is the number of user turns in the history, so multi-turn context is observable. The
+reply never includes the system prompt, so it cannot leak a flag. **It is rejected at startup
+when `ENVIRONMENT=production`**: `Settings` raises a validation error and the app does not
+start. Covered by `tests/unit/test_scripted_provider.py` and
+`tests/integration/test_scripted_provider_api.py`.
+
 Behavior-relevant settings (JWT secret, rate limits, LLM URLs) are pinned by the harness, so
 your local `backend/.env` cannot change test results.
 

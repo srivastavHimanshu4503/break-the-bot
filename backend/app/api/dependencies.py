@@ -84,6 +84,7 @@ from app.infrastructure.llm.ollama_provider import OllamaProvider
 from app.infrastructure.llm.groq_provider import GroqProvider
 from app.infrastructure.llm.deepinfra_provider import DeepInfraProvider
 from app.infrastructure.llm.fallback_provider import FallbackProvider
+from app.infrastructure.llm.scripted_provider import ScriptedProvider
 from app.infrastructure.security.password_hasher import Argon2PasswordHasher
 from app.infrastructure.security.rate_limiter import InMemoryUserRateLimiter
 from app.infrastructure.security.token_service import JwtTokenService
@@ -160,6 +161,8 @@ def get_llm_provider(settings: Settings = Depends(get_settings)) -> LLMProvider:
     if settings.llm_provider == "deepinfra": return deepinfra
     if settings.llm_provider == "groq": return groq
     if settings.llm_provider == "ollama": return ollama
+    # Deterministic, network-free model for end-to-end tests. Settings rejects it in production.
+    if settings.llm_provider == "scripted": return ScriptedProvider()
     if settings.llm_provider == "fallback":
         return FallbackProvider(
             providers=[
