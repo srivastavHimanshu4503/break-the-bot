@@ -79,7 +79,10 @@ test('admin authors and launches an event that a participant can then see', asyn
   await page.getByLabel('Hint Text').fill(hintText);
   await page.getByLabel('Penalty Points').fill('30');
   await page.getByRole('button', { name: 'Add Hint' }).last().click();
-  await expect(page.getByText(hintText)).toBeVisible();
+  // Wait for the dialog to finish closing: while it fades out, its textarea still holds the
+  // same text and would also match.
+  await expect(page.getByRole('textbox', { name: 'Hint Text' })).toHaveCount(0);
+  await expect(page.getByRole('paragraph').filter({ hasText: hintText })).toBeVisible();
 
   // 5. Activate the event.
   await openAdminSection(page, 'Events', /\/admin\/events$/);
