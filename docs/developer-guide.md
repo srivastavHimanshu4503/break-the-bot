@@ -1029,6 +1029,60 @@ recorded in `eslint-suppressions.json` (ESLint bulk suppressions), so lint passe
 `--suppress-all`; fix the code instead. Five `react-hooks/exhaustive-deps` warnings remain
 visible and do not fail the run.
 
+### End-to-end (`tests/e2e/`)
+
+Playwright drives Chromium against a full, isolated stack. Run from `tests/e2e/` with Docker
+running:
+
+```bash
+$ cd tests/e2e
+$ npm ci
+$ npx playwright install chromium     # once per machine
+$ npm test                            # builds + starts the stack, runs the suite, removes the stack
+```
+
+**The E2E stack** (`tests/e2e/docker-compose.e2e.yml`) is standalone, not an override of the
+root compose file, so it can never touch development data:
+- Compose project `btb-e2e`: its own containers, network, and volumes.
+- Its own ports: frontend **13001**, backend **18000**. The dev stack can run at the same time.
+- PostgreSQL in tmpfs: every run starts from an empty database.
+- `LLM_PROVIDER=scripted`, no Ollama, no API keys.
+- A one-shot `seed-admin` service creates `admin` / `E2E-Admin-Pass-1!` after migrations.
+
+Playwright's global setup runs `docker compose ... down -v` then `up -d --build --wait`, and
+global teardown runs `down -v`. Useful switches:
+
+| Variable | Effect |
+|----------|--------|
+| `E2E_SKIP_STACK=1` | Don't start or stop the stack; use one that's already running (`npm run stack:up`). Fast for iterating. |
+| `E2E_KEEP_STACK=1` | Leave the stack running after the run, for debugging. |
+| `E2E_FRONTEND_URL`, `E2E_BACKEND_URL` | Point the suite at a different stack. |
+
+**Journeys** (`tests/e2e/specs/`), run serially in one worker because only one event can be
+live at a time:
+- `access-control.spec.ts`: wrong password, signed-out redirects for every protected area,
+  role-based landing pages, participants blocked from admin pages, sign-out clears the token.
+- `admin-authoring.spec.ts`: entirely through the admin UI, create a participant (capturing
+  the one-time password), an event with a briefing, a tier, and a hint; activate the event;
+  verify the result through the API; the new participant signs in and sees the event.
+- `participant-journey.spec.ts`: enroll through the prologue, chat (scripted reply and
+  cooldown), reveal a hint, submit a wrong then the correct flag, see tier 2 unlock and the
+  score (100 − 25) on the dashboard and leaderboard, and confirm a locked tier can't be played
+  by URL.
+
+**Conventions:** specs arrange preconditions through the API (`support/api.ts`) and exercise
+the journey under test through the browser. UI text comes from the experience pack
+(`support/copy.ts`), so copy changes don't break selectors. Names are made unique per run.
+On failure, the HTML report (`npm run report`) includes a trace, screenshot, and video.
+
+**Known app behavior the suite works around:** after a client-side navigation, Layout's page
+transition (`AnimatePresence mode="wait"` keyed by location) mounts the new page twice: first
+inside the fading-out wrapper, then again in a fresh wrapper about 0.5 s later. Anything typed
+before the second mount is lost and the page refetches. `support/ui.ts` waits after each
+navigation until the page wrapper is fully opaque and has stayed the same DOM node for 300 ms
+(`settle`). Real users can hit this too, so it should be fixed in the app; `settle` stays
+harmless afterwards.
+
 ---
 
 *End of developer guide. Covers setup, health, and Milestones 0.3–0.7 (AI chat, deterministic
