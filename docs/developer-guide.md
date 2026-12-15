@@ -915,6 +915,10 @@ $ pip install -r requirements-dev.txt
 | Backend regression (everything) | `python -m pytest` | Docker running |
 | Coverage | `python -m pytest --cov=app --cov-report=term-missing` | Docker running |
 
+Coverage settings live in `backend/.coveragerc`. It enables greenlet tracing, because
+SQLAlchemy's async layer runs code in greenlets and coverage would otherwise under-report
+every line after a database call.
+
 **Layout:**
 - `tests/unit/`: one layer at a time, with in-memory fakes of the ports. No network, no
   database, no LLM.
@@ -930,8 +934,28 @@ $ pip install -r requirements-dev.txt
 - `admin_headers`: bearer headers for the bootstrapped admin.
 - `create_participant(username)`: creates a participant via `POST /admin/users`, logs in,
   and returns bearer headers.
-- `fake_llm`: the `FakeLLMProvider` bound to the app. Set `reply`, `queued_replies`, or
-  `unavailable = True`, and inspect `calls`.
+- `fake_llm`: the `FakeLLMProvider` bound to the app. Set `reply`, `queued_replies`,
+  `unavailable = True` (→ 503 path) or `error = LLMError(...)` (→ 502 path), and inspect
+  `calls`.
+- `live_event`: a live event with three tiers (orders 1–3, base points 100/200/300, flags
+  `BTB{TIER_n}`); tier 1 has hints with penalties 25 and 10, tier 2 one hint of 50.
+- `player`: participant `alice`, enrolled in `live_event` and on tier 1.
+
+**Helpers** (`tests/integration/support.py`): admin-API builders (`create_event`,
+`add_tier`, `add_hint`, `activate`, `end_event`, `enroll`, `submit_flag`, `tier_payload`),
+`execute_sql` for state with no public API path (e.g. disabling an account) and for
+persistence checks, and `assert_no_secrets`, which fails if a participant response contains
+a flag, system prompt, guardrail config, provider, or password field.
+
+**The API suite** has one module per area: `test_auth_api`, `test_me_api`,
+`test_admin_users_api`, `test_admin_events_api`, `test_admin_tiers_api`,
+`test_participant_tiers_api`, `test_chat_api`, `test_flag_submission_api`,
+`test_leaderboard_api`. Each endpoint is covered for its success response, 403 when
+unauthenticated or wrong role, 422 validation, and every domain error it maps.
+
+**Route inventory:** `test_route_inventory.py` lists every route the app serves. Adding,
+removing, or renaming an endpoint fails this test until the inventory is updated, which is
+the reminder to write that endpoint's integration tests in the same phase.
 
 Behavior-relevant settings (JWT secret, rate limits, LLM URLs) are pinned by the harness, so
 your local `backend/.env` cannot change test results.

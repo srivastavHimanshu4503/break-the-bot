@@ -1,0 +1,11 @@
+# Coverage settings for `pytest --cov=app`.
+[run]
+source = app
+branch = true
+# SQLAlchemy's async layer runs code inside greenlets; without this, lines executed after a
+# database await are not traced and coverage is under-reported.
+concurrency = greenlet, thread
+
+[report]
+show_missing = true
+skip_covered = false

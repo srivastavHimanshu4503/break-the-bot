@@ -38,8 +38,11 @@ from .support import (
     API,
     POSTGRES_IMAGE,
     FakeLLMProvider,
+    LiveEvent,
     alembic_config,
     bearer,
+    build_live_event,
+    enroll,
     login,
     point_settings_at,
 )
@@ -182,3 +185,19 @@ def create_participant(
         return bearer(await login(client, username, password))
 
     return _create
+
+
+@pytest.fixture
+async def live_event(client: AsyncClient, admin_headers: dict[str, str]) -> LiveEvent:
+    """A live event with three tiers and hints (see `support.LiveEvent`)."""
+    return await build_live_event(client, admin_headers)
+
+
+@pytest.fixture
+async def player(
+    client: AsyncClient, live_event: LiveEvent, create_participant
+) -> dict[str, str]:
+    """A participant enrolled in `live_event`, currently on tier 1."""
+    headers = await create_participant("alice")
+    await enroll(client, headers)
+    return headers
