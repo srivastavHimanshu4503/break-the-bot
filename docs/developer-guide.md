@@ -896,5 +896,58 @@ Tick each once you've seen the expected result:
 
 ---
 
+## 12. Automated tests
+
+Testing is a gate (see the Testing Policy in `CLAUDE.md`; tooling in ADR-0012). Run these
+from `backend/` with the dev dependencies installed in a virtual environment:
+
+```bash
+$ cd backend
+$ python -m venv .venv
+$ source .venv/bin/activate          # Windows: .venv\Scripts\activate
+$ pip install -r requirements-dev.txt
+```
+
+| Level | Command | Needs |
+|-------|---------|-------|
+| Backend unit | `python -m pytest tests/unit` | nothing external |
+| Backend integration (full API suite) | `python -m pytest tests/integration` | Docker running |
+| Backend regression (everything) | `python -m pytest` | Docker running |
+| Coverage | `python -m pytest --cov=app --cov-report=term-missing` | Docker running |
+
+**Layout:**
+- `tests/unit/`: one layer at a time, with in-memory fakes of the ports. No network, no
+  database, no LLM.
+- `tests/integration/`: requests go through the real `create_app()`, routing, dependency
+  wiring, and repositories, against a real PostgreSQL 16 started by Testcontainers and
+  migrated to head with Alembic. The LLM is replaced at the port by `FakeLLMProvider`
+  (`tests/integration/support.py`), so results are deterministic and nothing external is
+  called.
+
+**Integration fixtures** (`tests/integration/conftest.py`):
+- `client`: an httpx client bound to a fresh app. Every table is truncated and the chat
+  rate limiter is reset before each test.
+- `admin_headers`: bearer headers for the bootstrapped admin.
+- `create_participant(username)`: creates a participant via `POST /admin/users`, logs in,
+  and returns bearer headers.
+- `fake_llm`: the `FakeLLMProvider` bound to the app. Set `reply`, `queued_replies`, or
+  `unavailable = True`, and inspect `calls`.
+
+Behavior-relevant settings (JWT secret, rate limits, LLM URLs) are pinned by the harness, so
+your local `backend/.env` cannot change test results.
+
+**Migrations** are covered by `tests/integration/test_migrations.py`: single head, upgrade
+creates every ORM table, `downgrade -1` then `upgrade head`, and a full
+`downgrade base` / `upgrade head` round trip. These run on a scratch database inside the
+same container.
+
+**Troubleshooting:**
+- *Integration session errors before any test runs* → Docker isn't running, or the
+  `postgres:16-alpine` image can't be pulled. Start Docker and retry.
+- *Unit tests fail with `No module named 'argon2'`* → you're not in the virtual environment
+  with `requirements-dev.txt` installed.
+
+---
+
 *End of developer guide. Covers setup, health, and Milestones 0.3–0.7 (AI chat, deterministic
 flag submission, frozen scoring, and the leaderboard). Frontend (0.8) is out of scope.*
