@@ -161,7 +161,7 @@ graph TB
 
 | Capability | Backend Owner | Frontend-v2 Owner | Persistence Owner | Dependencies | Extension Points |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Authentication** | [AuthenticateUser](../../backend/app/application/auth/authenticate.py), [get_current_user](../../backend/app/api/dependencies.py#L471-L510) | [AuthProvider](../../frontend-v2/src/lib/auth.tsx), [LoginPage](../../frontend-v2/src/pages/LoginPage.tsx) | `users`, `otps` | [Argon2PasswordHasher](../../backend/app/infrastructure/security/password_hasher.py), [JwtTokenService](../../backend/app/infrastructure/security/token_service.py) | SSO / OAuth2 adapters, LDAP providers, session revocation lists. |
+| **Authentication** | [AuthenticateUser](../../backend/app/application/auth/authenticate.py), [get_current_user](../../backend/app/api/dependencies.py#L471-L510) | [AuthProvider](../../frontend-v2/src/lib/AuthProvider.tsx), [LoginPage](../../frontend-v2/src/pages/LoginPage.tsx) | `users`, `otps` | [Argon2PasswordHasher](../../backend/app/infrastructure/security/password_hasher.py), [JwtTokenService](../../backend/app/infrastructure/security/token_service.py) | SSO / OAuth2 adapters, LDAP providers, session revocation lists. |
 | **Gameplay Session** | [EnrollInEvent](../../backend/app/application/participation/enroll.py), [ListVisibleTiers](../../backend/app/application/participation/list_visible_tiers.py) | [DashboardPage](../../frontend-v2/src/pages/DashboardPage.tsx) | `participations` | [EventRepository](../../backend/app/domain/ports/competition.py), [TierRepository](../../backend/app/domain/ports/competition.py) | Multi-track branching, prerequisite tier trees, time-gated tier unlocks. |
 | **Conversation** | [SendMessage](../../backend/app/application/chat/send_message.py) | [TierPage](../../frontend-v2/src/pages/TierPage.tsx) | `conversations`, `messages` | [LLMProvider](../../backend/app/domain/ports/llm.py), [FallbackProvider](../../backend/app/infrastructure/llm/fallback_provider.py) | Streaming responses (SSE/WebSockets), token pruning, context compression. |
 | **Hints & Penalties** | [RevealHint](../../backend/app/application/participation/reveal_hint.py), [GetTierDetail](../../backend/app/application/participation/get_tier_detail.py) | [TierPage](../../frontend-v2/src/pages/TierPage.tsx) | `hints`, `hint_reveals` | [HintRepository](../../backend/app/domain/ports/competition.py), [HintRevealRepository](../../backend/app/domain/ports/competition.py) | Time-delayed hints, progressive intelligence costs, hint purchase credits. |
@@ -169,7 +169,7 @@ graph TB
 | **Tier Completion** | [CompleteTier](../../backend/app/application/completion/complete_tier.py) | [TierPage](../../frontend-v2/src/pages/TierPage.tsx) | `tier_completions`, `participations` | [ScoreCalculator](../../backend/app/domain/services/score_calculator.py), [UnitOfWork](../../backend/app/domain/ports/unit_of_work.py) | Badge awards, completion webhooks, live event score ticker dispatch. |
 | **Leaderboard** | [GetLeaderboard](../../backend/app/application/leaderboard/get_leaderboard.py) | [LeaderboardPage](../../frontend-v2/src/pages/LeaderboardPage.tsx) | `tier_completions`, `users`, `participations` | [LeaderboardRepository](../../backend/app/domain/ports/leaderboard.py) | Redis caching, WebSocket live broadcasts, team aggregation leaderboards. |
 | **Story Engine** | [Event.story](../../backend/app/domain/entities/event.py#L22), [UpdateEvent](../../backend/app/application/events/update_event.py) | [EventProloguePage](../../frontend-v2/src/pages/EventProloguePage.tsx) | `events.story` | [EventRepository](../../backend/app/domain/ports/competition.py) | Structured multi-slide JSON storylines, mid-tier narrative cutscenes. |
-| **Theming Engine** | Static Config | [theme.ts](../../frontend-v2/src/lib/theme.ts), [InteractiveBackground](../../frontend-v2/src/components/InteractiveBackground.tsx) | Client In-Memory | CSS Custom Properties (`--theme-accent-*`) | Database-driven event themes, dynamic CSS token loading from API. |
+| **Theming Engine** | Static Config | [theme.ts](../../frontend-v2/src/lib/theme.ts), [App.tsx](../../frontend-v2/src/App.tsx) (sets the CSS variables) | Client In-Memory | CSS Custom Properties (`--theme-accent-*`) | Database-driven event themes, dynamic CSS token loading from API. |
 | **Rate Limiting** | [check_chat_rate_limit](../../backend/app/api/dependencies.py#L552-L588) | [useChatCooldown](../../frontend-v2/src/hooks/useChatCooldown.ts) | Memory / `sessionStorage` | [InMemoryUserRateLimiter](../../backend/app/infrastructure/security/rate_limiter.py) | Redis sliding-log rate limiting, tier-specific cooldown multipliers. |
 | **Visual Effects** | N/A | [celebration.ts](../../frontend-v2/src/lib/celebration.ts), [animations.ts](../../frontend-v2/src/lib/animations.ts) | Client DOM | `canvas-confetti`, Framer Motion | Sound effect synthesis, WebGL particle shaders, screen-shake effects. |
 
@@ -329,7 +329,7 @@ sequenceDiagram
   - `backend/app/domain/entities/event.py`
   - `backend/alembic/versions/` (migration adding theme JSON/columns)
   - `frontend-v2/src/lib/theme.ts`
-  - `frontend-v2/src/components/InteractiveBackground.tsx`
+  - `frontend-v2/src/index.css` (background and HUD tokens)
 
 ---
 

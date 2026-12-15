@@ -1024,12 +1024,10 @@ Current coverage:
 - `hooks/useChatCooldown.test.ts`: the READY → GENERATING → COOLDOWN cycle with fake timers,
   including reload restore and corrupted storage.
 
-**Lint baseline:** `npm run lint` was added in T.3 with 49 pre-existing errors. They are
-recorded in `eslint-suppressions.json` (ESLint bulk suppressions), so lint passes today but
-**any new violation fails**. When you fix a suppressed error, run
-`npx eslint . --prune-suppressions` to shrink the file. Do not add new entries with
-`--suppress-all`; fix the code instead. Five `react-hooks/exhaustive-deps` warnings remain
-visible and do not fail the run.
+**Lint:** `npm run lint` reports zero errors and zero warnings, with no suppressions. The 49
+errors recorded as a baseline in T.3 were fixed in the lint-debt phase and
+`eslint-suppressions.json` was deleted. Fix new violations in the code; don't reintroduce
+suppressions. Unused names must start with `_` (see `eslint.config.js`).
 
 ### End-to-end (`tests/e2e/`)
 

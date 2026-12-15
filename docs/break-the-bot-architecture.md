@@ -212,7 +212,8 @@ conversations or submissions, and exporting results.
 ## 11. Frontend ([ADR-0013](adr/0013-frontend-v2-vite-spa.md))
 
 `frontend-v2/` is the supported UI: a Vite + React 19 single-page app using wouter, React
-Query, Tailwind v4, and shadcn/ui primitives. It calls the API directly with a bearer token
+Query, Tailwind v4, and framer-motion, with a small set of in-house components. It calls the
+API directly with a bearer token
 kept in `localStorage`. Event identity (branding, story, terminology, UI copy) comes from an
 **experience pack** in `src/experience/<pack>/`, validated at startup
 ([GE-004](gameplay-engineering/GE-004-experience-pack-engine.md)); the bundled pack is
