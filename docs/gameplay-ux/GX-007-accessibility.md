@@ -5,9 +5,9 @@
 - **Scope**: WCAG 2.1 AA Compliance, Keyboard Traversal, Focus Management, ARIA Semantics, Contrast Ratios, and Screen Reader Standards for `frontend-v2`
 - **Ownership**: Frontend Engineering & Accessibility Architecture
 - **Primary Source Code**:
-  - [`frontend-v2/src/pages/TierPage.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx)
-  - [`frontend-v2/src/components/ui/`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/ui)
-  - [`frontend-v2/src/components/ToastProvider.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/ToastProvider.tsx)
+  - [`frontend-v2/src/pages/TierPage.tsx`](../../frontend-v2/src/pages/TierPage.tsx)
+  - [`frontend-v2/src/components/ui/`](../../frontend-v2/src/components/ui)
+  - [`frontend-v2/src/components/ToastProvider.tsx`](../../frontend-v2/src/components/ToastProvider.tsx)
 
 ---
 
@@ -24,11 +24,11 @@ This document establishes the accessibility standards, WCAG 2.1 AA compliance ch
 - **Web Content Accessibility Guidelines (WCAG 2.1 AA)**: International standard for web accessibility.
 
 ### Related ADRs
-- [`ADR-0010`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0010-frontend-architecture.md): Frontend Architecture
+- [`ADR-0010`](../../docs/adr/0010-frontend-architecture.md): Frontend Architecture
 
 ### Related GE Docs
-- [`GE-001`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Gameplay Architecture
-- [`GE-003`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Gameplay Assistance Engine
+- [`GE-001`](../../docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Gameplay Architecture
+- [`GE-003`](../../docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Gameplay Assistance Engine
 
 ---
 
@@ -50,7 +50,7 @@ This document establishes the accessibility standards, WCAG 2.1 AA compliance ch
 <!-- TODO: Document full tab stop sequence and roving tabindex patterns -->
 
 ### 4.2 ARIA Semantics & Live Regions Checklist
-- [ ] Pacing cooldown announcements: `<div aria-live="polite">` in [`TierPage.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx#L335).
+- [ ] Pacing cooldown announcements: `<div aria-live="polite">` in [`TierPage.tsx`](../../frontend-v2/src/pages/TierPage.tsx#L335).
 - [ ] Message feed labeled with `role="log"` or `role="region"` and `aria-label="Conversation Feed"`.
 - [ ] Toast notification container labeled with `role="status"` and `aria-live="polite"`.
 - [ ] Unlabeled icon-only buttons include explicit `aria-label` attributes.

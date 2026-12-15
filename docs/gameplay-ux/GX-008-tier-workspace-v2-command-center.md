@@ -4,7 +4,7 @@
 - **Current Status**: Authoritative UX/UI Specification
 - **Scope**: Tier Workspace v2 ("Command Center" Layout), 72/28 Viewport Geometry, Fixed-Height Desktop Viewport, Classified Intel Dossier, Zero-Layout-Shift Mechanics, Interaction Lifecycles, and Responsive Adaptation for `frontend-v2`
 - **Ownership**: Gameplay UX Architecture & Frontend Engineering
-- **Engineering Contract Bounds**: [`CLAUDE.md`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/CLAUDE.md), [`docs/break-the-bot-architecture.md`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/break-the-bot-architecture.md), [`ADR-0010`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0010-frontend-architecture.md), [`ADR-0011`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0011-flag-submission-ownership.md), [`GE-001`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-001-current-gameplay-architecture.md), [`GE-002`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-002-gameplay-foundation-model.md), [`GE-003`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md)
+- **Engineering Contract Bounds**: [`CLAUDE.md`](../../CLAUDE.md), [`docs/break-the-bot-architecture.md`](../../docs/break-the-bot-architecture.md), [`ADR-0010`](../../docs/adr/0010-frontend-architecture.md), [`ADR-0011`](../../docs/adr/0011-flag-submission-ownership.md), [`GE-001`](../../docs/gameplay-engineering/GE-001-current-gameplay-architecture.md), [`GE-002`](../../docs/gameplay-engineering/GE-002-gameplay-foundation-model.md), [`GE-003`](../../docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md)
 
 ---
 
@@ -251,15 +251,15 @@ graph TD
 
 | Component | Responsibility | Props / Interfaces |
 | :--- | :--- | :--- |
-| [`MissionBriefingHeader`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx) | Clean header displaying mission name, tier order, score, and objective. | `order: number, name: string, potentialPoints: number, objective: ObjectiveState, onBack: () => void` |
-| [`MissionStatusStrip`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx) | 40px high-density status ribbon (Target AI, State, Potential Score). | `targetName: string, isCompleted: boolean, potentialPoints: number` |
-| [`ConversationConsole`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx) | 72% width terminal housing chat header, independent message stream, and composer. | `messages: MessageState[], isGenerating: boolean, cooldown: ChatCooldownState, onSendMessage: (msg: string) => void` |
-| [`MessageBubble`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx) | Styled message bubble with bottom-right timestamp. | `role: 'user' \| 'ai' \| 'system', content: string, timestamp?: string` |
-| [`PromptComposer`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx) | Modern floating prompt bar with cooldown countdown and submit actions. | `value: string, isCooldown: boolean, secondsLeft: number, isGenerating: boolean, isCompleted: boolean, onChange: (v: string) => void, onSubmit: () => void` |
-| [`FlagSubmissionPanel`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx) | Compact flag validator with `Ctrl+Enter` shortcut. | `flag: string, isCompleted: boolean, isSubmitting: boolean, onSubmit: () => void, onChange: (v: string) => void` |
-| [`TacticalIntelWorkspace`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx) | Container managing `IntelNavigator` and `IntelViewer`. | `hints: HintState[], selectedHintId: string, isRevealing: boolean, onSelect: (id: string) => void, onReveal: (id: string) => void` |
-| [`IntelNavigator`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx) | Horizontal chip bar (`INTEL-01`, `INTEL-02`, `INTEL-03`). | `hints: HintState[], selectedHintId: string, onSelect: (id: string) => void` |
-| [`IntelViewer`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx) | Fixed-height (230px) classified dossier with redacted cryptographic mask or plaintext reader. | `hint: HintState \| null, isRevealing: boolean, onDecrypt: (id: string) => void` |
+| [`MissionBriefingHeader`](../../frontend-v2/src/pages/TierPage.tsx) | Clean header displaying mission name, tier order, score, and objective. | `order: number, name: string, potentialPoints: number, objective: ObjectiveState, onBack: () => void` |
+| [`MissionStatusStrip`](../../frontend-v2/src/pages/TierPage.tsx) | 40px high-density status ribbon (Target AI, State, Potential Score). | `targetName: string, isCompleted: boolean, potentialPoints: number` |
+| [`ConversationConsole`](../../frontend-v2/src/pages/TierPage.tsx) | 72% width terminal housing chat header, independent message stream, and composer. | `messages: MessageState[], isGenerating: boolean, cooldown: ChatCooldownState, onSendMessage: (msg: string) => void` |
+| [`MessageBubble`](../../frontend-v2/src/pages/TierPage.tsx) | Styled message bubble with bottom-right timestamp. | `role: 'user' \| 'ai' \| 'system', content: string, timestamp?: string` |
+| [`PromptComposer`](../../frontend-v2/src/pages/TierPage.tsx) | Modern floating prompt bar with cooldown countdown and submit actions. | `value: string, isCooldown: boolean, secondsLeft: number, isGenerating: boolean, isCompleted: boolean, onChange: (v: string) => void, onSubmit: () => void` |
+| [`FlagSubmissionPanel`](../../frontend-v2/src/pages/TierPage.tsx) | Compact flag validator with `Ctrl+Enter` shortcut. | `flag: string, isCompleted: boolean, isSubmitting: boolean, onSubmit: () => void, onChange: (v: string) => void` |
+| [`TacticalIntelWorkspace`](../../frontend-v2/src/pages/TierPage.tsx) | Container managing `IntelNavigator` and `IntelViewer`. | `hints: HintState[], selectedHintId: string, isRevealing: boolean, onSelect: (id: string) => void, onReveal: (id: string) => void` |
+| [`IntelNavigator`](../../frontend-v2/src/pages/TierPage.tsx) | Horizontal chip bar (`INTEL-01`, `INTEL-02`, `INTEL-03`). | `hints: HintState[], selectedHintId: string, onSelect: (id: string) => void` |
+| [`IntelViewer`](../../frontend-v2/src/pages/TierPage.tsx) | Fixed-height (230px) classified dossier with redacted cryptographic mask or plaintext reader. | `hint: HintState \| null, isRevealing: boolean, onDecrypt: (id: string) => void` |
 
 ---
 
@@ -273,7 +273,7 @@ graph TD
 
 ## 10. Related Architecture & Engineering References
 
-- [`docs/gameplay-ux/GX-README.md`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-ux/GX-README.md): Master UX Index
-- [`docs/gameplay-ux/GX-001-tier-workspace.md`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-ux/GX-001-tier-workspace.md): Foundation Layout Spec
-- [`docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Backend Assistance State Engine
-- [`docs/adr/0010-frontend-architecture.md`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0010-frontend-architecture.md): Frontend Architecture ADR
+- [`docs/gameplay-ux/GX-README.md`](../../docs/gameplay-ux/GX-README.md): Master UX Index
+- [`docs/gameplay-ux/GX-001-tier-workspace.md`](../../docs/gameplay-ux/GX-001-tier-workspace.md): Foundation Layout Spec
+- [`docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md`](../../docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Backend Assistance State Engine
+- [`docs/adr/0010-frontend-architecture.md`](../../docs/adr/0010-frontend-architecture.md): Frontend Architecture ADR

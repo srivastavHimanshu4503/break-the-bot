@@ -5,9 +5,9 @@
 - **Scope**: User Interaction Lifecycles, Feedback Loops, Guardrails, and State Transitions for `frontend-v2`
 - **Ownership**: Frontend Engineering & Interaction Design
 - **Primary Source Code**:
-  - [`frontend-v2/src/pages/TierPage.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx)
-  - [`frontend-v2/src/hooks/useChatCooldown.ts`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/hooks/useChatCooldown.ts)
-  - [`frontend-v2/src/components/ToastProvider.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/ToastProvider.tsx)
+  - [`frontend-v2/src/pages/TierPage.tsx`](../../frontend-v2/src/pages/TierPage.tsx)
+  - [`frontend-v2/src/hooks/useChatCooldown.ts`](../../frontend-v2/src/hooks/useChatCooldown.ts)
+  - [`frontend-v2/src/components/ToastProvider.tsx`](../../frontend-v2/src/components/ToastProvider.tsx)
 
 ---
 
@@ -25,15 +25,15 @@ This document outlines the core interaction patterns, feedback loops, and state 
 - **Toast Subsystem**: Delivers lightweight out-of-band feedback.
 
 ### Related ADRs
-- [`ADR-0002`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0002-multi-turn-conversation-model.md): Multi-turn Conversation Model
-- [`ADR-0004`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0004-hints-only-scoring-with-time-tiebreak.md): Hints Scoring Economy
-- [`ADR-0010`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0010-frontend-architecture.md): Frontend Architecture
-- [`ADR-0011`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0011-flag-submission-ownership.md): Flag Submission Ownership
+- [`ADR-0002`](../../docs/adr/0002-multi-turn-conversation-model.md): Multi-turn Conversation Model
+- [`ADR-0004`](../../docs/adr/0004-hints-only-scoring-with-time-tiebreak.md): Hints Scoring Economy
+- [`ADR-0010`](../../docs/adr/0010-frontend-architecture.md): Frontend Architecture
+- [`ADR-0011`](../../docs/adr/0011-flag-submission-ownership.md): Flag Submission Ownership
 
 ### Related GE Docs
-- [`GE-001`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Gameplay Architecture
-- [`GE-002`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-002-gameplay-foundation-model.md): Gameplay Foundation Model
-- [`GE-003`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Gameplay Assistance Engine
+- [`GE-001`](../../docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Gameplay Architecture
+- [`GE-002`](../../docs/gameplay-engineering/GE-002-gameplay-foundation-model.md): Gameplay Foundation Model
+- [`GE-003`](../../docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Gameplay Assistance Engine
 
 ---
 

@@ -102,7 +102,7 @@ stateDiagram-v2
 
 ### 4.1. Application Layer: `RevealHint` Use Case
 
-Located at [`backend/app/application/participation/reveal_hint.py`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/participation/reveal_hint.py).
+Located at [`backend/app/application/participation/reveal_hint.py`](../../backend/app/application/participation/reveal_hint.py).
 
 ```python
 @dataclass(frozen=True)
@@ -148,7 +148,7 @@ for prior in all_hints:
 
 ### 4.2. Application Layer: `GetTierDetail` Hydration
 
-Located at [`backend/app/application/participation/get_tier_detail.py`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/participation/get_tier_detail.py).
+Located at [`backend/app/application/participation/get_tier_detail.py`](../../backend/app/application/participation/get_tier_detail.py).
 
 During tier snapshot assembly, the use case computes server-authoritative status for each hint:
 
@@ -185,7 +185,7 @@ for h in tier_hints:
 
 ### 4.3. API Schemas & DTO Serialization
 
-Located at [`backend/app/api/schemas/participation.py`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/api/schemas/participation.py).
+Located at [`backend/app/api/schemas/participation.py`](../../backend/app/api/schemas/participation.py).
 
 ```python
 class HintStateResponse(BaseModel):
@@ -227,7 +227,7 @@ class RevealedHintResponse(BaseModel):
 
 ## 6. Frontend Presentation & Event Configuration Integration
 
-Located at [`frontend-v2/src/lib/event-config.ts`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/event-config.ts) and [`frontend-v2/src/pages/TierPage.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx).
+Located at [`frontend-v2/src/lib/event-config.ts`](../../frontend-v2/src/lib/event-config.ts) and [`frontend-v2/src/pages/TierPage.tsx`](../../frontend-v2/src/pages/TierPage.tsx).
 
 ### 6.1. Event Configuration Binding
 
