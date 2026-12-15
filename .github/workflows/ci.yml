@@ -2,7 +2,7 @@
 #
 # Fast gates run in parallel on every push and pull request:
 #   backend-unit, backend-integration (Testcontainers PostgreSQL), frontend (tests,
-#   typecheck, lint, build).
+#   typecheck, lint, build), docs (every Markdown link resolves).
 # The end-to-end job runs only after all fast gates pass. It builds the application images
 # first, then runs Playwright against the isolated E2E stack.
 #
@@ -85,6 +85,18 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
+
+  docs:
+    name: Docs link check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      # Every Markdown link must resolve; absolute file:/// links are rejected (CLAUDE.md).
+      - run: python scripts/check_doc_links.py
 
   e2e:
     name: End-to-end tests (Playwright)
