@@ -5,15 +5,16 @@ chat with your decision, and the item moves to "Done".
 
 ## Needs your action (only you can do these)
 
-- [ ] **Rotate the leaked database password.** `btb:Btb2026EventDbKey9x@34.143.221.199` was
+- [x] **Rotate the leaked database password.** `btb:Btb2026EventDbKey9x@34.143.221.199` was
       committed in `docker-compose.yml`. It's removed from the current files but still in Git
       history. Change that password on the server. Scrubbing it from history would also need
       a force-push; say if you want that.
 - [ ] **Branch protection on `main`** (GitHub → Settings → Branches): require the four CI
       jobs `Backend unit tests`, `Backend integration tests (full API suite)`,
       `Frontend tests, typecheck, lint, build`, `End-to-end tests (Playwright)`.
-- [ ] **Merge `test/foundation` into `main`.** CI run #1 on the pushed branch passed all four
-      jobs. Open the PR, review, and merge (or tell Claude to open it).
+- [ ] **Merge the stacked PRs in order:** #1 `test/foundation` → `main`, then #2, #3, #4, #5, #6.
+      Each targets the previous phase's branch; after a merge, GitHub retargets the next PR
+      to `main` if the merged branch is deleted (otherwise change its base to `main`).
 - [ ] **Approve each `git push`.** Standing rule in `CLAUDE.md`: Claude asks every time.
 
 ## Needs your decision
