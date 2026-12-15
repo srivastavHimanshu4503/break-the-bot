@@ -971,6 +971,48 @@ same container.
 - *Unit tests fail with `No module named 'argon2'`* → you're not in the virtual environment
   with `requirements-dev.txt` installed.
 
+### Frontend (`frontend-v2/`)
+
+Run from `frontend-v2/` after `npm ci`:
+
+| Check | Command |
+|-------|---------|
+| Unit / component tests | `npm test` (watch mode: `npm run test:watch`) |
+| Type check | `npm run typecheck` |
+| Lint | `npm run lint` |
+| Production build | `npm run build` |
+
+A frontend regression run is all four commands.
+
+**Tooling:** Vitest with jsdom and Testing Library (ADR-0012). `vitest.config.ts` reuses
+`vite.config.ts`, so tests resolve `@/` imports and JSON exactly like the app.
+`src/test/setup.ts` adds the jest-dom matchers and, after each test, unmounts rendered trees,
+restores real timers, and clears `localStorage` and `sessionStorage`. Mocks, stubbed globals,
+and stubbed env vars are restored automatically.
+
+**Where tests go:** next to the code they cover, as `*.test.ts` or `*.test.tsx` under `src/`.
+Current coverage:
+- `experience/formatter.test.ts`, `experience/loader.test.ts`: template formatting, deep
+  freezing, and pack validation (each required field fails loudly; unknown theme or schema
+  version only warns).
+- `lib/event-config.test.ts`, `lib/theme.test.ts`: the config bridge and theme fallback.
+- `lib/api.test.ts`: base URL, bearer token, JSON bodies, `ApiError` mapping (string
+  `detail` vs. 422 validation arrays vs. empty bodies), token storage, endpoint paths. Uses a
+  stubbed `fetch`.
+- `lib/auth.test.tsx`: session restore, login (including the `/me` fallback), failed login,
+  logout, `refreshUser`, and `useAuth` outside a provider.
+- `components/ProtectedRoute.test.tsx`: loading, sign-in redirect, and role redirects, using
+  wouter's in-memory location.
+- `hooks/useChatCooldown.test.ts`: the READY → GENERATING → COOLDOWN cycle with fake timers,
+  including reload restore and corrupted storage.
+
+**Lint baseline:** `npm run lint` was added in T.3 with 49 pre-existing errors. They are
+recorded in `eslint-suppressions.json` (ESLint bulk suppressions), so lint passes today but
+**any new violation fails**. When you fix a suppressed error, run
+`npx eslint . --prune-suppressions` to shrink the file. Do not add new entries with
+`--suppress-all`; fix the code instead. Five `react-hooks/exhaustive-deps` warnings remain
+visible and do not fail the run.
+
 ---
 
 *End of developer guide. Covers setup, health, and Milestones 0.3–0.7 (AI chat, deterministic
