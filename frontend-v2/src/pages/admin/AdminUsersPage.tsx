@@ -271,7 +271,11 @@ export function AdminUsersPage() {
                       </div>
                     </>
                   ) : (
-                    <span className="text-white/30 font-mono text-base">—</span>
+                    // The backend deletes the one-time password at the participant's first
+                    // sign-in, so a missing value means it has already been used.
+                    <span className="text-white/40 font-mono text-sm" title="Cleared after the participant's first sign-in">
+                      Used (signed in)
+                    </span>
                   )}
                 </div>
                 <div className="col-span-2 flex justify-center items-center">

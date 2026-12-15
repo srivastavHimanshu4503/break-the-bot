@@ -85,3 +85,7 @@ class OTPRepository(Protocol):
         otp_value: str,
     ) -> None:
         ...
+
+    async def delete_for_user(self, user_id: UUID) -> bool:
+        """Delete the user's stored one-time password. Return True if one existed."""
+        ...

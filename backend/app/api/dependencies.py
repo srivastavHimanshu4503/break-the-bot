@@ -180,9 +180,15 @@ def get_authenticate_use_case(
     users: UserRepository = Depends(get_user_repository),
     password_hasher: PasswordHasher = Depends(get_password_hasher),
     token_service: TokenService = Depends(get_token_service),
+    otp: OTPRepository = Depends(get_otp_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
 ) -> AuthenticateUser:
     return AuthenticateUser(
-        users=users, password_hasher=password_hasher, token_service=token_service
+        users=users,
+        password_hasher=password_hasher,
+        token_service=token_service,
+        otp=otp,
+        uow=uow,
     )
 
 
