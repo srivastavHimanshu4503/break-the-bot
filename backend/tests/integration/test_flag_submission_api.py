@@ -100,15 +100,17 @@ async def test_resubmitting_a_solved_tier_awards_nothing_more(
     assert (progress["current_unlocked_tier"], progress["total_score"]) == (2, 100)
 
 
-async def test_any_submission_to_a_solved_tier_reports_already_solved(
+async def test_wrong_flag_on_a_solved_tier_is_reported_as_wrong(
     client: AsyncClient, live_event: LiveEvent, player: dict[str, str]
 ) -> None:
-    """Current behavior: once solved, the flag is not re-compared at all."""
     await submit_flag(client, player, 1, live_event.flag(1))
 
     again = await submit_flag(client, player, 1, "BTB{WRONG}")
 
-    assert again == {"correct": True, "already_solved": True, "awarded_points": None}
+    assert again == {"correct": False, "already_solved": True, "awarded_points": None}
+    assert await completions_count() == 1
+    progress = (await client.get(f"{API}/me/progress", headers=player)).json()
+    assert progress["total_score"] == 100
 
 
 async def test_solving_the_last_tier(
