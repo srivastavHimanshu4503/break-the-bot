@@ -33,9 +33,9 @@ E2E tests are kept separate from the fast suites:
 
 - **On every push and pull request:** backend unit tests, backend integration tests, and the
   frontend checks (Vitest, typecheck, lint, build) run as fast jobs.
-- **Separate E2E job:** Playwright runs as its own job that depends on the application
-  building successfully. It starts the stack, runs the browser suite, and uploads the report
-  and traces as artifacts.
+- **Separate E2E job:** Playwright runs as its own job that depends on the fast jobs
+  passing. It builds the application images, starts the stack, runs the browser suite, and
+  uploads the report and traces as artifacts.
 - A failing job in either group blocks the merge.
 
 ### Test locations
@@ -63,15 +63,21 @@ E2E tests are kept separate from the fast suites:
 
 ## Consequences
 
-- New pinned dev dependencies: `testcontainers`, `pytest-cov` (backend); `vitest`,
-  `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`,
-  `jsdom`, `@playwright/test` (frontend / E2E). None ship in runtime images.
+- New pinned dev dependencies: `testcontainers[postgres]`, `asgi-lifespan`, `pytest-cov`
+  (backend); `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/dom`,
+  `@testing-library/jest-dom`, `@testing-library/user-event` (frontend); `@playwright/test`,
+  `typescript`, `@types/node` (E2E). None ship in runtime images.
 - Integration tests and E2E require Docker on the machine that runs them (developer laptop
   and GitHub-hosted runners both qualify).
-- E2E needs a deterministic LLM inside the running backend. That requires a test-only
-  provider adapter selected by configuration, which must refuse to start when
-  `ENVIRONMENT=production`. It is added as a normal adapter behind the existing port
-  (ADR-0006), with no change to application logic.
-- The root `tests/` scripts and `backend/tests/ollamaRunningTest.py` are not part of the gate.
-  They are migrated into proper tests or removed.
+- E2E needs a deterministic LLM inside the running backend. This is the `scripted` adapter
+  (`LLM_PROVIDER=scripted`), a normal implementation of the existing port (ADR-0006) with no
+  change to application logic. `Settings` refuses to start with it when
+  `ENVIRONMENT=production`.
+- The E2E stack is a standalone compose file (`tests/e2e/docker-compose.e2e.yml`, project
+  `btb-e2e`, its own ports, in-memory database), not an override of the development stack,
+  so test runs can never touch development data.
+- Existing lint errors in `frontend-v2` are recorded as ESLint bulk suppressions
+  (`eslint-suppressions.json`), so lint gates new violations while the backlog is paid down.
+- The root `tests/` scripts and `backend/tests/ollamaRunningTest.py` were not part of the
+  gate and have been removed.
 - CI becomes the enforcement point for the regression rule in `CLAUDE.md`.

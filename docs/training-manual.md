@@ -2173,6 +2173,120 @@ prompts, or conversations.
 
 ---
 
+# Milestone T - Test Foundation
+
+## 1. Why this milestone exists
+
+Until this milestone, "it works" meant a developer ran some `curl` commands and clicked
+around. That catches obvious breakage once. It does not catch the change next month that
+quietly breaks scoring, and it does not scale past the person who remembers which commands
+to run. `CLAUDE.md` now makes testing a gate: no phase is done until its tests pass.
+
+## 2. The four test levels (and what each one proves)
+
+| Level | Question it answers | Speed | Lives in |
+|-------|--------------------|-------|----------|
+| **Unit** | Does this one piece of logic do the right thing, including on bad input? | milliseconds | `backend/tests/unit`, `frontend-v2/src/**/*.test.ts(x)` |
+| **Integration** | Do the real pieces work together over HTTP, against a real database? | seconds | `backend/tests/integration` |
+| **Regression** | Did this change break anything that used to work? | the sum of all suites | every suite, every phase |
+| **End-to-end** | Can a real person, in a real browser, complete the journey? | minutes | `tests/e2e` |
+
+Regression is not a separate kind of test; it is running **all** of them, every time.
+
+## 3. New concepts, in plain language
+
+- **Test double / fake:** a stand-in that implements a port. Because the domain only talks to
+  ports (Clean Architecture), a test can swap the real LLM for `FakeLLMProvider` without the
+  use case noticing. This is the payoff of the ports-and-adapters design.
+- **Testcontainers:** a library that starts a real Docker container (PostgreSQL 16) from
+  inside the test run and removes it afterwards. Integration tests get a genuine database
+  with the same constraints and SQL behavior as production, not an imitation like SQLite.
+- **Fixture:** reusable test setup that pytest hands to tests by name (`client`,
+  `admin_headers`, `live_event`, `player`). Each test asks only for what it needs.
+- **Test isolation:** every integration test starts from empty tables (TRUNCATE before each
+  test), so tests can run in any order and a failure never poisons the next test.
+- **Deterministic:** the same input always gives the same result. Real LLMs are not
+  deterministic, so tests use a fake (in-process) or the `scripted` adapter (in containers).
+- **Lint baseline (bulk suppressions):** the frontend had 49 existing lint errors. They are
+  recorded in `eslint-suppressions.json`, so lint passes today but any **new** error fails.
+- **CI (continuous integration):** GitHub Actions runs the suites on every push, so nobody
+  has to remember to.
+
+## 4. What changed
+
+- **Backend:** `tests/unit/` (existing tests, moved) and `tests/integration/` (new): a
+  Testcontainers PostgreSQL, the real `create_app()` called through httpx, one module per API
+  area, migration up/down tests, and a route inventory test that fails if an endpoint has no
+  tests.
+- **Bug fixed along the way:** `create_app(settings)` ignored its argument when opening the
+  database engine. A regression test now proves it can't come back.
+- **New adapter:** `ScriptedProvider` (`LLM_PROVIDER=scripted`) replies
+  `[scripted] Turn <n>: you said "<message>"`. `Settings` refuses it in production.
+- **Frontend:** Vitest + Testing Library for the API client, auth context, route guard,
+  experience loader, and chat cooldown hook. `ProtectedRoute` moved to its own file so it
+  can be tested.
+- **E2E:** Playwright journeys against an isolated compose stack (own project name, ports,
+  and in-memory database).
+- **CI:** `.github/workflows/ci.yml`.
+
+## 5. Request flow of an integration test
+
+```mermaid
+sequenceDiagram
+    participant T as Test
+    participant C as httpx client (in-process)
+    participant A as FastAPI app (create_app)
+    participant UC as Use case
+    participant DB as PostgreSQL (Testcontainers)
+    participant F as FakeLLMProvider
+    T->>C: POST /api/v1/tiers/1/chat
+    C->>A: ASGI call (no network)
+    A->>UC: SendMessage (real wiring)
+    UC->>DB: save user message (real SQL)
+    UC->>F: generate() (port bound to the fake)
+    F-->>UC: fixed reply
+    UC->>DB: save assistant message
+    A-->>T: 200 JSON
+    T->>DB: SELECT ... (verify what was stored)
+```
+
+## 6. How to verify
+
+See `docs/developer-guide.md` §12 for every command. In short: `python -m pytest` in
+`backend/`, `npm test` (plus typecheck, lint, build) in `frontend-v2/`, and `npm test` in
+`tests/e2e/`.
+
+## Summary - Milestone T
+
+The platform now proves its own behavior. Unit tests check logic in isolation through ports;
+integration tests check the real HTTP API against a real database; E2E tests check real
+browser journeys; CI runs it all on every push. The ports-and-adapters design is what made
+this cheap: the LLM, the only non-deterministic dependency, is swapped at the port in every
+test level.
+
+## Interview - Milestone T
+
+**Q: Why not use SQLite for integration tests? It's faster.**
+A: SQLite behaves differently from PostgreSQL (constraints, case-insensitive uniqueness,
+`NULLS LAST`, the async driver). A test that passes on SQLite can fail in production.
+Testcontainers gives a real PostgreSQL for a few seconds of startup.
+
+**Q: How can you test chat without calling a real model?**
+A: The application depends on the `LLMProvider` port, not on a vendor. Integration tests bind
+the port to `FakeLLMProvider`; the E2E stack selects the `scripted` adapter by configuration.
+No application code knows the difference.
+
+**Q: What stops someone from deploying the scripted model by accident?**
+A: `Settings` validates at startup: `LLM_PROVIDER=scripted` with `ENVIRONMENT=production` is
+a validation error, so the app refuses to start.
+
+**Q: Why does E2E run as a separate CI job?**
+A: It is the slowest and most environment-sensitive suite. Running it only after the fast
+jobs pass gives quick feedback on ordinary mistakes and doesn't spend minutes on a browser run
+that a unit test would have stopped.
+
+---
+
 # Appendix A — Consolidated API reference
 
 | Method & path | Auth required | Who | Success | Key errors |
@@ -2285,4 +2399,4 @@ prompts, or conversations.
 
 ---
 
-End of manual. Covers Milestones 0.1–0.4, Milestone 0.5 through Phase 4 (AI chat engine + deterministic flag submission), Milestone 0.6 (scoring), and Milestone 0.7 (leaderboard).
+End of manual. Covers Milestones 0.1–0.4, Milestone 0.5 through Phase 4 (AI chat engine + deterministic flag submission), Milestone 0.6 (scoring), Milestone 0.7 (leaderboard), and Milestone T (test foundation).

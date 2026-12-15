@@ -1083,6 +1083,31 @@ navigation until the page wrapper is fully opaque and has stayed the same DOM no
 (`settle`). Real users can hit this too, so it should be fixed in the app; `settle` stays
 harmless afterwards.
 
+### Continuous integration (`.github/workflows/ci.yml`)
+
+GitHub Actions runs on every push and pull request:
+
+| Job | Runs | Needs |
+|-----|------|-------|
+| `backend-unit` | `pytest tests/unit` (Python 3.12) | — |
+| `backend-integration` | `pytest tests/integration` (Testcontainers PostgreSQL via the runner's Docker) | — |
+| `frontend` | `npm test`, `typecheck`, `lint`, `build` (Node 24) | — |
+| `e2e` | builds the images, starts the E2E stack, runs Playwright with `E2E_SKIP_STACK=1`, uploads the report and traces, removes the stack | all three jobs above |
+
+The three fast jobs run in parallel. E2E runs only once they pass, so a broken unit test fails
+in minutes without waiting for the browser suite. A failed E2E run prints the stack's container
+logs and attaches `playwright-report/` and `test-results/` (traces, screenshots, video) as the
+`playwright-report` artifact for 14 days. A newer push to the same branch cancels the run in
+progress.
+
+Actions are pinned to full commit SHAs with the version in a comment. To upgrade one, resolve
+the new tag's commit (`git ls-remote https://github.com/actions/<name> refs/tags/<tag>`) and
+update both. The workflow can be linted locally with
+`docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest`.
+
+**Making CI a merge gate** is a repository setting: in GitHub, add a branch protection rule
+for `main` that requires the four jobs to pass.
+
 ---
 
 *End of developer guide. Covers setup, health, and Milestones 0.3–0.7 (AI chat, deterministic
