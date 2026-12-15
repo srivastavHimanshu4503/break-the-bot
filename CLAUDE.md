@@ -153,15 +153,61 @@ outcome.
 
 ## Git Workflow
 
-- **The developer owns the Git history.** Claude does not run Git commands or create commits
-  unless explicitly asked.
-- **One commit per completed milestone or phase**, with a clear, descriptive message.
-- **Every change set ends with a Changed Files manifest** (added / modified / deleted) and a
-  suggested commit message, so the developer always knows exactly what moved.
+- **The developer owns the Git history.** Claude maintains the local repository under the
+  standing permission below, but the developer decides what reaches the remote.
+- **One commit per completed milestone or phase**, with a clear, descriptive message
+  (Conventional Commits style, e.g. `test(backend): ...`).
+- **Every change set ends with a Changed Files manifest** (added / modified / deleted) and the
+  commit message used, so the developer always knows exactly what moved.
 - **Generated build artifacts and secrets are never committed.** They belong in ignore
   rules, not in history.
-- **Commits represent working states.** Code is committed only after it has been tested and
-  confirmed.
+- **Commits represent working states.** Code is committed only after the required test
+  levels for that phase have passed.
+
+---
+
+## Standing Permissions (this repository only)
+
+The developer has granted these permissions for this repository. They apply only here and
+do not carry over to any other project.
+
+### 1. Local Git maintenance: allowed without approval
+
+Claude may run any Git operation needed to keep the local repository well maintained,
+without asking first. This includes:
+
+- `git status`, `log`, `diff`, `show`, `blame`, and other read-only commands.
+- Creating and switching branches (e.g. one branch per phase or milestone).
+- Staging (`add`, `mv`, `rm`) and committing, once the phase's required test levels pass.
+- Local merges of Claude's own branches, `stash`, and local tags.
+- Fetching (`git fetch`, `git pull --ff-only`) to stay current with the remote.
+
+**Always requires explicit approval, every time:**
+
+- **`git push`, of any kind** (branches, tags, `--force`, `--force-with-lease`, deleting
+  remote branches). Approval for one push does not cover the next.
+- History-rewriting or destructive operations: `reset --hard`, `rebase` of commits that
+  have been pushed, `commit --amend` on pushed commits, `clean -fd`, `checkout -- <file>` or
+  `restore` that would discard uncommitted work, and deleting branches with unmerged work.
+- Committing changes Claude did not make (for example the developer's own uncommitted
+  edits). Claude asks before including them, or leaves them out of its commits.
+
+### 2. Running the test suites: allowed without approval
+
+Claude may run every test level and check at any time, without asking first:
+
+- Backend: `python -m pytest` and any subset (`tests/unit`, `tests/integration`), with or
+  without coverage.
+- Frontend: tests, `typecheck`, `lint`, and `build`.
+- End-to-end: the Playwright suite, including starting and stopping the dedicated test stack
+  it uses.
+- What the test run itself needs: creating the repo-local virtual environment or
+  `node_modules` from already pinned dependencies, starting the local Docker daemon, and the
+  disposable containers that Testcontainers and the E2E stack create and remove.
+
+This does not extend to adding or upgrading dependencies, deleting Docker volumes holding
+development data (e.g. `docker compose down -v`), or calling real LLM providers. Those still
+need approval.
 
 ---
 
@@ -179,31 +225,145 @@ outcome.
 
 ---
 
-## Testing Expectations
+## Testing Policy (mandatory)
+
+Testing is a gate, not a follow-up. No phase or milestone is complete, committed, or
+approved until every required test level below has been written, run, and passed. "It
+type-checks" and "I clicked through it" are not substitutes for automated tests.
+
+### After every phase
+
+Each phase must pass all three levels before the next phase begins:
+
+1. **Unit tests** for everything the phase added or changed.
+   - Cover domain entities, value objects, domain services, use cases, validators, adapters,
+     and frontend logic (hooks, loaders, formatters, pure helpers).
+   - Test the success path and every failure path the code defines (each error it raises,
+     each status it maps to, each guard it enforces).
+   - Isolated and fast: no network, no real database, no real LLM. Use in-memory fakes that
+     implement the ports.
+2. **Integration tests: the full API suite.**
+   - Run the entire HTTP API test suite, not only the endpoints the phase touched.
+   - Requests go through the real FastAPI app (`create_app()`), real routing, real dependency
+     wiring, and a real, disposable PostgreSQL database brought to head with Alembic.
+   - The LLM provider is replaced at the port with a deterministic fake, so results are
+     reproducible and no external service is called.
+   - Every endpoint has coverage for its success response, auth (unauthenticated → 403,
+     wrong role → 403), validation (422), and each domain error it maps (404, 409, etc.).
+   - Assert on response shape, including that confidential fields (flags, system prompts,
+     guardrail config, password hashes) never appear in participant responses.
+   - New or changed endpoints get new integration tests in the same phase.
+3. **Regression testing.**
+   - Run the complete existing suite across the whole repository: every backend unit and
+     integration test and every frontend test, plus `typecheck`, `lint`, and `build` for the
+     frontend.
+   - Any previously passing test that now fails blocks the phase. Fix the code or, if the
+     behavior change is intended and approved, update the test and say so explicitly.
+   - Every bug fix ships with a test that fails without the fix and passes with it.
+   - Migrations are checked in both directions: `alembic upgrade head`, then
+     `downgrade -1`, then `upgrade head` again.
+
+### After every milestone
+
+4. **Full end-to-end testing.**
+   - Run against the full containerized stack started from the documented single command
+     (database, migrations, backend, frontend), driven through a real browser.
+   - Cover every critical journey end to end, at minimum: admin login, user creation, event
+     and tier/hint authoring, event activation; participant login, enrollment, prologue,
+     chat, hint reveal, flag submission (wrong and correct), tier unlock, score, and
+     leaderboard; logout and access control on protected routes.
+   - Include the journeys added or changed in the milestone, and keep every earlier
+     journey in the suite so E2E also acts as milestone-level regression.
+   - The LLM is a deterministic test provider by default. A separate, clearly labeled smoke
+     check may exercise a real provider.
+
+### Rules that apply at every level
+
+- **Tests are deterministic.** No dependence on wall-clock timing, test order, shared state,
+  or external services. A flaky test is a defect to fix, not a test to retry or skip.
+- **No silent skips.** `skip`/`xfail`/`.only` are not allowed in committed code without a
+  written reason and an approved follow-up.
+- **Tests follow the architecture.** Unit tests target one layer through its ports;
+  integration tests target the HTTP boundary; E2E tests target the user interface. Tests do
+  not reach into another layer's internals to set up state when a public path exists.
+- **Tests live with the code they verify.** Backend tests live under `backend/tests/`,
+  split into `unit/` and `integration/`. Frontend tests sit next to the source they cover in
+  `frontend-v2/`. E2E tests live in the repository-root `tests/e2e/`. Ad-hoc scripts that hit
+  a running server are not tests and do not count toward the gate.
+- **One command per level.** Each level runs from a single documented command, and those
+  commands are listed in the developer guide. Test tooling is a dependency like any other: it
+  is justified, pinned, and approved before it is added.
+- **CI enforces the gates.** Fast suites (unit, integration, frontend checks) run on every
+  push and pull request. E2E runs as a separate job after the application builds
+  successfully, so slow browser tests never delay fast feedback. A red job blocks the merge.
+  Tooling choices are recorded in ADR-0012.
+- **Report results.** Every phase and milestone hand-off lists the commands run and their
+  results (tests passed / failed / skipped per level). A hand-off without results is
+  incomplete.
+- **The developer confirms.** After the automated gates pass, the developer runs the
+  verification steps and confirms the expected behavior before we advance.
+- **Readiness reflects truth.** Health and readiness checks must accurately represent whether
+  the service and its dependencies are usable, and they are covered by integration tests.
+
+---
+
+## Documentation Maintenance (mandatory)
+
+Documentation is part of the change, not a later task. Docs describe the code as it is
+today; any drift between docs and code is a defect.
+
+- **Update docs in the same change set as the code.** A phase is not complete while any
+  document it affects is stale.
+- **Know which document owns what.** `docs/architecture-index.md` maps each topic to its
+  source of truth. Update the owning document, and keep the index itself current when
+  documents or ADRs are added, renamed, or superseded.
+- **Per-phase doc check.** Before hand-off, review and update as needed:
+  - `docs/break-the-bot-architecture.md` when the system's structure, entities, or flows
+    change.
+  - An ADR (new, or a status change to *Superseded*) for every significant decision.
+  - `docs/developer-guide.md` for setup, run, and verification steps, including the test
+    commands for each level.
+  - `README.md` when setup, services, ports, or the quick start change.
+  - The relevant `docs/gameplay-engineering/` and `docs/gameplay-ux/` documents when gameplay
+    behavior or UI architecture changes.
+  - The API description (OpenAPI/`swagger.json`) when endpoints or schemas change.
+- **Per-milestone doc check.** At milestone completion, also update the training manual and
+  re-read the architecture document end to end for accuracy.
+- **Links must resolve.** Use repository-relative links. Never link to absolute paths on a
+  developer's machine.
+
+---
+
+## Testing Expectations (per hand-off)
 
 - **Every phase is verifiable.** Each phase ends with explicit steps to run it, the expected
-  output, and how to confirm success.
-- **The developer tests before we advance.** A phase is not finished until the developer has
-  run it and confirmed the expected behavior.
-- **Test the failure paths too.** Where it matters, demonstrate that invalid input or
-  misconfiguration fails clearly and safely.
-- **Verification grows with the system.** As the codebase matures, prefer automated checks
-  (unit, integration, contract) over manual steps, and include a verification step in every
-  non-trivial change.
-- **Readiness reflects truth.** Health and readiness checks must accurately represent whether
-  the service and its dependencies are actually usable.
+  output, and how to confirm success, in addition to the automated gates above.
+- **Test the failure paths too.** Demonstrate that invalid input or misconfiguration fails
+  clearly and safely.
 
 ---
 
 ## Definition of Done
 
-A milestone (or phase) is complete only when:
+A **phase** is complete only when:
 
 - Architecture has been explained.
 - Code has been generated.
 - Only required files were modified.
-- A Changed Files manifest is provided.
-- Testing steps are provided.
-- The developer has successfully tested the milestone.
+- Unit tests for the new or changed code are written and pass.
+- The full integration (API) suite passes.
+- The full regression run passes (all existing tests, frontend typecheck/lint/build,
+  migration up/down/up).
+- Affected documentation is updated in the same change set.
+- A Changed Files manifest is provided, including tests and docs.
+- Test results for each level are reported, along with manual verification steps.
+- The developer has successfully tested the phase.
 - Git commit is completed.
+- Approval is received before the next phase begins.
+
+A **milestone** is complete only when all of its phases are complete and, in addition:
+
+- The full end-to-end suite passes against the containerized stack.
+- The milestone-level documentation check is done (architecture document, training manual,
+  index, README).
 - Approval is received before the next milestone begins.
