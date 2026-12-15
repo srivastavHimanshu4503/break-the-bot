@@ -41,24 +41,43 @@ async def test_health_probes_are_not_versioned_under_api_prefix(client: AsyncCli
 
 
 async def test_readyz_returns_503_and_healthz_stays_up_when_postgres_is_unreachable(
-    database_url: str, monkeypatch: pytest.MonkeyPatch
+    database_url: str,
 ) -> None:
     # Builds its own app instead of using the `app` fixture: the engine is a process-wide
     # singleton, and this test needs it bound to a database that does not exist.
     from app.main import create_app
 
-    monkeypatch.setenv("DATABASE_URL", UNREACHABLE_DATABASE_URL)
-    get_settings.cache_clear()
-    try:
-        application = create_app(get_settings())
-        async with LifespanManager(application):
-            transport = ASGITransport(app=application)
-            async with AsyncClient(transport=transport, base_url="http://test") as http:
-                ready = await http.get("/readyz")
-                live = await http.get("/healthz")
-    finally:
-        get_settings.cache_clear()
+    settings = get_settings().model_copy(update={"database_url": UNREACHABLE_DATABASE_URL})
+    ready, live = await _probe(create_app(settings))
 
     assert ready.status_code == 503
     assert ready.json() == {"status": "degraded", "checks": {"postgres": "unavailable"}}
     assert live.status_code == 200
+
+
+async def test_create_app_opens_the_engine_from_the_settings_it_was_given(
+    database_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: the lifespan used to ignore `create_app(settings)` and read the cached
+    process settings instead. Here the process environment points at a dead database, and
+    only the explicitly passed settings point at the real one."""
+    from app.main import create_app
+
+    explicit = get_settings().model_copy(update={"database_url": database_url})
+    monkeypatch.setenv("DATABASE_URL", UNREACHABLE_DATABASE_URL)
+    get_settings.cache_clear()
+    try:
+        ready, _ = await _probe(create_app(explicit))
+    finally:
+        monkeypatch.setenv("DATABASE_URL", database_url)
+        get_settings.cache_clear()
+
+    assert ready.status_code == 200
+    assert ready.json() == {"status": "ok", "checks": {"postgres": "ok"}}
+
+
+async def _probe(application) -> tuple:
+    async with LifespanManager(application):
+        transport = ASGITransport(app=application)
+        async with AsyncClient(transport=transport, base_url="http://test") as http:
+            return await http.get("/readyz"), await http.get("/healthz")
