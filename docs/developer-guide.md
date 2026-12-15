@@ -167,7 +167,7 @@ $ OTP=$(curl -s -X POST localhost:8000/api/v1/admin/users \
     -d "{\"username\":\"$U\"}" | python3 -c "import sys,json;print(json.load(sys.stdin)['one_time_password'])")
 $ echo "one-time password: $OTP"
 ```
-**Expected:** `201`; you get a `one_time_password`. Only its **hash** is stored in the DB.
+**Expected:** `201`; you get a `one_time_password`. The admin list (`GET /admin/users`) shows it until the participant's **first sign-in**, when it is deleted; after that only the password **hash** remains (the password itself keeps working).
 If `alice` already exists you'll get `409` — use a different username (e.g. `alice2`) or the
 password you already assigned.
 
@@ -414,7 +414,7 @@ Chat is only the challenge environment — it never marks a tier solved.
   scoring (ADR-0004), a frozen `tier_completions` snapshot (ADR-0008), and a monotonic unlock
   (`max(current, tier.order + 1)`) — all in one commit.
 - **Idempotent:** if a `tier_completions` row already exists for (participation, tier),
-  resubmitting returns `already_solved: true` with no new points.
+  resubmitting returns `already_solved: true` with no new points. The flag is still compared, so `correct` tells you whether this submission matched (a wrong flag on a solved tier is `correct: false`).
 - The response is `{correct, already_solved, awarded_points}`; a wrong flag is a normal
   outcome (`200` with `correct:false`), not an error.
 
@@ -494,7 +494,7 @@ $ docker-compose exec postgres psql -U btb -d btb -c \
 ```
 **Expected:** (a) exactly one row with the frozen score (`awarded_points = 100`); (b)
 `current_unlocked_tier = 2`; (c) `tier2: 200`; (d) `completions = 1` even after the second
-submit (idempotent — `already_solved:true`, no new row, no further unlock, no new points).
+submit (idempotent — `already_solved:true`, no new row, no further unlock, no new points). A wrong flag on the solved tier returns `{"correct": false, "already_solved": true, "awarded_points": null}`.
 
 ---
 
@@ -841,12 +841,14 @@ Tick each once you've seen the expected result:
 - [ ] Admin login returns a token; wrong password → 401; no-token `/me` → 403
 - [ ] `/me` returns the profile (no password hash)
 - [ ] Admin creates a participant (201 + one-time password); participant creating a user → 403
+- [ ] After the participant's first sign-in, `GET /admin/users` shows `one_time_password: null` (the password still works)
 - [ ] Generated credentials allow immediate login (no forced change); `/auth/change-password` → 404
 - [ ] Display-name update → 200
 - [ ] SQL: password hashes start `$argon2id$`; no plaintext
 
 **Competition & enrollment (0.4)**
 - [ ] Create event (draft) → 201; activate → 200 (live); second live event → 409
+- [ ] Delete a live event -> 409 ("end it first"), nothing removed; delete a draft or ended event -> 200 and its tiers, hints, and progress are gone
 - [ ] Add tiers → 201; duplicate order → 409
 - [ ] Add hints → 201; duplicate order → 409; missing tier → 404
 - [ ] Admin summary shows event + tiers + objectives + hints
@@ -1063,8 +1065,9 @@ live at a time:
 - `access-control.spec.ts`: wrong password, signed-out redirects for every protected area,
   role-based landing pages, participants blocked from admin pages, sign-out clears the token.
 - `admin-authoring.spec.ts`: entirely through the admin UI, create a participant (capturing
-  the one-time password), an event with a briefing, a tier, and a hint; activate the event;
-  verify the result through the API; the new participant signs in and sees the event.
+  the one-time password), an event with a briefing, a tier, and a hint; activate the event
+  (and check it offers no Delete while live); verify the result through the API; the new
+  participant signs in and sees the event; back as admin, the password shows as used.
 - `participant-journey.spec.ts`: enroll through the prologue, chat (scripted reply and
   cooldown), reveal a hint, submit a wrong then the correct flag, see tier 2 unlock and the
   score (100 − 25) on the dashboard and leaderboard, and confirm a locked tier can't be played
