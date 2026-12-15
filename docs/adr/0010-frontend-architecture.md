@@ -1,6 +1,6 @@
 # ADR-0010: Frontend architecture (participant UI)
 
-- **Status:** Accepted — 2026-07-05
+- **Status:** Superseded by [ADR-0013](0013-frontend-v2-vite-spa.md). Originally accepted 2026-07-05. It describes the Next.js `frontend/` (now legacy), not the supported `frontend-v2/`.
 - **Relates to:** ADR-0007 (JWT access-token-only auth). This ADR covers the Milestone 0.8
   participant frontend that consumes the existing backend APIs.
 
