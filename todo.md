@@ -28,8 +28,7 @@ chat with your decision, and the item moves to "Done".
 
 ### Dependencies
 - Resolved in Phase 4 (see Done).
-- [ ] **Optional: scheduled dependency audit.** A weekly GitHub Actions job running
-      `pip-audit` and `npm audit` that reports new advisories without blocking builds. Want it?
+- [x] **Scheduled dependency audit** added: `.github/workflows/audit.yml` (weekly + manual).
 
 ### Scope of upcoming phases
 - [ ] **Lint debt:** 49 suppressed errors in `frontend-v2` (`eslint-suppressions.json`).

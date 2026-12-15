@@ -1100,7 +1100,9 @@ $ cd tests/e2e && npm audit
 Phase 4 brought all four to zero known vulnerabilities (FastAPI 0.168 / Starlette 1.x,
 PyJWT 2.15, pytest 9, `npm audit fix`, `zod` 4, and removal of the unused
 `@tailwindcss/typography` plugin). The audits are not CI gates: advisories are published
-independently of code changes, so a gate would fail builds at random.
+independently of code changes, so a gate would fail builds at random. Instead,
+`.github/workflows/audit.yml` runs them every Monday (and on demand from the Actions tab);
+a red run there means it is time for a dependency-update phase.
 
 **Behavior change from the FastAPI upgrade:** a request with no bearer token now gets
 **401** `{"detail":"Not authenticated"}` with `WWW-Authenticate: Bearer` (it was 403). A
