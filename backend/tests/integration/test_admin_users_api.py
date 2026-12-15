@@ -215,7 +215,7 @@ async def test_participants_are_forbidden(
 @pytest.mark.parametrize(
     "method, body", [("POST", {"username": "x"}), ("GET", None)], ids=["create", "list"]
 )
-async def test_unauthenticated_requests_are_forbidden(
+async def test_unauthenticated_requests_are_401(
     client: AsyncClient, method: str, body: dict | None
 ) -> None:
-    assert (await client.request(method, USERS, json=body)).status_code == 403
+    assert (await client.request(method, USERS, json=body)).status_code == 401

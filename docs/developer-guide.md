@@ -149,7 +149,7 @@ without the server storing a session.
 ```bash
 $ curl -s -o /dev/null -w "wrong pw: %{http_code}\n" -X POST localhost:8000/api/v1/auth/login \
     -H 'Content-Type: application/json' -d '{"username":"admin","password":"nope"}'   # 401
-$ curl -s -o /dev/null -w "no token /me: %{http_code}\n" localhost:8000/api/v1/me     # 403 (no bearer)
+$ curl -s -o /dev/null -w "no token /me: %{http_code}\n" localhost:8000/api/v1/me     # 401 (no bearer; WWW-Authenticate: Bearer)
 ```
 
 ### 5.2 Who am I
@@ -704,7 +704,7 @@ selected into the response and is never shown to participants (only `display_nam
 - **`is_me`** — `true` on the caller's own row so the frontend can highlight it.
 - **`me`** — the caller's `{rank, total_score}`, or `null` if the caller isn't on the board
   (e.g. an admin who never enrolled).
-- **Errors:** `404` when there is no live event; `403` when unauthenticated (missing/invalid
+- **Errors:** `404` when there is no live event; `401` when unauthenticated (missing/invalid
   bearer token).
 
 ```bash
@@ -800,7 +800,7 @@ objective per tier; `reveals` = number of *distinct* hints you revealed (reveali
 | Participant reveal/chat → `Tier not found` | You enrolled in a *different* live event than the tiers belong to | End old event, activate the new one, re-`enter` |
 | `POST /admin/users` → `409` | Username already exists from earlier testing | Use a new username, or log in with the existing password |
 | Any admin route → `403` with a valid token | You're using a *participant* token | Use `$T_ADMIN` |
-| Any protected route → `403` with no detail about creds | Missing `Authorization` header | Add `-H "Authorization: Bearer $TOKEN"` |
+| Any protected route → `401` `{"detail":"Not authenticated"}` | Missing `Authorization` header | Add `-H "Authorization: Bearer $TOKEN"` |
 | `401` on a request that worked earlier | Token expired (default ~12h) | Log in again to refresh the token variable |
 | `/readyz` → `503` | Postgres not reachable | `docker-compose ps`; `docker-compose start postgres` |
 | `alembic current` not at `0016` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
@@ -838,7 +838,7 @@ Tick each once you've seen the expected result:
 
 **Authentication (0.3)**
 - [ ] Bootstrap admin created (idempotent on re-run)
-- [ ] Admin login returns a token; wrong password → 401; no-token `/me` → 403
+- [ ] Admin login returns a token; wrong password → 401; no-token `/me` → 401
 - [ ] `/me` returns the profile (no password hash)
 - [ ] Admin creates a participant (201 + one-time password); participant creating a user → 403
 - [ ] After the participant's first sign-in, `GET /admin/users` shows `one_time_password: null` (the password still works)
@@ -887,7 +887,7 @@ Tick each once you've seen the expected result:
 - [ ] A participant's `total_score` never includes another participant's or an ended event's scores
 
 **Leaderboard (0.7)**
-- [ ] `GET /leaderboard` (authenticated) → 200 with `event`, ranked `entries`, and `me`; unauthenticated → 403
+- [ ] `GET /leaderboard` (authenticated) → 200 with `event`, ranked `entries`, and `me`; unauthenticated → 401
 - [ ] Ranks are sequential (1,2,3,…) in `total_score` DESC order
 - [ ] Tie-break: equal totals ordered by earliest last solve; then username (never shown)
 - [ ] All enrolled participants appear, including zero-solve ones (`total_score:0`, ranked last)
@@ -952,8 +952,8 @@ a flag, system prompt, guardrail config, provider, or password field.
 **The API suite** has one module per area: `test_auth_api`, `test_me_api`,
 `test_admin_users_api`, `test_admin_events_api`, `test_admin_tiers_api`,
 `test_participant_tiers_api`, `test_chat_api`, `test_flag_submission_api`,
-`test_leaderboard_api`. Each endpoint is covered for its success response, 403 when
-unauthenticated or wrong role, 422 validation, and every domain error it maps.
+`test_leaderboard_api`. Each endpoint is covered for its success response, 401 when
+unauthenticated, 403 for the wrong role, 422 validation, and every domain error it maps.
 
 **Route inventory:** `test_route_inventory.py` lists every route the app serves. Adding,
 removing, or renaming an endpoint fails this test until the inventory is updated, which is
@@ -1084,6 +1084,27 @@ each navigation until the page wrapper is fully opaque and has stayed the same D
 transition also mounted every page twice (input typed in the first ~0.5 s was lost). The fix
 is the explicit `location` on `<Switch>` in `App.tsx`, guarded by `src/App.test.tsx` and the
 E2E test "text typed right after navigating to a tier is kept".
+
+### Dependency audits
+
+Check pinned dependencies against public advisory databases before a release and after any
+dependency change:
+
+```bash
+$ cd backend && python -m pip_audit -r requirements.txt       # runtime deps (pip-audit is in requirements-dev.txt)
+$ cd backend && python -m pip_audit -r requirements-dev.txt   # runtime + test tooling
+$ cd frontend-v2 && npm audit                                 # everything; add --omit=dev for what ships
+$ cd tests/e2e && npm audit
+```
+
+Phase 4 brought all four to zero known vulnerabilities (FastAPI 0.168 / Starlette 1.x,
+PyJWT 2.15, pytest 9, `npm audit fix`, `zod` 4, and removal of the unused
+`@tailwindcss/typography` plugin). The audits are not CI gates: advisories are published
+independently of code changes, so a gate would fail builds at random.
+
+**Behavior change from the FastAPI upgrade:** a request with no bearer token now gets
+**401** `{"detail":"Not authenticated"}` with `WWW-Authenticate: Bearer` (it was 403). A
+valid token with the wrong role is still **403**.
 
 ### Continuous integration (`.github/workflows/ci.yml`)
 

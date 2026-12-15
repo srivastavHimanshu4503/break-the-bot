@@ -255,4 +255,4 @@ async def test_submission_validation_errors_are_422(
 
 
 async def test_submission_requires_authentication(client: AsyncClient) -> None:
-    assert (await client.post(submit_url(), json={"flag": "x"})).status_code == 403
+    assert (await client.post(submit_url(), json={"flag": "x"})).status_code == 401

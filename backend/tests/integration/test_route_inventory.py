@@ -8,8 +8,9 @@ integration tests in the same phase.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import FastAPI
-from fastapi.routing import APIRoute
 
 # (method, path) -> the test module that covers it.
 COVERED_ROUTES: dict[tuple[str, str], str] = {
@@ -50,15 +51,34 @@ COVERED_ROUTES: dict[tuple[str, str], str] = {
 }
 
 
-def test_every_route_is_covered_by_the_integration_suite(app: FastAPI) -> None:
-    served = {
-        (method, route.path)
-        for route in app.routes
-        if isinstance(route, APIRoute)
-        for method in route.methods
+def _served_operations(app: FastAPI) -> set[tuple[str, str]]:
+    """Every (METHOD, path) the app serves, read from its OpenAPI schema.
+
+    The schema is FastAPI's public description of its routes. (Walking `app.routes` breaks
+    across FastAPI versions: since 0.12x, included routers are wrapped in private objects.)
+    """
+    return {
+        (method.upper(), path)
+        for path, operations in app.openapi()["paths"].items()
+        for method in operations
     }
+
+
+def test_every_route_is_covered_by_the_integration_suite(app: FastAPI) -> None:
+    served = _served_operations(app)
 
     untested = sorted(served - COVERED_ROUTES.keys())
     stale = sorted(COVERED_ROUTES.keys() - served)
     assert not untested, f"routes without integration tests (add tests, then list them): {untested}"
     assert not stale, f"inventory lists routes the app no longer serves: {stale}"
+
+
+def test_no_route_is_hidden_from_the_schema() -> None:
+    """A route with include_in_schema=False would be invisible to the inventory above."""
+    app_dir = Path(__file__).resolve().parents[2] / "app"
+    offenders = [
+        str(path.relative_to(app_dir))
+        for path in app_dir.rglob("*.py")
+        if "include_in_schema=False" in path.read_text(encoding="utf-8")
+    ]
+    assert not offenders, f"hidden routes bypass the route inventory: {offenders}"

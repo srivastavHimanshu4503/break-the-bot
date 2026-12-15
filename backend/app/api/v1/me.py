@@ -49,7 +49,7 @@ async def update_my_display_name(
         updated = await use_case.execute(user=current_user, display_name=payload.display_name)
     except InvalidDisplayNameError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Display name must not be blank.",
         ) from exc
     except DisplayNameAlreadyExistsError as exc:

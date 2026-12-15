@@ -52,7 +52,7 @@ async def create_participant(
         ) from exc
     except InvalidUsernameError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid username."
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Invalid username."
         ) from exc
     except DisplayNameAlreadyExistsError as exc:
         raise HTTPException(
