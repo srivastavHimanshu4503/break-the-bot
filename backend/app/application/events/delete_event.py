@@ -15,11 +15,20 @@ from app.domain.ports.competition import (
 from app.domain.ports.chat import ConversationRepository
 from app.domain.ports.unit_of_work import UnitOfWork
 from app.application.events.set_event_status import EventNotFoundError
+from app.domain.value_objects.event_status import EventStatus
 
 logger = logging.getLogger(__name__)
 
+class CannotDeleteLiveEventError(Exception):
+    """Raised when deleting a LIVE event; it must be ended first."""
+
+
 class DeleteEvent:
-    """Deletes an event and all associated data from the database."""
+    """Deletes an event and all associated data from the database.
+
+    A LIVE event cannot be deleted: one request would erase every participant's progress in
+    the middle of play. The admin ends it first, which makes the deletion deliberate.
+    """
 
     def __init__(
         self,
@@ -45,6 +54,8 @@ class DeleteEvent:
         event = await self._events.get_by_id(event_id)
         if not event:
             raise EventNotFoundError(event_id)
+        if event.status is EventStatus.LIVE:
+            raise CannotDeleteLiveEventError("End the event before deleting it.")
         
         # Delete all child entities in FK-safe order
         await self._conversations.delete_for_event(event_id)

@@ -17,7 +17,7 @@ from app.api.dependencies import (
 )
 from app.api.schemas.events import CreateEventRequest, EventResponse, UpdateEventRequest
 from app.application.events.create_event import CreateEvent
-from app.application.events.delete_event import DeleteEvent
+from app.application.events.delete_event import CannotDeleteLiveEventError, DeleteEvent
 from app.application.events.restart_event import CannotRestartDraftEventError, RestartEvent
 from app.application.events.set_event_status import (
     AnotherEventAlreadyLiveError,
@@ -154,3 +154,8 @@ async def delete_event(
         return {"success": True}
     except EventNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.") from exc
+    except CannotDeleteLiveEventError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A live event cannot be deleted; end it first.",
+        ) from exc

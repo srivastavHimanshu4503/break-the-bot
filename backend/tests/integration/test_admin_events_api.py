@@ -261,6 +261,7 @@ async def test_delete_event_removes_it_and_all_its_data(
 ) -> None:
     await client.post(f"{API}/tiers/1/chat", headers=player, json={"message": "hi"})
     await submit_flag(client, player, 1, live_event.flag(1))
+    await end_event(client, admin_headers, live_event.id)
 
     response = await client.delete(f"{EVENTS}/{live_event.id}", headers=admin_headers)
 
@@ -281,6 +282,24 @@ async def test_delete_missing_event_is_404(
     response = await client.delete(f"{EVENTS}/{MISSING}", headers=admin_headers)
 
     assert response.status_code == 404
+
+
+async def test_deleting_a_live_event_is_409_and_keeps_all_data(
+    client: AsyncClient,
+    admin_headers: dict[str, str],
+    live_event: LiveEvent,
+    player: dict[str, str],
+) -> None:
+    await submit_flag(client, player, 1, live_event.flag(1))
+
+    response = await client.delete(f"{EVENTS}/{live_event.id}", headers=admin_headers)
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "A live event cannot be deleted; end it first."}
+    assert (await client.get(f"{API}/me/progress", headers=player)).json()["total_score"] == 100
+    for table, expected in (("events", 1), ("tiers", 3), ("participations", 1), ("tier_completions", 1)):
+        [(count,)] = await execute_sql(f"SELECT count(*) FROM {table}")
+        assert count == expected, f"{table} changed"
 
 
 async def test_delete_draft_event_with_tiers(
