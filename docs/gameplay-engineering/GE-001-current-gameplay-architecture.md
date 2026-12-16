@@ -322,7 +322,7 @@ sequenceDiagram
 ---
 
 ### 4.3 Dynamic Theming Engine
-- **Current Implementation**: Static theme definitions in [frontend-v2/src/lib/theme.ts](../../frontend-v2/src/lib/theme.ts) mapping keys (`encore`, `jumanji`, `escape`) to CSS accent HSL tokens and particle modes (`aurora-cyan`, `aurora-green`, `aurora-purple`).
+- **Current Implementation**: Static theme definitions in [frontend-v2/src/lib/theme.ts](../../frontend-v2/src/lib/theme.ts) mapping ids (`nexus-amber`, `cyber-cyan`, `matrix-green`, `void-purple`, `spider-theme`) to CSS accent HSL tokens and particle modes (`neural`, `stars`, `matrix`).
 - **Designed Extension Point**: [EventResponse](../../backend/app/api/schemas/events.py) schema and [App.tsx](../../frontend-v2/src/App.tsx#L94-L100) root CSS variable injector.
 - **Future Enhancements**: Database-driven event theme metadata (accent colors, background canvas shaders, font overrides, audio soundscapes) editable via Admin UI.
 - **Expected Files Affected**:

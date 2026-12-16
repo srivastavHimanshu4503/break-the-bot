@@ -30,7 +30,7 @@ Prior to GE-004, event identity was established through a monolithic TypeScript 
 
 ### Core Problems Solved
 
-1. **Hardcoded Experience Identity**: Event themes (e.g., *Encore 2025: Project Prometheus*, *Nexus Protocol*, *Cyber Siege*) previously required code-level edits in TypeScript files.
+1. **Hardcoded Experience Identity**: Event themes (e.g., *Project Prometheus*, *Nexus Protocol*, *Cyber Siege*) previously required code-level edits in TypeScript files.
 2. **Scalability & Event Reuse**: Running past CTF events, localized variations, or specialized training scenarios required code branches instead of swapping an isolated data pack.
 3. **Asset Coupling**: Static asset paths were hardcoded to local filesystem imports, complicating transitions to containerized static hosting or content delivery networks (CDNs).
 4. **Content/Presentation Conflation**: Narrative definitions, visual theme tokens, and engine mechanics were at risk of overlapping ownership.
@@ -44,7 +44,7 @@ The Experience Pack Engine enforces strict unidirectional data flow. React compo
 ```mermaid
 flowchart TD
     subgraph ExperienceStorage ["Experience Layer (Content)"]
-        EP["Experience Pack (e.g., nexus, encore-2025)"]
+        EP["Experience Pack (e.g., nexus, spider)"]
         MF["manifest.json (Metadata, schemaVersion, themeId)"]
         MOD["Semantic Content Modules (branding, story, terminology, ui, assets)"]
         EP --> MF
@@ -211,7 +211,7 @@ Asset definitions in `assets.json` use **semantic domain categorization** rather
 ```json
 {
   "branding": {
-    "primaryLogo": "inmobi-glance.png",
+    "primaryLogo": "organizer-logo.png",
     "secondaryLogo": "event-logo.png",
     "favicon": "favicon.ico"
   },
@@ -328,7 +328,7 @@ Asset handling supports three distinct deployment stages without requiring any m
 ```mermaid
 flowchart LR
     subgraph Pack ["Experience Pack"]
-        APack["assets.json<br/>'branding.primaryLogo': 'inmobi-glance.png'<br/>'models.idBadge3D': 'card.glb'"]
+        APack["assets.json<br/>'branding.primaryLogo': 'organizer-logo.png'<br/>'models.idBadge3D': 'card.glb'"]
     end
 
     subgraph Provider ["Asset Provider Abstraction"]

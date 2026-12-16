@@ -94,8 +94,8 @@ Asset declarations in `assets.json` are organized by domain purpose rather than 
 ```json
 {
   "branding": {
-    "primaryLogo": "InMobi_Glance_Color_1784574486365.png",
-    "secondaryLogo": "encore-logo_1784613699898.png"
+    "primaryLogo": "organizer-logo.png",
+    "secondaryLogo": "event-logo.png"
   },
   "introSlides": [
     "nexus-incident/event-intro-1.png",
