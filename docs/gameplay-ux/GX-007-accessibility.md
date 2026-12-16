@@ -6,7 +6,7 @@
 - **Ownership**: Frontend Engineering & Accessibility Architecture
 - **Primary Source Code**:
   - [`frontend-v2/src/pages/TierPage.tsx`](../../frontend-v2/src/pages/TierPage.tsx)
-  - [`frontend-v2/src/components/ui/`](../../frontend-v2/src/components/ui)
+  - [`frontend-v2/src/components/`](../../frontend-v2/src/components) (the unused shadcn/ui primitives in `components/ui/` were removed in the lint-debt phase)
   - [`frontend-v2/src/components/ToastProvider.tsx`](../../frontend-v2/src/components/ToastProvider.tsx)
 
 ---
@@ -20,7 +20,9 @@ This document establishes the accessibility standards, WCAG 2.1 AA compliance ch
 ## 2. Dependencies & Context
 
 ### Dependencies
-- **Radix UI Primitives**: Built-in WAI-ARIA accessible primitives (`components/ui/`).
+- **Hand-built components**: no Radix primitives remain, so keyboard and ARIA behavior must
+  be implemented in each component (for example, dialogs don't close on Escape yet; see
+  `todo.md`).
 - **Web Content Accessibility Guidelines (WCAG 2.1 AA)**: International standard for web accessibility.
 
 ### Related ADRs

@@ -64,8 +64,8 @@ mindmap
 
 #### 2. Authentication Session
 - **Purpose**: Represents an active, cryptographically signed bearer token session for an authenticated player.
-- **Owner**: Security Infrastructure ([JwtTokenService](../../backend/app/infrastructure/security/token_service.py)) / [AuthProvider](../../frontend-v2/src/lib/auth.tsx).
-- **Current Location**: [backend/app/infrastructure/security/token_service.py](../../backend/app/infrastructure/security/token_service.py), [frontend-v2/src/lib/auth.tsx](../../frontend-v2/src/lib/auth.tsx)
+- **Owner**: Security Infrastructure ([JwtTokenService](../../backend/app/infrastructure/security/token_service.py)) / [AuthProvider](../../frontend-v2/src/lib/AuthProvider.tsx).
+- **Current Location**: [backend/app/infrastructure/security/token_service.py](../../backend/app/infrastructure/security/token_service.py), [frontend-v2/src/lib/auth.ts](../../frontend-v2/src/lib/auth.ts) (context and `useAuth`), [frontend-v2/src/lib/AuthProvider.tsx](../../frontend-v2/src/lib/AuthProvider.tsx)
 - **Lifetime**: Ephemeral / 12 Hours ([ADR-0007](../../docs/adr/0007-jwt-access-token-only.md)).
 - **Persistent or Runtime**: Runtime (Token stored in client `localStorage`; user account verified against DB on every request).
 - **Relationships**: Maps token `sub` (UUID) to `User.id`.
@@ -120,7 +120,7 @@ mindmap
 - **Lifetime**: Session / Event configuration.
 - **Persistent or Runtime**: Runtime client-side definition; injected via root CSS variables.
 - **Relationships**: Applied globally to client shell per Event.
-- **Consumers**: [App.tsx](../../frontend-v2/src/App.tsx), [InteractiveBackground.tsx](../../frontend-v2/src/components/InteractiveBackground.tsx), [glass.ts](../../frontend-v2/src/lib/glass.ts).
+- **Consumers**: [App.tsx](../../frontend-v2/src/App.tsx), [glass.ts](../../frontend-v2/src/lib/glass.ts).
 - **Extension Points**: Database-backed theme presets, audio soundscapes, custom shader uniforms.
 
 ---

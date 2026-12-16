@@ -7,11 +7,12 @@ import { scaleIn } from '@/lib/animations';
 import inmobiLogo from "@assets/InMobi_Glance_Color_1784574486365.png";
 import { eventConfig } from '@/lib/event-config';
 import { getTheme } from '@/lib/theme';
-import * as LucideIcons from 'lucide-react';
+import { themeIcon } from '@/lib/theme-icon';
+
+// The theme is fixed at build time (experience pack), so its icon is resolved once here.
+const EventIcon = themeIcon(getTheme(eventConfig.themeId));
 
 export function LoginPage() {
-  const activeTheme = getTheme(eventConfig.themeId);
-  const EventIcon = (LucideIcons as any)[activeTheme.icon || ''] || LucideIcons.Zap;
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);

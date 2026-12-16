@@ -5,15 +5,16 @@ chat with your decision, and the item moves to "Done".
 
 ## Needs your action (only you can do these)
 
-- [ ] **Rotate the leaked database password.** `btb:Btb2026EventDbKey9x@34.143.221.199` was
+- [x] **Rotate the leaked database password.** `btb:Btb2026EventDbKey9x@34.143.221.199` was
       committed in `docker-compose.yml`. It's removed from the current files but still in Git
       history. Change that password on the server. Scrubbing it from history would also need
       a force-push; say if you want that.
 - [ ] **Branch protection on `main`** (GitHub → Settings → Branches): require the four CI
       jobs `Backend unit tests`, `Backend integration tests (full API suite)`,
       `Frontend tests, typecheck, lint, build`, `End-to-end tests (Playwright)`.
-- [ ] **Merge `test/foundation` into `main`.** CI run #1 on the pushed branch passed all four
-      jobs. Open the PR, review, and merge (or tell Claude to open it).
+- [ ] **Merge the stacked PRs in order:** #1 `test/foundation` → `main`, then #2, #3, #4, #5, #6.
+      Each targets the previous phase's branch; after a merge, GitHub retargets the next PR
+      to `main` if the merged branch is deleted (otherwise change its base to `main`).
 - [ ] **Approve each `git push`.** Standing rule in `CLAUDE.md`: Claude asks every time.
 
 ## Needs your decision
@@ -31,8 +32,7 @@ chat with your decision, and the item moves to "Done".
 - [x] **Scheduled dependency audit** added: `.github/workflows/audit.yml` (weekly + manual).
 
 ### Scope of upcoming phases
-- [ ] **Lint debt:** 49 suppressed errors in `frontend-v2` (`eslint-suppressions.json`).
-      Approve a phase to fix them?
+- [x] **Lint debt:** fixed in Phase 5 (see Done).
 - [x] **Docs follow-up:** `RELEASE_CHECKLIST.md` rewritten for `frontend-v2` (done).
 - [ ] **Leaderboard doesn't update live.** `frontend-v2` neither polls nor receives pushes;
       other players' solves appear only after a reload (GE-002 DEBT-02). Add light polling
@@ -50,9 +50,16 @@ chat with your decision, and the item moves to "Done".
 
 ## In progress (Claude)
 
-- Nothing. Next in order: lint debt (needs your approval, listed above).
+- Nothing. Open decisions above: live leaderboard updates, Escape-to-close dialogs, GE-005 questions, dev-tunnel origin.
 
 ## Done
+
+- Phase 5 (lint debt): all 49 suppressed lint errors fixed and `eslint-suppressions.json`
+  deleted; lint now reports 0 errors and 0 warnings. Removed dead code that was never
+  rendered or imported (55 shadcn/ui files, `InteractiveBackground`, `mock-data`, two
+  hooks, `Table`, `not-found`) and 44 dependencies only they used. TierPage, Layout,
+  admin Tiers, AuthProvider, and the chat cooldown now derive state instead of syncing it
+  in effects.
 
 - Phase 4 (dependency security): backend FastAPI 0.115→0.168 (Starlette 1.10), PyJWT
   2.10→2.15, pytest 9 + pytest-asyncio 1.5, `pip-audit` added; frontend `npm audit fix`,

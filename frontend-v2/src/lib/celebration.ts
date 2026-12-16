@@ -1,6 +1,8 @@
 import confetti from 'canvas-confetti';
 
-const fireConfetti = (confetti as any)?.default || confetti;
+// Some bundles expose the function as the module's `default` export (CommonJS interop).
+const fireConfetti: typeof confetti =
+  (confetti as unknown as { default?: typeof confetti }).default ?? confetti;
 
 export function celebrate() {
   const duration = 2500;

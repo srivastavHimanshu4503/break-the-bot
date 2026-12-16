@@ -30,7 +30,7 @@ developed. ADR-0010 therefore no longer describes the system.
 | HTTP | Native `fetch` wrapped once in `src/lib/api.ts` (typed DTOs, `ApiError` normalization) |
 | Backend access | Direct cross-origin calls to `VITE_API_BASE_URL` (baked in at build time); the backend allows the origin via `CORS_ORIGINS` |
 | Auth token | JWT in `localStorage` under `btb_access_token`, sent as `Authorization: Bearer` (see Consequences) |
-| Styling | Tailwind CSS v4 with shadcn/ui primitives (`src/components/ui`), framer-motion for transitions |
+| Styling | Tailwind CSS v4 and a small set of in-house components (`src/components/`), framer-motion for transitions |
 | Event identity | Experience packs (`src/experience/<pack>/`, GE-004): branding, story, terminology, and UI copy as validated JSON |
 | Tests | Vitest + Testing Library; Playwright E2E (ADR-0012) |
 
@@ -58,8 +58,8 @@ developed. ADR-0010 therefore no longer describes the system.
   special case should be removed when the tunnel is no longer used (tracked in `todo.md`).
 - **The API URL is fixed at build time.** Each environment needs its own image build with
   the right `VITE_API_BASE_URL`.
-- **Large UI kit, small use.** `src/components/ui` holds 55 shadcn/ui files, but pages use only
-  a few directly. Unused primitives cost build time and dependency surface; prune them when
-  convenient.
+- **No UI kit.** The 55 shadcn/ui files that once sat in `src/components/ui` were never used
+  by the pages and were removed in the lint-debt phase, together with 44 dependencies they
+  (or nothing) used. Add a primitive back only when a page needs it.
 - **`frontend/` is legacy.** Retiring it (compose service, CORS entry, README) is GE-005
   Phase 5.0 and needs the developer's decision on deletion vs. a compose profile.

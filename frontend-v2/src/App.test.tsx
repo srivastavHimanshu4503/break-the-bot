@@ -29,7 +29,8 @@ function counting(name: keyof typeof mounts, label: string) {
   };
 }
 
-vi.mock('@/lib/auth', () => ({ useAuth: vi.fn(), AuthProvider: ({ children }: { children: unknown }) => children }));
+vi.mock('@/lib/auth', () => ({ useAuth: vi.fn() }));
+vi.mock('@/lib/AuthProvider', () => ({ AuthProvider: ({ children }: { children: unknown }) => children }));
 vi.mock('@/pages/DashboardPage', () => ({ DashboardPage: counting('dashboard', 'dashboard page') }));
 vi.mock('@/pages/LeaderboardPage', () => ({ LeaderboardPage: counting('leaderboard', 'leaderboard page') }));
 vi.mock('@/pages/TierPage', () => ({ TierPage: counting('tier', 'tier page') }));
@@ -42,7 +43,6 @@ vi.mock('@/pages/admin/AdminUsersPage', () => ({ AdminUsersPage: () => null }));
 vi.mock('@/pages/admin/AdminEventsPage', () => ({ AdminEventsPage: () => null }));
 vi.mock('@/pages/admin/AdminTiersPage', () => ({ AdminTiersPage: () => null }));
 vi.mock('@/pages/admin/AdminHintsPage', () => ({ AdminHintsPage: () => null }));
-vi.mock('@/components/InteractiveBackground', () => ({ InteractiveBackground: () => null }));
 
 const { Router } = await import('./App');
 

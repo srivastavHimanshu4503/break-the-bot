@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getToken, setToken } from './api';
-import { AuthProvider, useAuth } from './auth';
+import { useAuth } from './auth';
+import { AuthProvider } from './AuthProvider';
 
 const profile = {
   id: 'u1',

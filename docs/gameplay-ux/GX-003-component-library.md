@@ -6,7 +6,7 @@
 - **Ownership**: Frontend Engineering & UI Component Architecture
 - **Primary Source Code**:
   - [`frontend-v2/src/components/`](../../frontend-v2/src/components)
-  - [`frontend-v2/src/components/ui/`](../../frontend-v2/src/components/ui)
+  - `frontend-v2/src/components/ui/` (shadcn/ui primitives) was removed in the lint-debt phase: no page used it. Shared components live directly in [`frontend-v2/src/components/`](../../frontend-v2/src/components).
   - [`frontend-v2/src/components/ToastProvider.tsx`](../../frontend-v2/src/components/ToastProvider.tsx)
 
 ---
@@ -20,7 +20,8 @@ This document specifies the architecture, interfaces, and visual behaviors for a
 ## 2. Dependencies & Context
 
 ### Dependencies
-- **UI Primitives**: Radix UI / Accessible UI primitives located in `frontend-v2/src/components/ui/`.
+- **UI Primitives**: none. Components are hand-built in `frontend-v2/src/components/` (the
+  unused Radix/shadcn primitives were removed in the lint-debt phase).
 - **Framer Motion**: Animation wrapper components (`motion.div`, `AnimatePresence`).
 - **Lucide Icons**: Standardized glyphs.
 
@@ -72,8 +73,7 @@ This document specifies the architecture, interfaces, and visual behaviors for a
 ```
 [ TierPage ]
   ├── [ Layout ]
-  │     ├── [ Navbar ]
-  │     └── [ InteractiveBackground ]
+  │     └── [ Navbar ]
   ├── [ MissionBriefingHeader ]
   │     └── [ StatusBadge ]
   └── [ Grid: 2/3 + 1/3 ]

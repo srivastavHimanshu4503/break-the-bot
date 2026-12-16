@@ -73,6 +73,7 @@ export function useChatCooldown(
   });
 
   const timerRef = useRef<NodeJS.Timeout | number | null>(null);
+  const endRef = useRef<number | null>(null);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current) {
@@ -91,6 +92,7 @@ export function useChatCooldown(
 
       if (remainingSec <= 0) {
         clearTimer();
+        endRef.current = null;
         try {
           window.sessionStorage.removeItem(COOLDOWN_STORAGE_KEY);
         } catch {
@@ -105,35 +107,34 @@ export function useChatCooldown(
   }, [clearTimer]);
 
   useEffect(() => {
-    if (state === 'COOLDOWN') {
+    // Only COOLDOWN needs a running ticker. Leaving COOLDOWN runs this effect's cleanup
+    // (clearTimer), and every transition out of it resets secondsLeft itself.
+    if (state !== 'COOLDOWN') return;
+
+    let end = endRef.current;
+    if (end === null) {
       try {
-        const stored = window.sessionStorage.getItem(COOLDOWN_STORAGE_KEY);
-        if (stored) {
-          const end = parseInt(stored, 10);
-          if (!isNaN(end) && end > Date.now()) {
-            startCooldownTicker(end);
-            return () => clearTimer();
-          }
-        }
+        const stored = parseInt(window.sessionStorage.getItem(COOLDOWN_STORAGE_KEY) ?? '', 10);
+        if (!isNaN(stored)) end = stored;
       } catch {
-        // ignore
+        // sessionStorage unavailable; fall through
       }
-      setState('READY');
-      setSecondsLeft(0);
-    } else {
-      clearTimer();
-      setSecondsLeft(0);
     }
+    // A missing or already-expired end makes the ticker finish at once (back to READY).
+    startCooldownTicker(end ?? Date.now());
     return () => clearTimer();
   }, [state, startCooldownTicker, clearTimer]);
 
   const startGenerating = useCallback(() => {
     clearTimer();
+    setSecondsLeft(0);
     setState('GENERATING');
   }, [clearTimer]);
 
   const handleSuccess = useCallback(() => {
     const endTimestamp = Date.now() + cooldownDurationSeconds * 1000;
+    // Keep an in-memory copy so the cooldown still works when sessionStorage is unavailable.
+    endRef.current = endTimestamp;
     try {
       window.sessionStorage.setItem(COOLDOWN_STORAGE_KEY, String(endTimestamp));
     } catch {
@@ -145,6 +146,7 @@ export function useChatCooldown(
 
   const handleFailure = useCallback(() => {
     clearTimer();
+    endRef.current = null;
     try {
       window.sessionStorage.removeItem(COOLDOWN_STORAGE_KEY);
     } catch {
@@ -156,6 +158,7 @@ export function useChatCooldown(
 
   const reset = useCallback(() => {
     clearTimer();
+    endRef.current = null;
     try {
       window.sessionStorage.removeItem(COOLDOWN_STORAGE_KEY);
     } catch {

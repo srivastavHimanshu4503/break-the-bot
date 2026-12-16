@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation, useParams } from 'wouter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -55,37 +55,35 @@ export function EventProloguePage() {
     },
   });
 
-  const handleBeginMission = () => {
+  const { mutate: enterEvent, isPending: isEntering } = enterEventMutation;
+
+  const handleBeginMission = useCallback(() => {
     if (eventId) {
       localStorage.setItem(`prologue_completed_${eventId}`, 'true');
     }
-    enterEventMutation.mutate();
-  };
+    enterEvent();
+  }, [eventId, enterEvent]);
 
-  const nextSlide = () => {
-    if (currentSlide < slides.length - 1) {
-      setCurrentSlide((prev) => prev + 1);
-    }
-  };
+  const nextSlide = useCallback(() => {
+    setCurrentSlide((prev) => Math.min(prev + 1, slides.length - 1));
+  }, []);
 
-  const prevSlide = () => {
-    if (currentSlide > 0) {
-      setCurrentSlide((prev) => prev - 1);
-    }
-  };
+  const prevSlide = useCallback(() => {
+    setCurrentSlide((prev) => Math.max(prev - 1, 0));
+  }, []);
 
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') nextSlide();
       if (e.key === 'ArrowLeft') prevSlide();
-      if (e.key === 'Enter' && currentSlide === slides.length - 1 && !enterEventMutation.isPending) {
+      if (e.key === 'Enter' && currentSlide === slides.length - 1 && !isEntering) {
         handleBeginMission();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentSlide, enterEventMutation.isPending]);
+  }, [currentSlide, isEntering, nextSlide, prevSlide, handleBeginMission]);
 
   if (eventQuery.isLoading) {
     return <div className="text-center text-white/40 font-mono mt-20">INITIALIZING_PROLOGUE...</div>;
@@ -176,10 +174,10 @@ export function EventProloguePage() {
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   onClick={handleBeginMission}
-                  disabled={enterEventMutation.isPending}
+                  disabled={isEntering}
                   className="px-8 py-4 bg-theme hover:bg-theme/[0.8] text-white rounded-lg transition-colors font-bold text-lg disabled:opacity-50 flex items-center gap-3 shadow-[0_0_30px_rgba(var(--theme-accent-color),0.3)]"
                 >
-                  {enterEventMutation.isPending ? 'DEPLOYING...' : 'BEGIN MISSION'}
+                  {isEntering ? 'DEPLOYING...' : 'BEGIN MISSION'}
                   <ChevronRight size={24} />
                 </motion.button>
               ) : (

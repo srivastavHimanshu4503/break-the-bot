@@ -76,8 +76,9 @@ E2E tests are kept separate from the fast suites:
 - The E2E stack is a standalone compose file (`tests/e2e/docker-compose.e2e.yml`, project
   `btb-e2e`, its own ports, in-memory database), not an override of the development stack,
   so test runs can never touch development data.
-- Existing lint errors in `frontend-v2` are recorded as ESLint bulk suppressions
-  (`eslint-suppressions.json`), so lint gates new violations while the backlog is paid down.
+- Existing lint errors in `frontend-v2` were first recorded as ESLint bulk suppressions
+  (`eslint-suppressions.json`) so lint could gate new violations immediately. The backlog
+  was paid down in the lint-debt phase and the file deleted; lint now runs clean.
 - The root `tests/` scripts and `backend/tests/ollamaRunningTest.py` were not part of the
   gate and have been removed.
 - CI becomes the enforcement point for the regression rule in `CLAUDE.md`.
