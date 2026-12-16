@@ -5,8 +5,9 @@ chat with your decision, and the item moves to "Done".
 
 ## Needs your action (only you can do these)
 
-- [x] **Rotate the leaked database password.** `btb:Btb2026EventDbKey9x@34.143.221.199` was
-      committed in `docker-compose.yml`. It's removed from the current files but still in Git
+- [x] **Rotate the leaked database password.** The remote database credential was
+      committed in `docker-compose.yml` (commit `90ff383`; this file repeated it until the
+      redaction commit). It's removed from the current files but still in Git
       history. Change that password on the server. Scrubbing it from history would also need
       a force-push; say if you want that.
 - [ ] **Branch protection on `main`** (GitHub → Settings → Branches): require the four CI
