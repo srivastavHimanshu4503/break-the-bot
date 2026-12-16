@@ -74,11 +74,11 @@ them at startup, but you can run/inspect them yourself:
 
 ```bash
 $ docker-compose run --rm migrate alembic upgrade head     # idempotent: brings DB to latest
-$ docker-compose run --rm migrate alembic current          # -> 0016_event_story (head)
-$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0016
+$ docker-compose run --rm migrate alembic current          # -> 0017_event_experience_and_assets (head)
+$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0017
 ```
 
-**Expected `current`:** `0016_event_story (head)`.
+**Expected `current`:** `0017_event_experience_and_assets (head)`.
 
 **Verify the schema exists** (all tables through Milestone 0.7 — 0.7 adds none, it's a read model):
 ```bash
@@ -262,6 +262,23 @@ $ curl -s -o /dev/null -w "activate: %{http_code}\n" -X POST localhost:8000/api/
 each objective + tier 1's two hints. Activate → `200`, status `live`.
 
 **Negative — two live events at once:** create+activate a second event → `409`.
+
+### 6.6 Give the event its own experience pack (ADR-0014)
+Upload each image as the raw request body, then put the returned ids in the event's
+`experience` document. Fields you leave out fall back to the base pack (`spider`).
+```bash
+$ IMG=$(curl -s -X POST localhost:8000/api/v1/admin/assets -H "Authorization: Bearer $T_ADMIN" \
+    -H "Content-Type: image/png" --data-binary @slide-1.png | python3 -c 'import sys,json;print(json.load(sys.stdin)["id"])')
+$ curl -s -X PUT localhost:8000/api/v1/admin/events/$EID -H "Authorization: Bearer $T_ADMIN" \
+    -H "Content-Type: application/json" \
+    -d "{\"name\":\"Jungle Run\",\"story\":\"Find the idol.\",\"experience\":{\"basePack\":\"spider\",\"themeId\":\"matrix-green\",\"story\":{\"title\":\"Jungle Run\"},\"terminology\":{\"tier\":\"Trail\",\"tierPlural\":\"Trails\"},\"prologueSlides\":[{\"title\":\"The jungle wakes\",\"image\":\"$IMG\"}]}}" | python3 -m json.tool
+$ curl -s localhost:8000/api/v1/experience | python3 -m json.tool          # public: the live event's pack
+$ curl -sI localhost:8000/api/v1/assets/$IMG | grep -i cache-control        # public, max-age=31536000, immutable
+```
+**Expected:** upload → `201` with `id` = the SHA-256 of the file. Only PNG, JPEG and WebP up
+to 2 MB are accepted (`415` otherwise, `413` when too large). An `experience` that names an
+image id that was never uploaded → `422`. `PUT` is a full update: omitting `experience`
+resets the event to the base pack. `GET /experience` → `404` while no event is live.
 
 ---
 
@@ -541,7 +558,7 @@ default is dropped so new inserts must supply real values. Downgrade drops the c
 ```bash
 # Apply and confirm head
 $ docker-compose run --rm migrate alembic upgrade head
-$ docker-compose run --rm migrate alembic current      # -> 0016_event_story (head) today; 0011 was the head when 0.6 shipped
+$ docker-compose run --rm migrate alembic current      # -> 0017_event_experience_and_assets (head) today; 0011 was the head when 0.6 shipped
 ```
 
 ### Participant's total on /me/progress
@@ -803,7 +820,7 @@ objective per tier; `reveals` = number of *distinct* hints you revealed (reveali
 | Any protected route → `401` `{"detail":"Not authenticated"}` | Missing `Authorization` header | Add `-H "Authorization: Bearer $TOKEN"` |
 | `401` on a request that worked earlier | Token expired (default ~12h) | Log in again to refresh the token variable |
 | `/readyz` → `503` | Postgres not reachable | `docker-compose ps`; `docker-compose start postgres` |
-| `alembic current` not at `0016` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
+| `alembic current` not at `0017` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
 | Backend container unhealthy on boot | Migrations failed or DB not ready | `docker-compose logs migrate` then `docker-compose up -d` |
 | Chat → `503` / `llama-server ... process ... killed` | **OOM**: not enough RAM for the model (common on Colima) | Give the VM more memory: `colima stop && colima start --memory 8` (or raise Docker Desktop's memory), then `docker-compose up -d`; re-pull if needed |
 | Chat → `503` but Ollama seems up | Model not pulled yet | `docker-compose exec ollama ollama pull llama3.2`; confirm with `ollama list` |
@@ -831,7 +848,7 @@ Tick each once you've seen the expected result:
 
 **Setup & health**
 - [ ] `docker-compose up --build -d` brings up postgres, backend, frontend-v2, ollama; migrate exits 0
-- [ ] `alembic current` = `0016_event_story (head)`
+- [ ] `alembic current` = `0017_event_experience_and_assets (head)`
 - [ ] `\dt` shows all 12 tables (incl. `alembic_version`, `otp`, `conversations`, `messages`, `tier_completions`)
 - [ ] `/healthz` = 200 ok; `/readyz` = 200 postgres ok
 - [ ] `/readyz` = 503 while postgres is stopped, `/healthz` still 200

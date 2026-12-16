@@ -39,17 +39,21 @@ chat with your decision, and the item moves to "Done".
 - [x] **Live event story:** the dashboard shows the admin-edited `event.story` (falls back to
       the pack's description) and picks up edits during a live event within 15 s.
 - [x] **`frontend/` deleted** (with its compose service and the `localhost:3000` CORS entry).
-- [ ] **GE-005 open question:** is one experience pack per event needed for the next real
-      event, or is one per build enough for now?
+- [x] **Experience pack per event:** decided. The admin picks a built-in pack or fills in
+      their own (story, prologue images, branding, wording, accent colour); no light/dark or
+      free-form colour themes. Images are cached by players' browsers (ADR-0014). In progress.
+- [x] **InMobi / Encore references** removed (the platform is yours now).
 - [x] **Dev tunnel origin:** removed from CORS (compose, `.env.example`, the default origin
       regex) and from `frontend-v2/src/lib/api.ts`. Your local `backend/.env` still lists it;
       delete that entry yourself (Claude doesn't edit your `.env`).
 
 ## In progress (Claude)
 
-- Branch `feat/live-updates-and-cleanup` is complete locally (leaderboard polling,
-  Escape-to-close, live event story, dev-tunnel removal, `frontend/` deleted) and waits for
-  your push approval.
+- PRs #1 to #7 are open (stacked). Branch `chore/remove-inmobi-encore` (branding removal) is
+  committed locally, not pushed.
+- Branch `feat/event-experience-packs` (ADR-0014), in phases: 1. backend storage, image
+  upload and public cached serving; 2. frontend loads the live event's pack; 3. admin pack
+  editor; 4. E2E milestone.
 
 ## Done
 

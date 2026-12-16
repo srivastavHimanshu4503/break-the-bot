@@ -5,6 +5,7 @@
 - **Phase**: GE-004.0 (Architecture & Discovery Contract)
 - **Scope**: Experience Pack Anatomy, Semantic Asset Architecture, Manifest Schema Versioning, Granular Validation Lifecycle, Canonical Pack Lifecycle, Deployment Evolution & Migration Strategy
 - **Audience**: Gameplay Systems Engineers, Frontend Architects, Content Designers, Platform Infrastructure Engineers
+- **Amended by**: [ADR-0014](../adr/0014-event-experience-packs.md). Each event now carries its own pack: a built-in base pack plus admin-authored overrides stored on the event, with uploaded images served from the backend. Where this document assumes one pack per build, ADR-0014 takes precedence.
 
 ---
 

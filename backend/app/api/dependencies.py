@@ -14,6 +14,7 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.assets.upload_asset import UploadAsset
 from app.application.auth.authenticate import AuthenticateUser
 from app.application.events.create_event import CreateEvent
 from app.application.events.delete_event import DeleteEvent
@@ -38,6 +39,7 @@ from app.application.users.create_user import CreateUser
 from app.application.users.update_display_name import UpdateDisplayName
 from app.core.config import Settings, get_settings
 from app.domain.entities.user import User
+from app.domain.ports.assets import AssetRepository
 from app.domain.ports.competition import (
     EventRepository,
     HintRepository,
@@ -56,6 +58,7 @@ from app.domain.ports.repositories import (
 from app.domain.ports.security import InvalidTokenError, PasswordHasher, TokenService
 from app.domain.ports.unit_of_work import UnitOfWork
 from app.domain.services.score_calculator import ScoreCalculator
+from app.infrastructure.db.repositories.asset_repository import SQLAlchemyAssetRepository
 from app.infrastructure.db.repositories.conversation_repository import (
     SQLAlchemyConversationRepository,
 )
@@ -219,11 +222,25 @@ def get_event_repository(session: AsyncSession = Depends(get_db)) -> EventReposi
     return SQLAlchemyEventRepository(session)
 
 
+# --- Assets (experience pack images, ADR-0014) ---
+
+def get_asset_repository(session: AsyncSession = Depends(get_db)) -> AssetRepository:
+    return SQLAlchemyAssetRepository(session)
+
+
+def get_upload_asset_use_case(
+    assets: AssetRepository = Depends(get_asset_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> UploadAsset:
+    return UploadAsset(assets=assets, uow=uow)
+
+
 def get_create_event_use_case(
     events: EventRepository = Depends(get_event_repository),
+    assets: AssetRepository = Depends(get_asset_repository),
     uow: UnitOfWork = Depends(get_unit_of_work),
 ) -> CreateEvent:
-    return CreateEvent(events=events, uow=uow)
+    return CreateEvent(events=events, assets=assets, uow=uow)
 
 
 def get_set_event_status_use_case(
@@ -235,9 +252,10 @@ def get_set_event_status_use_case(
 
 def get_update_event_use_case(
     events: EventRepository = Depends(get_event_repository),
+    assets: AssetRepository = Depends(get_asset_repository),
     uow: UnitOfWork = Depends(get_unit_of_work),
 ) -> UpdateEvent:
-    return UpdateEvent(events=events, uow=uow)
+    return UpdateEvent(events=events, assets=assets, uow=uow)
 
 
 # --- Leaderboard (read-only) ---

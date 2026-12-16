@@ -45,7 +45,7 @@ async def test_create_event_starts_as_draft(
 
     assert response.status_code == 201
     body = response.json()
-    assert set(body) == {"id", "name", "status", "starts_at", "ends_at", "story"}
+    assert set(body) == {"id", "name", "status", "starts_at", "ends_at", "story", "experience"}
     assert body["name"] == "CTF Day"
     assert body["status"] == "draft"
     assert body["story"] == "The mission begins."

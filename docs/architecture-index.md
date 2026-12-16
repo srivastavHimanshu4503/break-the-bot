@@ -47,6 +47,7 @@ Alternatives Considered · Consequences.
 | [0011](adr/0011-flag-submission-ownership.md) | Flag submission replaces the LLM judge | Accepted (amended) |
 | [0012](adr/0012-testing-strategy-and-ci.md) | Testing strategy, test tooling, and CI pipeline | Accepted |
 | [0013](adr/0013-frontend-v2-vite-spa.md) | `frontend-v2` (Vite + React SPA) is the supported frontend | Accepted |
+| [0014](adr/0014-event-experience-packs.md) | Each event carries its own experience pack; images in PostgreSQL | Accepted |
 
 ## How these documents relate
 

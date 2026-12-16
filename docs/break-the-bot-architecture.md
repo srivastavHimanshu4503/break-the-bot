@@ -5,7 +5,7 @@
 > Decision *rationale* lives in the ADRs under `docs/adr/`; this document describes the
 > resulting system. Where a topic is governed by an ADR, the ADR wins.
 >
-> It describes the code as of migration `0016_event_story`. When the code changes, this
+> It describes the code as of migration `0017_event_experience_and_assets`. When the code changes, this
 > document changes in the same change set (CLAUDE.md, Documentation Maintenance).
 
 ---
@@ -49,7 +49,7 @@ reserved, empty folders.
 
 ## 3. Domain Model
 
-Tables that exist today (PostgreSQL, created by Alembic migrations `0001`–`0016`):
+Tables that exist today (PostgreSQL, created by Alembic migrations `0001`–`0017`):
 
 ```mermaid
 erDiagram
@@ -66,6 +66,7 @@ erDiagram
     CONVERSATIONS ||--o{ MESSAGES : contains
     PARTICIPATIONS ||--o{ TIER_COMPLETIONS : earns
     TIERS ||--o{ TIER_COMPLETIONS : "completed as"
+    EVENTS }o--o{ ASSETS : "experience refers to"
 ```
 
 Key points (see ADRs for rationale):
@@ -85,6 +86,12 @@ Key points (see ADRs for rationale):
 - **Frozen scores** ([ADR-0008](adr/0008-freeze-scores-as-snapshots-on-tier-completion.md)):
   a `tier_completions` row stores `base_points`, `penalty_points`, and `awarded_points` at
   solve time and is never rescored. One row per (participation, tier).
+- **Experience packs** ([ADR-0014](adr/0014-event-experience-packs.md)): `events.experience`
+  (JSONB, nullable) holds a base pack id plus overrides for story, branding, wording,
+  screen text, accent colour and prologue slides. `assets` holds uploaded images keyed by
+  the SHA-256 of their bytes (PNG, JPEG or WebP, at most 2 MB); the experience refers to
+  them by that id. There is no foreign key: the link lives inside the JSON and is checked
+  when the event is saved.
 - There is no submissions table and no validator-config table: flag submissions are not
   stored individually (ADR-0011, Consequences).
 
@@ -201,11 +208,12 @@ Local stack (`docker-compose.yml`):
 Available through the API and the admin UI today:
 
 - **Users:** create participants, list them (with the one-time password until first sign-in).
-- **Events:** create, edit (name, dates, story), activate, end, restart, delete (not while
+- **Events:** create, edit (name, dates, story, experience pack), activate, end, restart, delete (not while
   live), list.
 - **Tiers and hints:** create, edit, delete, list, plus an event summary of everything
   authored.
 - **Leaderboard:** the same ranking participants see.
+- **Images:** upload PNG, JPEG or WebP images for experience packs (`POST /admin/assets`).
 
 Not available yet: password resets, disabling accounts through the API, viewing
 conversations or submissions, and exporting results.
