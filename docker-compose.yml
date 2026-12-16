@@ -83,7 +83,7 @@ services:
       # root .env, which silently pins it to whatever the shell has — the bug this replaces.)
       # For a one-off against another DB: docker compose run --rm -e DATABASE_URL=<url> backend
       DATABASE_URL: postgresql+asyncpg://btb:btb@postgres:5432/btb
-      CORS_ORIGINS: '["http://localhost:3000", "http://localhost:3001", "https://j9gx0tsg-3001.inc1.devtunnels.ms"]'
+      CORS_ORIGINS: '["http://localhost:3000", "http://localhost:3001"]'
       # Reach the Ollama service by its compose name (chat is used from Phase 3 onward).
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
     ports:

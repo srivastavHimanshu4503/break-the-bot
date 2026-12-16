@@ -54,8 +54,8 @@ developed. ADR-0010 therefore no longer describes the system.
   (ADR-0007), and React escapes rendered content by default. If the platform is exposed more
   widely, add the BFF/httpOnly-cookie pattern before then.
 - **CORS must be maintained.** Every origin that serves the frontend must be listed in
-  `CORS_ORIGINS`. `api.ts` also rewrites the API URL for `*.devtunnels.ms` hosts; that
-  special case should be removed when the tunnel is no longer used (tracked in `todo.md`).
+  `CORS_ORIGINS`. There is no default origin regex (the dev-tunnel and Codespaces wildcards
+  and the `api.ts` tunnel rewrite were removed); `CORS_ORIGIN_REGEX` can add one if needed.
 - **The API URL is fixed at build time.** Each environment needs its own image build with
   the right `VITE_API_BASE_URL`.
 - **No UI kit.** The 55 shadcn/ui files that once sat in `src/components/ui` were never used

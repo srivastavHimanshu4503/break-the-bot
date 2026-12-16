@@ -42,14 +42,15 @@ chat with your decision, and the item moves to "Done".
       - Delete `frontend/` (Next.js): decided, delete it (in progress).
       - Is one experience pack per event needed for the next real event, or is one per build
         enough for now?
-- [ ] **Dev tunnel origin:** `https://j9gx0tsg-3001.inc1.devtunnels.ms` is hard-coded in
-      CORS settings and `frontend-v2/src/lib/api.ts`. Still needed?
+- [x] **Dev tunnel origin:** removed from CORS (compose, `.env.example`, the default origin
+      regex) and from `frontend-v2/src/lib/api.ts`. Your local `backend/.env` still lists it;
+      delete that entry yourself (Claude doesn't edit your `.env`).
 
 ## In progress (Claude)
 
 - Carrying out your decisions on branch `feat/live-updates-and-cleanup`: leaderboard polling
-  and Escape-to-close are done, and so is the live event story; next removing the dev tunnel and
-  deleting `frontend/`.
+  and Escape-to-close are done, and so are the live event story and the dev-tunnel removal;
+  next deleting `frontend/`.
 
 ## Done
 

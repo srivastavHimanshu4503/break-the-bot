@@ -32,7 +32,7 @@ can't judge (copy, look, feel).
 | `ENVIRONMENT` | `production` (turns on the startup safety checks below) |
 | `JWT_SECRET_KEY` | A strong unique secret (`openssl rand -hex 32`). The app **refuses to start** in production with the default. |
 | `DATABASE_URL` | `postgresql+asyncpg://…`; add `?ssl=require` for a hosted database |
-| `CORS_ORIGINS` | Exactly the origin(s) serving `frontend-v2`, e.g. `["https://btb.example.internal"]`. Remove `localhost` and dev-tunnel entries. |
+| `CORS_ORIGINS` | Exactly the origin(s) serving `frontend-v2`, e.g. `["https://btb.example.internal"]`. Remove `localhost` entries. Leave `CORS_ORIGIN_REGEX` unset (the default) unless a wildcard origin is really needed. |
 | `LLM_PROVIDER` | `ollama`, `groq`, `deepinfra`, or `fallback`. **Never `scripted`** (the app refuses to start with it in production). |
 | Provider keys | `GROQ_API_KEY` / `DEEPINFRA_API_KEY` as needed; `OLLAMA_BASE_URL` and `OLLAMA_MODEL` for Ollama |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Long enough to cover the event day (default 720) |
@@ -43,7 +43,6 @@ can't judge (copy, look, feel).
 | Setting | Notes |
 |---------|-------|
 | `VITE_API_BASE_URL` | Backend URL including `/api/v1`. **Baked in at build time** (Docker build arg), so build one image per environment. |
-| Dev-tunnel rewrite | `src/lib/api.ts` rewrites the API URL on `*.devtunnels.ms` hosts. Harmless elsewhere; remove when no longer needed (`todo.md`). |
 
 - [ ] Secrets come from the environment or a secret manager, never from a committed file.
 - [ ] The database password leaked in Git history has been rotated (`todo.md`).
