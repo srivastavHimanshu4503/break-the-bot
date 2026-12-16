@@ -50,6 +50,9 @@ chat with your decision, and the item moves to "Done".
 
 ## In progress (Claude)
 
+- Delete unused images: admin **Delete Unused Images** button and `POST /admin/assets/cleanup`
+  (branch `feat/unused-asset-cleanup`). Keyboard focus trap in dialogs (branch
+  `feat/dialog-focus-trap`).
 - PRs #1 to #9 are merged into `test/foundation`; PR #11 brings them into `main` (open,
   CI green, waiting for your merge). New work branches from `main` and targets `main`.
 - Branch `feat/event-experience-packs` (ADR-0014), in phases: 1. backend storage, image

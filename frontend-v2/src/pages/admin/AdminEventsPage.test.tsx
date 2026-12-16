@@ -83,3 +83,40 @@ describe('AdminEventsPage experience pack', () => {
     expect(update).not.toHaveBeenCalled();
   });
 });
+
+describe('AdminEventsPage unused images', () => {
+  it('asks first, then deletes unused images and reports what was freed', async () => {
+    const cleanup = vi.spyOn(api, 'cleanupAssets').mockResolvedValue({ deleted: 3, freed_bytes: 3 * 1024 * 1024 });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Unused Images' }));
+    expect(screen.getByRole('heading', { name: 'Delete Unused Images' })).toBeInTheDocument();
+    expect(screen.getByText(/Images uploaded in the last 24 hours are kept\./)).toBeInTheDocument();
+    expect(cleanup).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() => expect(cleanup).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('Deleted 3 unused images (3.0 MB freed).')).toBeInTheDocument();
+  });
+
+  it('says so when there is nothing to delete', async () => {
+    vi.spyOn(api, 'cleanupAssets').mockResolvedValue({ deleted: 0, freed_bytes: 0 });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Unused Images' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    expect(await screen.findByText('No unused images to delete.')).toBeInTheDocument();
+  });
+
+  it('does nothing when the admin cancels', async () => {
+    const cleanup = vi.spyOn(api, 'cleanupAssets');
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Unused Images' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(cleanup).not.toHaveBeenCalled();
+  });
+});

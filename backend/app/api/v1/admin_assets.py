@@ -1,4 +1,4 @@
-"""Admin asset upload (/api/v1/admin/assets). Admin-only. See ADR-0014.
+"""Admin asset upload and clean-up (/api/v1/admin/assets). Admin-only. See ADR-0014.
 
 The request body is the raw image bytes (no multipart), so no upload library is needed.
 The body is read in chunks and rejected as soon as it passes the size limit.
@@ -9,7 +9,12 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
-from app.api.dependencies import get_upload_asset_use_case, require_admin
+from app.api.dependencies import (
+    get_delete_unused_assets_use_case,
+    get_upload_asset_use_case,
+    require_admin,
+)
+from app.application.assets.delete_unused_assets import UPLOAD_GRACE_PERIOD, DeleteUnusedAssets
 from app.application.assets.upload_asset import (
     MAX_ASSET_BYTES,
     AssetTooLargeError,
@@ -19,6 +24,11 @@ from app.application.assets.upload_asset import (
 )
 
 router = APIRouter(dependencies=[Depends(require_admin)])
+
+
+class AssetCleanupResponse(BaseModel):
+    deleted: int
+    freed_bytes: int
 
 
 class AssetResponse(BaseModel):
@@ -70,3 +80,18 @@ async def upload_asset(
     except UnsupportedAssetTypeError as exc:
         raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=str(exc)) from exc
     return AssetResponse(id=asset.id, content_type=asset.content_type, size=asset.size)
+
+
+@router.post(
+    "/assets/cleanup",
+    response_model=AssetCleanupResponse,
+    summary=(
+        "Delete uploaded images that no event uses (images uploaded in the last "
+        f"{int(UPLOAD_GRACE_PERIOD.total_seconds() // 3600)} hours are kept)"
+    ),
+)
+async def delete_unused_assets(
+    use_case: DeleteUnusedAssets = Depends(get_delete_unused_assets_use_case),
+) -> AssetCleanupResponse:
+    result = await use_case.execute()
+    return AssetCleanupResponse(deleted=result.deleted, freed_bytes=result.freed_bytes)

@@ -280,6 +280,10 @@ to 2 MB are accepted (`415` otherwise, `413` when too large). An `experience` th
 image id that was never uploaded → `422`. `PUT` is a full update: omitting `experience`
 resets the event to the base pack. `GET /experience` → `404` while no event is live.
 
+**Clean up unused images:** `curl -s -X POST localhost:8000/api/v1/admin/assets/cleanup -H "Authorization: Bearer $T_ADMIN"`
+? `{"deleted": N, "freed_bytes": M}`. It deletes images that no event uses and that were
+uploaded more than 24 hours ago, so a freshly uploaded image is never removed.
+
 ---
 
 ## 7. Play as a participant (Milestone 0.4)

@@ -14,6 +14,7 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.assets.delete_unused_assets import DeleteUnusedAssets
 from app.application.assets.upload_asset import UploadAsset
 from app.application.auth.authenticate import AuthenticateUser
 from app.application.events.create_event import CreateEvent
@@ -233,6 +234,14 @@ def get_upload_asset_use_case(
     uow: UnitOfWork = Depends(get_unit_of_work),
 ) -> UploadAsset:
     return UploadAsset(assets=assets, uow=uow)
+
+
+def get_delete_unused_assets_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    assets: AssetRepository = Depends(get_asset_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> DeleteUnusedAssets:
+    return DeleteUnusedAssets(events=events, assets=assets, uow=uow)
 
 
 def get_create_event_use_case(
