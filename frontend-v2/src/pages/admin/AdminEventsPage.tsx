@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'wouter';
-import { Plus, X, Calendar, Pencil, LayoutDashboard, Play, Square, RotateCcw, Trash2 } from 'lucide-react';
+import { Plus, X, Calendar, Pencil, LayoutDashboard, Play, Square, RotateCcw, Trash2, ImageOff } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/toast-context';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -82,6 +82,32 @@ export function AdminEventsPage() {
     onError: (err) => setError(err instanceof Error ? err.message : 'Could not create event.'),
   });
 
+  const cleanupMutation = useMutation({
+    mutationFn: api.cleanupAssets,
+    onSuccess: ({ deleted, freed_bytes }) => {
+      showToast(
+        deleted
+          ? `Deleted ${deleted} unused image${deleted === 1 ? '' : 's'} (${formatBytes(freed_bytes)} freed).`
+          : 'No unused images to delete.',
+        'success',
+      );
+    },
+    onError: (err) => showToast(err instanceof Error ? err.message : 'Could not delete unused images.', 'error'),
+  });
+
+  const confirmCleanup = () =>
+    setConfirmDialog({
+      isOpen: true,
+      title: 'Delete Unused Images',
+      message:
+        'Delete uploaded images that no event uses as a slide or logo? Images uploaded in the last 24 hours are kept.',
+      isDestructive: true,
+      onConfirm: () => {
+        cleanupMutation.mutate();
+        setConfirmDialog((p) => ({ ...p, isOpen: false }));
+      },
+    });
+
   const statusMutation = useMutation({
     mutationFn: ({ eventId, action }: { eventId: string; action: 'activate' | 'end' | 'restart' }) => {
       if (action === 'activate') return api.activateEvent(eventId);
@@ -147,6 +173,15 @@ export function AdminEventsPage() {
           <p className="text-white/50">Manage CTF events and their live status.</p>
         </div>
 
+        <div className="flex flex-wrap gap-3">
+        <button
+          onClick={confirmCleanup}
+          disabled={cleanupMutation.isPending}
+          className="flex items-center gap-2 px-5 py-3 border border-white/15 text-white/70 hover:text-white hover:bg-white/5 rounded-lg transition-colors font-medium disabled:opacity-50"
+        >
+          <ImageOff size={18} />
+          {cleanupMutation.isPending ? 'Cleaning up...' : 'Delete Unused Images'}
+        </button>
         <button
           onClick={openCreate}
           className="flex items-center gap-2 px-5 py-3 bg-theme hover:bg-theme text-white rounded-lg transition-colors font-medium"
@@ -154,6 +189,7 @@ export function AdminEventsPage() {
           <Plus size={18} />
           Create Event
         </button>
+        </div>
       </div>
 
       {error && <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/20 text-red-300 text-sm">{error}</div>}
@@ -276,4 +312,10 @@ export function AdminEventsPage() {
       />
     </div>
   );
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }

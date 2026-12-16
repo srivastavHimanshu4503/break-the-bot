@@ -71,6 +71,8 @@ can't judge (copy, look, feel).
 - [ ] **Experience pack:** in the event form, set the title and wording, upload prologue slides
       (and a logo), pick an accent colour. Blank fields keep the base pack's text. Never put
       flags or system prompts in the pack: it is public once the event is live.
+- [ ] **After the event (optional):** admin Events > **Delete Unused Images** frees the space of
+      images no event uses (uploads from the last 24 hours are kept).
 - [ ] **Tiers:** every tier has an order, base points, objective, system prompt, and a flag.
       The flag is not written in the objective text.
 - [ ] **Hints:** each hint's penalty is intended; hints are revealed in order.

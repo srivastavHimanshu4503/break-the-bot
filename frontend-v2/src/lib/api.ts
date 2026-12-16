@@ -343,6 +343,9 @@ export const api = {
       method: 'POST',
       body: jsonBody(payload),
     }),
+  /** Delete uploaded images no event uses (uploads from the last 24 hours are kept). */
+  cleanupAssets: () =>
+    request<{ deleted: number; freed_bytes: number }>('/admin/assets/cleanup', { method: 'POST' }),
   /** Upload an image for an experience pack; returns its asset id (ADR-0014). */
   uploadAsset: (file: Blob) =>
     request<UploadedAsset>('/admin/assets', {

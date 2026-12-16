@@ -22,3 +22,11 @@ class Asset:
 class AssetContent:
     content_type: str
     data: bytes
+
+
+@dataclass(frozen=True)
+class AssetCleanup:
+    """Result of deleting unused assets."""
+
+    deleted: int
+    freed_bytes: int

@@ -1883,6 +1883,7 @@ sequenceDiagram
 | `GET /api/v1/me/progress` | Response now includes `total_score` (sum of the caller's `awarded_points`) |
 | `POST /api/v1/tiers/{order}/chat` | Unchanged surface (`assistant_message` + `solved`); on first solve it now also freezes the score server-side |
 | `POST /api/v1/admin/assets` | Bearer (admin) | admins | `201` image id (raw PNG/JPEG/WebP body) | `403`, `413`, `415`, `422` |
+| `POST /api/v1/admin/assets/cleanup` | Bearer (admin) | admins | `200` `{deleted, freed_bytes}` (unused images older than 24 h) | `401`, `403` |
 | `GET /api/v1/assets/{id}` | none | anyone | `200` image, cached for a year (`304` if unchanged) | `404` |
 | `GET /api/v1/experience` | none | anyone | `200` live event's name, story and pack | `404` no live event |
 

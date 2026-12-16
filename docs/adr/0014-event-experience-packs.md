@@ -65,8 +65,13 @@ theme presets. Players should load the pack once and then get it from the browse
 - **Anyone can read the live event's pack and its images.** Packs must not contain secrets
   (flags, system prompts); the admin editor says so. Draft events stay private: only the
   live event's pack is public, and image URLs are unguessable 64-character hashes.
-- **Unused images are not deleted.** Replacing a slide leaves the old image in the table. At
-  a few MB per event this is acceptable; add a clean-up job if it grows.
+- **Unused images are deleted on request** (amendment, 2026-12-16). Replacing a slide leaves
+  the old image in the table until an admin runs **Delete Unused Images** (admin Events page,
+  `POST /admin/assets/cleanup`). It deletes every image that no event (draft, live or
+  ended) uses as a slide or logo and that was uploaded more than 24 hours ago. The grace
+  period protects images just uploaded into a form that is not saved yet; uploading the same
+  bytes again restarts it. It runs on request, not on a schedule, because the backend has no
+  job runner and adding one only for this is not worth it at a few MB per event.
 - **`PUT /admin/events/{id}` replaces the experience** like every other field (full-update
   semantics). Clients must send the current document to keep it.
 - **One more public endpoint pair** to keep cheap: both are single-row reads.
