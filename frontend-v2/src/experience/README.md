@@ -2,6 +2,15 @@
 
 This directory contains the canonical Experience Packs for Break the Bot. An Experience Pack encapsulates all narrative lore, corporate branding, UI terminology, and semantic asset references for a CTF event.
 
+> **Per-event overrides (ADR-0014).** The packs here are *base packs*. Each event can override
+> any text field, the accent colour (`themeId`), the logo and the prologue slides; the admin
+> sets these on the event and the backend stores them as an experience document.
+> `merge.ts` (`applyExperience`) applies a document to a base pack: only fields that already
+> exist in the pack, as non-empty strings, can change, and unknown keys or theme ids are
+> ignored. `ui` overrides use dotted keys such as `login.welcomeTitle`. Templates keep their
+> placeholders (`{points}`, `{seconds}`, ...). `spider/slides.ts` holds the base pack's
+> bundled prologue slides, used when an event uploads none.
+
 ---
 
 ## 1. Folder Structure

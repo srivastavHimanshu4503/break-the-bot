@@ -8,9 +8,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import Lanyard from '@/components/Lanyard';
 import { useBadgeImage } from '@/components/badge/useBadgeImage';
-import { eventConfig } from '@/lib/event-config';
+import { useEventConfig } from '@/lib/experience-context';
 
 export function ProfilePage() {
+  const eventConfig = useEventConfig();
   const { user, setAuthenticatedUser } = useAuth();
   const queryClient = useQueryClient();
   const progressQuery = useQuery({ queryKey: ['progress'], queryFn: api.progress, retry: false });

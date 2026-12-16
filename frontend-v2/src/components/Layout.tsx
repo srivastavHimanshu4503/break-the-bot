@@ -4,10 +4,9 @@ import { Link, useLocation } from 'wouter';
 import { glass } from '@/lib/glass';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, LogOut, ChevronDown } from 'lucide-react';
-import { themeIcon } from '@/lib/theme-icon';
 import { BrandMark } from '@/components/BrandMark';
-import { eventConfig } from '@/lib/event-config';
-import { getTheme } from '@/lib/theme';
+import { useEventConfig } from '@/lib/experience-context';
+import { EventMark } from '@/components/EventThemeIcon';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 interface LayoutProps {
@@ -71,10 +70,9 @@ function UserDropdown({ displayName, role, onLogout }: { displayName: string; ro
   );
 }
 
-// The theme is fixed at build time (experience pack), so its icon is resolved once here.
-const EventIcon = themeIcon(getTheme(eventConfig.themeId));
 
 export function Layout({ children }: LayoutProps) {
+  const eventConfig = useEventConfig();
   const { user, logout } = useAuth();
   const [location] = useLocation();
   // The menu belongs to the page it was opened on, so navigating away closes it (no effect).
@@ -145,7 +143,7 @@ export function Layout({ children }: LayoutProps) {
           <div className="hidden md:flex items-center gap-4 shrink-0 ml-auto">
             <UserDropdown displayName={user.displayName} role={user.role} onLogout={logout} />
             <Link href={isAdmin ? '/admin' : '/dashboard'} className="flex items-center gap-2 bg-theme/10 text-theme border border-theme/20 px-3 py-1.5 rounded-lg hover:bg-theme/20 transition-all font-semibold">
-              <EventIcon size={18} />
+              <EventMark size={18} />
               <span className="text-sm">{eventConfig.story.title}</span>
             </Link>
           </div>
@@ -153,7 +151,7 @@ export function Layout({ children }: LayoutProps) {
           {/* RIGHT — mobile: event name/icon + hamburger */}
           <div className="md:hidden ml-auto flex items-center gap-3">
             <div className="flex items-center gap-2 text-theme font-bold bg-theme/10 px-2 py-1 rounded-md border border-theme/20">
-               <EventIcon size={16} />
+               <EventMark size={16} />
             </div>
             <button
               onClick={() => setIsMobileMenuOpen(v => !v)}
@@ -190,7 +188,7 @@ export function Layout({ children }: LayoutProps) {
                 <BrandMark className="text-sm" />
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2 text-theme font-bold">
-                    <EventIcon size={20} />
+                    <EventMark size={20} />
                   </div>
                   <button
                     onClick={() => setIsMobileMenuOpen(false)}

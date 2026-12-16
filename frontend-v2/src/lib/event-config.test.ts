@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { activeExperiencePack, formatTemplate } from '@/experience';
 
-import { eventConfig, useEventConfig } from './event-config';
+import { buildEventConfig, eventConfig } from './event-config';
 
 const rawTier = activeExperiencePack.ui.tier;
 
@@ -20,8 +20,13 @@ describe('eventConfig', () => {
     expect(Object.isFrozen(eventConfig.ui.dashboard.metrics)).toBe(true);
   });
 
-  it('useEventConfig returns the same snapshot', () => {
-    expect(useEventConfig()).toBe(eventConfig);
+  it('buildEventConfig without an experience equals the base snapshot', () => {
+    const { ui, ...rest } = buildEventConfig(null);
+    const { ui: baseUi, ...baseRest } = eventConfig;
+
+    expect(rest).toEqual(baseRest);
+    expect(ui.login).toEqual(baseUi.login);
+    expect(ui.tier.flagAcceptedMessage(5)).toBe(baseUi.tier.flagAcceptedMessage(5));
   });
 });
 

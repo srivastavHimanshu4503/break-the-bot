@@ -4,12 +4,18 @@
  * Provides a backward-compatible bridge between the Experience Pack Engine
  * and existing React presentation components.
  *
- * Authoritative content is loaded from the active Experience Pack (src/experience),
- * while this module assembles the strongly-typed EventConfig snapshot and formats
- * dynamic template placeholders.
+ * Authoritative content comes from a built-in Experience Pack (src/experience) with the
+ * live event's overrides applied (ADR-0014). This module assembles the strongly-typed
+ * EventConfig snapshot and formats dynamic template placeholders. Components read it with
+ * `useEventConfig()` (see ExperienceProvider).
  */
 
-import { activeExperiencePack, formatTemplate, deepFreeze } from '@/experience';
+import { activeExperiencePack, formatTemplate, deepFreeze, type RawExperiencePack } from '@/experience';
+import { applyExperience } from '@/experience/merge';
+import { spiderSlides, type PrologueSlide } from '@/experience/spider/slides';
+import { assetUrl, type ExperienceDocument } from '@/lib/api';
+
+export type { PrologueSlide };
 
 export interface EventBrandingConfig {
   aiName: string;
@@ -145,13 +151,22 @@ export interface EventConfig {
   story: EventStoryConfig;
   themeId: string;
   ui: EventUiConfig;
+  /** Prologue slides: the event's uploads, or the base pack's bundled slides. */
+  prologueSlides: readonly PrologueSlide[];
+  /** URL of the event's organiser logo, or null when it has none. */
+  logoUrl: string | null;
 }
 
 /**
- * Assembles the runtime EventConfig snapshot from the active Experience Pack.
+ * Assembles the EventConfig snapshot for a base pack with an event's overrides applied.
+ * `experience` null or undefined gives the base pack unchanged.
  */
-function assembleEventConfig(): EventConfig {
-  const { manifest, branding, story, terminology, ui: rawUi } = activeExperiencePack;
+export function buildEventConfig(
+  experience?: ExperienceDocument | null,
+  basePack: Readonly<RawExperiencePack> = activeExperiencePack,
+): EventConfig {
+  const { manifest, branding, story, terminology, ui: rawUi } = applyExperience(basePack, experience);
+  const uploadedSlides = experience?.prologueSlides ?? [];
 
   const config: EventConfig = {
     branding: {
@@ -236,16 +251,14 @@ function assembleEventConfig(): EventConfig {
       leaderboard: { ...rawUi.leaderboard },
       profile: { ...rawUi.profile },
     },
+    prologueSlides: uploadedSlides.length
+      ? uploadedSlides.map((slide) => ({ title: slide.title, image: assetUrl(slide.image) }))
+      : spiderSlides,
+    logoUrl: experience?.branding?.logo ? assetUrl(experience.branding.logo) : null,
   };
 
   return deepFreeze(config);
 }
 
-export const eventConfig: EventConfig = assembleEventConfig();
-
-/**
- * Access hook for consuming the active event configuration.
- */
-export function useEventConfig(): EventConfig {
-  return eventConfig;
-}
+/** The base pack with no event overrides: the fallback before a live event's pack loads. */
+export const eventConfig: EventConfig = buildEventConfig();

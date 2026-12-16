@@ -91,6 +91,9 @@ can't judge (copy, look, feel).
 - [ ] Dashboard shows the live event name and briefing; **ENTER MISSION** opens the prologue.
 - [ ] Edit the live event's story in admin Events; an open participant dashboard shows the new
       briefing within about 15 seconds, without a reload.
+- [ ] If the event has its own pack: the login page (before sign-in) already shows its title,
+      login text and accent colour; the prologue shows its uploaded slides. With no live
+      event, the default pack appears.
 - [ ] Prologue: slides advance with Next / Previous and arrow keys; **Skip Intro** or
       **BEGIN MISSION** enrolls and opens tier 1.
 - [ ] Tier workspace: chat sends with Enter; the assistant replies; the 10-second cooldown

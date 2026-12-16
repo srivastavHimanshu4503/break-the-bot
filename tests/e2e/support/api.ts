@@ -44,8 +44,18 @@ export class Backend {
     }
   }
 
-  async createEvent(name: string, story?: string): Promise<{ id: string; name: string }> {
-    return this.call('POST', '/admin/events', { name, story });
+  async createEvent(name: string, story?: string, experience?: unknown): Promise<{ id: string; name: string }> {
+    return this.call('POST', '/admin/events', { name, story, experience });
+  }
+
+  /** Upload raw image bytes; returns the asset id (the SHA-256 of the bytes). */
+  async uploadImage(bytes: Buffer, contentType = 'image/png'): Promise<string> {
+    const response = await this.http.post(`${API_URL}/admin/assets`, {
+      headers: { 'Content-Type': contentType },
+      data: bytes,
+    });
+    expect(response.status(), await response.text()).toBe(201);
+    return (await response.json()).id;
   }
 
   async updateEvent(eventId: string, fields: { name: string; story: string | null }): Promise<void> {

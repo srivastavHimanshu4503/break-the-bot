@@ -7,9 +7,10 @@ import { fadeUp, staggerContainer } from '@/lib/animations';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { LIVE_REFRESH_INTERVAL_MS } from '@/lib/constants';
-import { eventConfig } from '@/lib/event-config';
+import { useEventConfig } from '@/lib/experience-context';
 
 export function LeaderboardPage() {
+  const eventConfig = useEventConfig();
   // Standings change whenever anyone solves a tier, so refresh while the page is open.
   const leaderboardQuery = useQuery({
     queryKey: ['leaderboard'],

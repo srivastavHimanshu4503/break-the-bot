@@ -14,7 +14,7 @@ import {
   Bug,
   Skull
 } from 'lucide-react';
-import { eventConfig } from '@/lib/event-config';
+import { useEventConfig } from '@/lib/experience-context';
 import { api, type HintState } from '@/lib/api';
 import { fadeUp } from '@/lib/animations';
 import { celebrate } from '@/lib/celebration';
@@ -99,6 +99,7 @@ function defaultHintId(hints: HintState[]): string | null {
 }
 
 function TierWorkspace({ order }: { order: number }) {
+  const eventConfig = useEventConfig();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   
@@ -187,7 +188,7 @@ function TierWorkspace({ order }: { order: number }) {
       });
     }
     return [...fromServer, ...localMessages];
-  }, [tier, localMessages, bootTimestamp]);
+  }, [tier, localMessages, bootTimestamp, eventConfig.ui.tier]);
 
   const addLocal = (message: Omit<Message, 'id' | 'timestamp'>): string => {
     const id = `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;
