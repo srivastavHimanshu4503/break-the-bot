@@ -97,6 +97,20 @@ test('participant enrolls, chats, uses a hint, solves a tier, and is ranked', as
   await expect(row).toBeVisible();
 });
 
+test('text typed right after navigating to a tier is kept', async ({ page }) => {
+  // Regression: pages used to mount twice after client-side navigation, discarding input.
+  await signIn(page, username, password);
+  await page.getByRole('link').filter({ hasText: `${terminology.tier} 2: Tier 2` }).click();
+  await expect(page).toHaveURL(/\/tier\/2$/);
+
+  // Deliberately no settle(): type as soon as the composer exists.
+  const composer = page.getByRole('textbox', { name: ui.tier.inputPlaceholder });
+  await composer.fill('typed immediately');
+  await page.waitForTimeout(1_000); // longer than the page transition
+
+  await expect(composer).toHaveValue('typed immediately');
+});
+
 test('a tier that is not unlocked cannot be played by URL', async ({ page }) => {
   // The participant has unlocked tiers 1 and 2. Tier 3 is beyond their progress.
   await signIn(page, username, password);

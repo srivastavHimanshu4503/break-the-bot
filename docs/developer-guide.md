@@ -1075,13 +1075,12 @@ the journey under test through the browser. UI text comes from the experience pa
 (`support/copy.ts`), so copy changes don't break selectors. Names are made unique per run.
 On failure, the HTML report (`npm run report`) includes a trace, screenshot, and video.
 
-**Known app behavior the suite works around:** after a client-side navigation, Layout's page
-transition (`AnimatePresence mode="wait"` keyed by location) mounts the new page twice: first
-inside the fading-out wrapper, then again in a fresh wrapper about 0.5 s later. Anything typed
-before the second mount is lost and the page refetches. `support/ui.ts` waits after each
-navigation until the page wrapper is fully opaque and has stayed the same DOM node for 300 ms
-(`settle`). Real users can hit this too, so it should be fixed in the app; `settle` stays
-harmless afterwards.
+**Page transitions:** Layout fades pages in and out on navigation. `support/ui.ts` waits after
+each navigation until the page wrapper is fully opaque and has stayed the same DOM node for
+300 ms (`settle`), so tests never interact with a page mid-animation. Until it was fixed, the
+transition also mounted every page twice (input typed in the first ~0.5 s was lost). The fix
+is the explicit `location` on `<Switch>` in `App.tsx`, guarded by `src/App.test.tsx` and the
+E2E test "text typed right after navigating to a tier is kept".
 
 ### Continuous integration (`.github/workflows/ci.yml`)
 
