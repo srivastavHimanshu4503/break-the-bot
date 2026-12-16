@@ -48,6 +48,9 @@ COVERED_ROUTES: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/tiers/{order}/chat"): "test_chat_api",
     ("POST", "/api/v1/tiers/{order}/submit"): "test_flag_submission_api",
     ("GET", "/api/v1/leaderboard"): "test_leaderboard_api",
+    ("POST", "/api/v1/admin/assets"): "test_assets_api",
+    ("GET", "/api/v1/assets/{asset_id}"): "test_assets_api",
+    ("GET", "/api/v1/experience"): "test_experience_api",
 }
 
 

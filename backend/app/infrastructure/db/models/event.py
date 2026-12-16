@@ -11,6 +11,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import DateTime, Enum as SAEnum, String, Text, Uuid, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.domain.value_objects.event_status import EventStatus
@@ -38,6 +39,8 @@ class EventModel(Base):
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Optional plain-text mission briefing shown before gameplay; NULL for events without one.
     story: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Experience document (ADR-0014): base pack id + overrides; NULL = the default pack.
+    experience: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

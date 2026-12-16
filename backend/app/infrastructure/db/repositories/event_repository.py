@@ -7,6 +7,7 @@ transaction via the UnitOfWork). Maps EventModel <-> Event.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select, update, delete
@@ -32,6 +33,7 @@ class SQLAlchemyEventRepository:
             created_at=model.created_at,
             updated_at=model.updated_at,
             story=model.story,
+            experience=model.experience,
         )
 
     async def create(
@@ -41,6 +43,7 @@ class SQLAlchemyEventRepository:
         starts_at: datetime | None,
         ends_at: datetime | None,
         story: str | None = None,
+        experience: dict[str, Any] | None = None,
     ) -> Event:
         model = EventModel(
             name=name,
@@ -48,6 +51,7 @@ class SQLAlchemyEventRepository:
             starts_at=starts_at,
             ends_at=ends_at,
             story=story,
+            experience=experience,
         )
         self._session.add(model)
         await self._session.flush()
@@ -62,6 +66,7 @@ class SQLAlchemyEventRepository:
         starts_at: datetime | None,
         ends_at: datetime | None,
         story: str | None,
+        experience: dict[str, Any] | None = None,
     ) -> Event | None:
         # In-place update of editable fields only; status/timestamps are untouched. Does not
         # commit — the use case owns the transaction via the UnitOfWork.
@@ -72,6 +77,7 @@ class SQLAlchemyEventRepository:
         model.starts_at = starts_at
         model.ends_at = ends_at
         model.story = story
+        model.experience = experience
         await self._session.flush()
         await self._session.refresh(model)
         return self._to_entity(model)

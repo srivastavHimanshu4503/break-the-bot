@@ -32,6 +32,7 @@ class EventRepository(Protocol):
         starts_at: datetime | None,
         ends_at: datetime | None,
         story: str | None = None,
+        experience: dict[str, Any] | None = None,
     ) -> Event: ...
 
     async def get_by_id(self, event_id: UUID) -> Event | None: ...
@@ -44,8 +45,10 @@ class EventRepository(Protocol):
         starts_at: datetime | None,
         ends_at: datetime | None,
         story: str | None,
+        experience: dict[str, Any] | None = None,
     ) -> Event | None:
-        """Update an event's editable fields (name/starts_at/ends_at/story) in place. Returns
+        """Update an event's editable fields (name/starts_at/ends_at/story/experience) in
+        place. Returns
         the updated event, or None if no event with `event_id` exists. Status is not editable."""
         ...
 

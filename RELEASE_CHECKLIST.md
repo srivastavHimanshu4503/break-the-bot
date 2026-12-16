@@ -18,7 +18,7 @@ can't judge (copy, look, feel).
   - [ ] `tests/e2e/`: `npm test`
   - [ ] repository root: `python scripts/check_doc_links.py`
 - [ ] `alembic current` on the target database equals the latest migration
-      (`0016_event_story` at the time of writing).
+      (`0017_event_experience_and_assets` at the time of writing).
 
 ---
 
