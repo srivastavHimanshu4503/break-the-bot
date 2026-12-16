@@ -5,62 +5,39 @@ chat with your decision, and the item moves to "Done".
 
 ## Needs your action (only you can do these)
 
-- [x] **Rotate the leaked database password.** The remote database credential was
-      committed in `docker-compose.yml` (commit `90ff383`; this file repeated it until the
-      redaction commit). It's removed from the current files but still in Git
-      history. Change that password on the server. Scrubbing it from history would also need
-      a force-push; say if you want that.
-- [ ] **Branch protection on `main`** (GitHub → Settings → Branches): require the four CI
-      jobs `Backend unit tests`, `Backend integration tests (full API suite)`,
-      `Frontend tests, typecheck, lint, build`, `End-to-end tests (Playwright)`.
-- [ ] **Merge PR #11** (`test/foundation` into `main`) with a normal merge commit. PRs #2 to
-      #9 went into `test/foundation` instead of `main` because each one's base was the
-      previous branch; #11 brings them all to `main`.
+- [ ] **Replace the Spider-Man pack and artwork before any public or commercial use.** The
+      characters, names and prologue images belong to Marvel. Build your own packs in the
+      event form's pack editor, or supply text and images for a new built-in pack.
 - [ ] **Approve each `git push`.** Standing rule in `CLAUDE.md`: Claude asks every time.
 
 ## Needs your decision
 
 ### Uncommitted files of yours
-- [ ] `backend/.env.example` has your uncommitted edits. Commit, discard, or let Claude
-      include them? Claude would also add a line documenting `LLM_PROVIDER=scripted`.
+- [ ] `backend/.env.example` has your uncommitted `GROQ_MODEL=openai/gpt-oss-120b` edit.
+      Commit it, discard it, or let Claude include it?
 - [ ] `docs/gameplay-engineering/GE-005-next-phase-plan.md` is untracked. Commit it?
-
-### Findings from the API test suite (T.2)
-- Resolved in Phase 2 with the recommended options (see Done).
-
-### Dependencies
-- Resolved in Phase 4 (see Done).
-- [x] **Scheduled dependency audit** added: `.github/workflows/audit.yml` (weekly + manual).
-
-### Scope of upcoming phases
-- [x] **Lint debt:** fixed in Phase 5 (see Done).
-- [x] **Docs follow-up:** `RELEASE_CHECKLIST.md` rewritten for `frontend-v2` (done).
-- [x] **Leaderboard live updates:** polls every 15 s on the leaderboard page (no Redis).
-- [x] **Dialogs close on Escape and keep keyboard focus inside them** (GX-007).
-- [x] **Live event story:** the dashboard shows the admin-edited `event.story` (falls back to
-      the pack's description) and picks up edits during a live event within 15 s.
-- [x] **`frontend/` deleted** (with its compose service and the `localhost:3000` CORS entry).
-- [x] **Experience pack per event:** decided. The admin picks a built-in pack or fills in
-      their own (story, prologue images, branding, wording, accent colour); no light/dark or
-      free-form colour themes. Images are cached by players' browsers (ADR-0014). In progress.
-- [x] **InMobi / Encore references** removed (the platform is yours now).
-- [x] **Dev tunnel origin:** removed from CORS (compose, `.env.example`, the default origin
-      regex) and from `frontend-v2/src/lib/api.ts`. Your local `backend/.env` still lists it;
-      delete that entry yourself (Claude doesn't edit your `.env`).
 
 ## In progress (Claude)
 
-- Delete unused images: admin **Delete Unused Images** button and `POST /admin/assets/cleanup`
-  (branch `feat/unused-asset-cleanup`). Keyboard focus trap in dialogs (branch
-  `feat/dialog-focus-trap`).
-- PRs #1 to #9 are merged into `test/foundation`; PR #11 brings them into `main` (open,
-  CI green, waiting for your merge). New work branches from `main` and targets `main`.
-- Branch `feat/event-experience-packs` (ADR-0014), in phases: 1. backend storage, image
-  upload and public cached serving (merged); 2. frontend loads the live event's pack (PR #12);
-  3. admin pack editor (branch `feat/experience-pack-editor`); 4. E2E milestone.
+- Nothing. Every PR up to #16 is merged into `main` and CI on `main` is green.
 
 ## Done
 
+- Image clean-up (PR #16): admin **Delete Unused Images** button and
+  `POST /admin/assets/cleanup` delete images no event uses that were uploaded more than 24
+  hours ago (ADR-0014 amendment).
+- Dialog focus trap (PR #15): focus moves into open dialogs, Tab stays inside, and closing
+  returns focus to the opener; dialogs are labelled for screen readers (GX-007).
+- Leaked credential: `todo.md` no longer repeats it (PR #14). It belonged to a private event
+  network destroyed after 14 Aug 2026, so no rotation or history rewrite is needed.
+- Branch protection on `main` requires the CI jobs (set by you).
+- Per-event experience packs (ADR-0014, PRs #9, #12, #13): backend storage and cached image
+  serving; players see the live event's pack from the login page to the prologue; admin
+  pack editor in the event form; E2E milestone.
+- Branding (PR #8): InMobi and Encore references removed.
+- Live updates and clean-up (PR #7): leaderboard and briefing refresh every 15 s, Escape
+  closes dialogs, dev-tunnel origin removed, `frontend/` deleted. PR #11 brought PRs #2 to #9
+  from `test/foundation` into `main`.
 - Phase 5 (lint debt): all 49 suppressed lint errors fixed and `eslint-suppressions.json`
   deleted; lint now reports 0 errors and 0 warnings. Removed dead code that was never
   rendered or imported (55 shadcn/ui files, `InteractiveBackground`, `mock-data`, two
