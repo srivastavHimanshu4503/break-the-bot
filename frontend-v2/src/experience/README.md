@@ -28,7 +28,8 @@ src/experience/
 |-- editing.ts         # Helpers for the admin pack editor
 |-- formatter.ts       # Template formatting and freeze utilities
 |-- index.ts           # Entry point
-`-- spider/            # The bundled base pack
+|-- break-the-bot/     # The default base pack: neutral content, our own SVG slides
+`-- spider/            # A second base pack (Spider-Man themed; third-party characters)
     |-- manifest.json      # Pack metadata, schema version, themeId, module paths
     |-- branding.json      # Organisation and AI identity
     |-- story.json         # Title, subtitle, description, prologue heading
@@ -54,6 +55,14 @@ Pack files themselves (images, models) live under `src/assets/<folder>/` and are
 | **`terminology.json`** | Domain terms | Custom labels for tiers, hints, flags, dashboard, chat. |
 | **`ui.json`** | View copy & toasts | Button text, modal notices, empty states, and template strings. |
 | **`assets.json`** | Semantic asset map | Logical relative file paths for logos, slides, backgrounds, and models. |
+
+### Built-in packs
+
+`loader.ts` loads every pack into `BUILT_IN_PACKS`; the first is the default
+(`DEFAULT_PACK_ID`, today `break-the-bot`). An event uses the pack named by its
+`experience.basePack`, or the default when it has none or names an unknown pack. To add a
+pack: create its folder with the six JSON files, put its files under `src/assets/<pack>/`, and
+add it to `BUILT_IN_PACKS`. The admin editor's base-pack list follows automatically.
 
 ### Validation
 

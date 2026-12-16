@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Bug, CheckCircle2, ChevronLeft, Skull } from 'lucide-react';
 
 import type { TierDetail } from '@/lib/api';
+import { useEventConfig } from '@/lib/experience-context';
 import { fadeUp } from '@/lib/animations';
 
 import { AnimatedScore } from './AnimatedScore';
@@ -22,6 +23,7 @@ interface Props {
 
 /** Zone 1: back link, tier name and objective, potential points and completion badge. */
 export function MissionHeader({ tier, potentialPoints, isCompleted, penaltyFloater }: Props) {
+  const { terminology } = useEventConfig();
   const [isDescExpanded, setIsDescExpanded] = useState<boolean>(false);
   const descriptionNeedsExpansion = (tier.objective.description || '').length > 140;
 
@@ -43,13 +45,13 @@ export function MissionHeader({ tier, potentialPoints, isCompleted, penaltyFloat
               href="/dashboard"
               className="inline-flex items-center gap-1 text-xs font-mono text-white/60 hover:text-white transition-colors"
             >
-              <ChevronLeft size={13} /> Back to Mission Control
+              <ChevronLeft size={13} /> Back to {terminology.missionControl}
             </Link>
             <span className="text-white/20">•</span>
             <span
               className={`px-2 py-0.5 rounded text-[10px] font-mono tracking-wider bg-red-950/60 text-red-400 border border-red-500/30 uppercase`}
             >
-              PROTOCOL {tier.order}
+              {terminology.tier.toUpperCase()} {tier.order}
             </span>
             <span className="text-white/20">•</span>
             <span className="font-mono text-xs text-blue-400 font-semibold">

@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const PACK_DIR = join(
   dirname(fileURLToPath(import.meta.url)),
-  '../../../frontend-v2/src/experience/spider',
+  // The default base pack (an event with no experience of its own uses it).
+  '../../../frontend-v2/src/experience/break-the-bot',
 );
 
 function load<T>(module: string): T {

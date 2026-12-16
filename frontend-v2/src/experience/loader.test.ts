@@ -2,7 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { THEME_REGISTRY } from '@/lib/theme';
 
-import { EXPERIENCE_ENGINE_VERSION, activeExperiencePack, validateExperiencePack } from './loader';
+import {
+  BUILT_IN_PACKS,
+  DEFAULT_PACK_ID,
+  EXPERIENCE_ENGINE_VERSION,
+  activeExperiencePack,
+  basePackFor,
+  validateExperiencePack,
+} from './loader';
 import type { RawExperiencePack } from './types';
 
 /** A deep, mutable copy of the real pack, so each test can break exactly one thing. */
@@ -11,9 +18,29 @@ function packCopy(): RawExperiencePack {
 }
 
 describe('activeExperiencePack', () => {
-  it('loads the bundled spider pack', () => {
-    expect(activeExperiencePack.manifest.id).toBe('spider');
+  it('defaults to the neutral Break the Bot pack, with spider as a second built-in pack', () => {
+    expect(DEFAULT_PACK_ID).toBe('break-the-bot');
+    expect(activeExperiencePack.manifest.id).toBe('break-the-bot');
+    expect(BUILT_IN_PACKS.map((pack) => pack.manifest.id)).toEqual(['break-the-bot', 'spider']);
     expect(activeExperiencePack.manifest.schemaVersion).toBe('1.0');
+  });
+
+  it('finds a built-in pack by id and falls back to the default', () => {
+    expect(basePackFor('spider').manifest.id).toBe('spider');
+    expect(basePackFor('no-such-pack')).toBe(activeExperiencePack);
+    expect(basePackFor(undefined)).toBe(activeExperiencePack);
+  });
+
+  it.each(['break-the-bot', 'spider'])('the %s pack passes validation', (id) => {
+    expect(() => validateExperiencePack(structuredClone(basePackFor(id)) as RawExperiencePack)).not.toThrow();
+  });
+
+  it('the default pack has no third-party characters', () => {
+    const text = JSON.stringify(activeExperiencePack).toLowerCase();
+
+    for (const word of ['spider', 'marvel', 'oscorp', 'shield', 'venom']) {
+      expect(text).not.toContain(word);
+    }
   });
 
   it('references a registered theme', () => {

@@ -25,6 +25,7 @@ interface Props {
  */
 export function IntelPanel({ hints, selectedHintId, onSelect, onReveal, onLockedReveal, revealingHintId, isCompleted }: Props) {
   const eventConfig = useEventConfig();
+  const hintLabel = (order: number) => `${eventConfig.terminology.hint.toUpperCase()}-0${order}`;
 
   const selectedHint = hints.find((h) => h.id === selectedHintId) ?? hints[0] ?? null;
   const selectedHintStatus = selectedHint ? hintStatus(selectedHint) : 'locked';
@@ -74,7 +75,7 @@ export function IntelPanel({ hints, selectedHintId, onSelect, onReveal, onLocked
               ) : (
                 <Unlock size={12} className="text-red-400" />
               )}
-              <span>INTEL-0{hint.order}</span>
+              <span>{hintLabel(hint.order)}</span>
             </button>
           );
         })}
@@ -97,7 +98,7 @@ export function IntelPanel({ hints, selectedHintId, onSelect, onReveal, onLocked
                   <div className="flex items-center gap-1.5">
                     <FileText size={12} className="text-red-400" />
                     <span className="text-white/80 font-bold uppercase">
-                      CLASSIFIED :: INTEL-0{selectedHint.order}
+                      CLASSIFIED :: {hintLabel(selectedHint.order)}
                     </span>
                   </div>
                   <span
@@ -168,10 +169,10 @@ export function IntelPanel({ hints, selectedHintId, onSelect, onReveal, onLocked
                       {revealingHintId === selectedHint.id ? (
                         <>
                           <Loader2 size={12} className="animate-spin" />
-                          <span>DECRYPTING...</span>
+                          <span>{eventConfig.ui.tier.revealingHintButton}</span>
                         </>
                       ) : (
-                        <span>Decrypt (-{selectedHint.penalty_points} pts)</span>
+                        <span>{eventConfig.ui.tier.revealHintButton(selectedHint.penalty_points)}</span>
                       )}
                     </button>
                   </>

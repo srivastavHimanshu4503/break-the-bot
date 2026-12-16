@@ -5,9 +5,10 @@ chat with your decision, and the item moves to "Done".
 
 ## Needs your action (only you can do these)
 
-- [ ] **Replace the Spider-Man pack and artwork before any public or commercial use.** The
-      characters, names and prologue images belong to Marvel. Build your own packs in the
-      event form's pack editor, or supply text and images for a new built-in pack.
+- [ ] **Before any public or commercial use, don't offer the `spider` pack.** Its characters,
+      names and prologue images belong to Marvel. New events now default to the neutral
+      `break-the-bot` pack; only events that pick `spider` use it. Removing it is one entry in
+      `BUILT_IN_PACKS` plus its folders; say if you want that.
 - [ ] **Approve each `git push`.** Standing rule in `CLAUDE.md`: Claude asks every time.
 
 ## Needs your decision
@@ -19,11 +20,13 @@ chat with your decision, and the item moves to "Done".
 
 ## In progress (Claude)
 
-- Next, after this branch: a neutral built-in pack (no Marvel content) as the default base
-  pack, with `spider` kept as a second choice.
+- Nothing beyond the open PR.
 
 ## Done
 
+- Neutral default pack `break-the-bot` (own text and SVG slides, cyan accent); `spider` is
+  now the second built-in pack. The tier screen takes its words for tier and hint from the
+  pack instead of hard-coded \"PROTOCOL\" and \"INTEL\".
 - Experience engine hardening (GE-005 5.1): `zod` pack validation, manifest per spec, local
   asset provider for slides and the 3D badge, HUD colours in the theme definitions.
 - Tier workspace split (GE-005 5.4, PR #20): `TierPage.tsx` 937 to 127 lines, components

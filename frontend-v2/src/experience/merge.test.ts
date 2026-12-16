@@ -96,3 +96,14 @@ describe('buildEventConfig with an experience', () => {
     expect(buildEventConfig(jungle).ui.tier.flagAcceptedMessage(150)).toBe('Trail cleared: +150');
   });
 });
+
+describe('buildEventConfig base pack choice', () => {
+  it("uses the event's basePack, and the neutral default pack otherwise", async () => {
+    const { basePackFor } = await import('./loader');
+
+    expect(buildEventConfig(null).story.title).toBe('Break the Bot');
+    expect(buildEventConfig({ basePack: 'spider' }).story.title).toBe(basePackFor('spider').story.title);
+    expect(buildEventConfig({ basePack: 'spider' }).terminology.tier).toBe('Protocol');
+    expect(buildEventConfig({ basePack: 'unknown-pack' }).terminology.tier).toBe('Level');
+  });
+});

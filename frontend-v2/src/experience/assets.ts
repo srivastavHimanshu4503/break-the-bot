@@ -9,7 +9,7 @@
 import type { RawAssetsModule, RawExperiencePack } from './types';
 
 // Every bundled asset, keyed by its path relative to src/assets (e.g. "spider/event-intro-1.png").
-const bundled = import.meta.glob<string>('/src/assets/**/*.{png,jpg,jpeg,webp,glb}', {
+const bundled = import.meta.glob<string>('/src/assets/**/*.{png,jpg,jpeg,webp,svg,glb}', {
   eager: true,
   query: '?url',
   import: 'default',

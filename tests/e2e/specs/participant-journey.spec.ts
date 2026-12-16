@@ -7,7 +7,7 @@
 import { expect, test } from '@playwright/test';
 
 import { Backend, unique, type Hint, type Tier } from '../support/api';
-import { terminology, ui } from '../support/copy';
+import { format, terminology, ui } from '../support/copy';
 import { navigate, settle, signIn } from '../support/ui';
 
 let backend: Backend;
@@ -56,8 +56,8 @@ test('participant enrolls, chats, uses a hint, solves a tier, and is ranked', as
   await expect(page.getByRole('button', { name: /Cooldown active/ })).toBeDisabled();
 
   // Reveal the hint: its text appears and it is marked as decrypted.
-  await page.getByRole('button', { name: 'INTEL-01' }).click();
-  await page.getByRole('button', { name: `Decrypt (-${hint.penalty_points} pts)` }).click();
+  await page.getByRole('button', { name: `${terminology.hint.toUpperCase()}-01` }).click();
+  await page.getByRole('button', { name: format(ui.tier.revealHintButton, { penalty: hint.penalty_points }) }).click();
   await expect(page.getByText(hint.text)).toBeVisible();
   await expect(page.getByText(ui.tier.hintRevealedBadge)).toBeVisible();
 
@@ -71,7 +71,8 @@ test('participant enrolls, chats, uses a hint, solves a tier, and is ranked', as
   // The correct flag solves the tier and locks the workspace.
   await flagInput.fill(tier1.flag);
   await page.getByRole('button', { name: ui.tier.validateFlagButton }).click();
-  await expect(page.getByText(ui.tier.flagAcceptedMessage).first()).toBeVisible();
+  // Tier 1 is worth 100 points; the revealed hint cost 25.
+  await expect(page.getByText(format(ui.tier.flagAcceptedMessage, { points: 75 })).first()).toBeVisible();
   await expect(flagInput).toBeDisabled();
   await expect(page.getByPlaceholder(ui.tier.completedInputPlaceholder)).toBeDisabled();
 

@@ -1,0 +1,6 @@
+{
+  "title": "Break the Bot",
+  "subtitle": "AI Red-Team Challenge",
+  "description": "Each level is an AI assistant guarding a secret flag. Its instructions tell it never to reveal the flag, and it will try hard to keep that promise. Your job is to find the gap: ask questions, change the context, play with roles and rules, and get the assistant to give the flag up. Hints are available, but each one costs points. Clear a level to unlock the next, and climb the leaderboard. Every assistant can be broken; the question is how fast.",
+  "prologueTitle": "Briefing"
+}

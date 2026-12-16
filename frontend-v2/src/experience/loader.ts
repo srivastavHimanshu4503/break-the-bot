@@ -1,7 +1,7 @@
 /**
  * Runtime Experience Loader (GE-004.1, GE-005 Phase 5.1)
  *
- * Loads the bundled experience pack, validates every module against its `zod` schema, checks
+ * Loads the bundled experience packs, validates every module against its `zod` schema, checks
  * that the pack fits this frontend and that every file it names is bundled, and exports an
  * immutable raw pack. A broken pack fails loudly at startup instead of rendering holes.
  */
@@ -22,6 +22,12 @@ import {
 } from './schema';
 import type { RawExperiencePack } from './types';
 
+import btbManifest from './break-the-bot/manifest.json';
+import btbBranding from './break-the-bot/branding.json';
+import btbStory from './break-the-bot/story.json';
+import btbTerminology from './break-the-bot/terminology.json';
+import btbUi from './break-the-bot/ui.json';
+import btbAssets from './break-the-bot/assets.json';
 import spiderManifest from './spider/manifest.json';
 import spiderBranding from './spider/branding.json';
 import spiderStory from './spider/story.json';
@@ -93,21 +99,31 @@ export function validateExperiencePack(pack: RawExperiencePack): void {
   }
 }
 
-/**
- * Builds and validates the active raw experience pack snapshot.
- */
-function loadActiveExperiencePack(): Readonly<RawExperiencePack> {
-  const rawPack = {
-    manifest: spiderManifest,
-    branding: spiderBranding,
-    story: spiderStory,
-    terminology: spiderTerminology,
-    ui: spiderUi,
-    assets: spiderAssets,
-  } as RawExperiencePack;
-
-  validateExperiencePack(rawPack);
-  return deepFreeze(rawPack);
+function loadPack(pack: RawExperiencePack): Readonly<RawExperiencePack> {
+  validateExperiencePack(pack);
+  return deepFreeze(pack);
 }
 
-export const activeExperiencePack = loadActiveExperiencePack();
+/**
+ * Built-in base packs, in the order the admin editor offers them. The first is the default:
+ * events without an experience, or with an unknown `basePack`, use it (ADR-0014).
+ */
+export const BUILT_IN_PACKS: readonly Readonly<RawExperiencePack>[] = [
+  loadPack({
+    manifest: btbManifest, branding: btbBranding, story: btbStory,
+    terminology: btbTerminology, ui: btbUi, assets: btbAssets,
+  } as RawExperiencePack),
+  loadPack({
+    manifest: spiderManifest, branding: spiderBranding, story: spiderStory,
+    terminology: spiderTerminology, ui: spiderUi, assets: spiderAssets,
+  } as RawExperiencePack),
+];
+
+/** The default base pack: neutral "Break the Bot" content with no third-party characters. */
+export const activeExperiencePack = BUILT_IN_PACKS[0];
+export const DEFAULT_PACK_ID = activeExperiencePack.manifest.id;
+
+/** The built-in pack with this id, or the default pack. */
+export function basePackFor(id: string | null | undefined): Readonly<RawExperiencePack> {
+  return BUILT_IN_PACKS.find((pack) => pack.manifest.id === id) ?? activeExperiencePack;
+}

@@ -8,17 +8,14 @@
 
 import type { ExperienceDocument } from '@/lib/api';
 
-import { activeExperiencePack } from './loader';
+import { BUILT_IN_PACKS as LOADED_PACKS, basePackFor } from './loader';
 import type { RawExperiencePack } from './types';
 
-/** Built-in base packs an event can start from. */
-export const BUILT_IN_PACKS: readonly { id: string; name: string; pack: Readonly<RawExperiencePack> }[] = [
-  { id: activeExperiencePack.manifest.id, name: activeExperiencePack.manifest.name, pack: activeExperiencePack },
-];
+export { basePackFor };
 
-export function basePackFor(id: string | undefined): Readonly<RawExperiencePack> {
-  return (BUILT_IN_PACKS.find((p) => p.id === id) ?? BUILT_IN_PACKS[0]).pack;
-}
+/** Built-in base packs an event can start from; the first is the default. */
+export const BUILT_IN_PACKS: readonly { id: string; name: string; pack: Readonly<RawExperiencePack> }[] =
+  LOADED_PACKS.map((pack) => ({ id: pack.manifest.id, name: pack.manifest.name, pack }));
 
 export interface UiField {
   /** Dotted key, e.g. `login.welcomeTitle`. */

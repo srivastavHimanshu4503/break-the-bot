@@ -1,0 +1,13 @@
+{
+  "tier": "Level",
+  "tierPlural": "Levels",
+  "missionControl": "Mission Control",
+  "objective": "Objective",
+  "hint": "Hint",
+  "hintPlural": "Hints",
+  "flag": "Flag",
+  "leaderboard": "Leaderboard",
+  "profile": "Profile",
+  "dashboard": "Dashboard",
+  "chat": "Chat"
+}

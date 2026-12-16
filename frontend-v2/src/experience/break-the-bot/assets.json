@@ -1,0 +1,12 @@
+{
+  "introSlides": [
+    { "title": "Meet the Assistant", "image": "break-the-bot/intro-1.svg" },
+    { "title": "Find the Gap", "image": "break-the-bot/intro-2.svg" },
+    { "title": "Capture the Flag", "image": "break-the-bot/intro-3.svg" },
+    { "title": "Climb the Leaderboard", "image": "break-the-bot/intro-4.svg" }
+  ],
+  "models": {
+    "idBadge3D": "lanyard/card.glb",
+    "lanyardBand": "lanyard/lanyard.png"
+  }
+}

@@ -10,7 +10,7 @@
  * `useEventConfig()` (see ExperienceProvider).
  */
 
-import { activeExperiencePack, formatTemplate, deepFreeze, type RawExperiencePack } from '@/experience';
+import { basePackFor, formatTemplate, deepFreeze, type RawExperiencePack } from '@/experience';
 import { applyExperience } from '@/experience/merge';
 import { packSlides, type PrologueSlide } from '@/experience/assets';
 import { assetUrl, type ExperienceDocument } from '@/lib/api';
@@ -163,7 +163,7 @@ export interface EventConfig {
  */
 export function buildEventConfig(
   experience?: ExperienceDocument | null,
-  basePack: Readonly<RawExperiencePack> = activeExperiencePack,
+  basePack: Readonly<RawExperiencePack> = basePackFor(experience?.basePack),
 ): EventConfig {
   const { manifest, branding, story, terminology, ui: rawUi } = applyExperience(basePack, experience);
   const uploadedSlides = experience?.prologueSlides ?? [];

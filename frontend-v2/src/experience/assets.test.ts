@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { findAsset, packModels, packSlides, referencedAssetPaths, resolveAsset } from './assets';
-import { activeExperiencePack } from './loader';
+import { activeExperiencePack, basePackFor } from './loader';
+
+const spider = basePackFor('spider');
 
 describe('local asset provider', () => {
   it('resolves a bundled file by its path under src/assets', () => {
@@ -15,20 +17,23 @@ describe('local asset provider', () => {
   });
 
   it("gives the pack's slides and models as URLs", () => {
-    const slides = packSlides(activeExperiencePack);
+    const slides = packSlides(spider);
 
     expect(slides.map((s) => s.title)).toEqual([
       'A New Threat', 'Analyze and Defend', 'Extract Intel', 'Ready for Deployment',
     ]);
     expect(slides[0].image).toBe(resolveAsset('spider/event-intro-1.png'));
-    expect(packModels(activeExperiencePack)).toEqual({
+    expect(packSlides(activeExperiencePack)[0]).toEqual({
+      title: 'Meet the Assistant', image: resolveAsset('break-the-bot/intro-1.svg'),
+    });
+    expect(packModels(spider)).toEqual({
       idBadge3D: resolveAsset('lanyard/card.glb'),
       lanyardBand: resolveAsset('lanyard/lanyard.png'),
     });
   });
 
   it('lists every file a pack names', () => {
-    expect(referencedAssetPaths(activeExperiencePack.assets)).toEqual([
+    expect(referencedAssetPaths(spider.assets)).toEqual([
       'spider/event-intro-1.png', 'spider/event-intro-2.png', 'spider/event-intro-3.png',
       'spider/event-intro-4.png', 'lanyard/card.glb', 'lanyard/lanyard.png',
     ]);
