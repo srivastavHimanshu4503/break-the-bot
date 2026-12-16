@@ -5,10 +5,10 @@
 - **Scope**: Design Tokens, Spacing Scales, Typography, HSL Theme Colors, Glass Elevation, and Iconography Standards for `frontend-v2`
 - **Ownership**: UI Engineering & Design Systems
 - **Primary Source Code**:
-  - [`frontend-v2/src/index.css`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/index.css)
-  - [`frontend-v2/src/lib/glass.ts`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/glass.ts)
-  - [`frontend-v2/src/lib/theme.ts`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/theme.ts)
-  - [`frontend-v2/src/lib/animations.ts`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/animations.ts)
+  - [`frontend-v2/src/index.css`](../../frontend-v2/src/index.css)
+  - [`frontend-v2/src/lib/glass.ts`](../../frontend-v2/src/lib/glass.ts)
+  - [`frontend-v2/src/lib/theme.ts`](../../frontend-v2/src/lib/theme.ts)
+  - [`frontend-v2/src/lib/animations.ts`](../../frontend-v2/src/lib/animations.ts)
 
 ---
 
@@ -26,10 +26,10 @@ This document provides the foundational specification for the visual design syst
 - **Lucide React**: Primary iconography library.
 
 ### Related ADRs
-- [`ADR-0010`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0010-frontend-architecture.md): Frontend Architecture (Tailwind CSS, Glass Styling)
+- [`ADR-0010`](../../docs/adr/0010-frontend-architecture.md): Frontend Architecture (Tailwind CSS, Glass Styling)
 
 ### Related GE Docs
-- [`GE-002`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-002-gameplay-foundation-model.md): Gameplay Foundation Model (Event Configuration binding)
+- [`GE-002`](../../docs/gameplay-engineering/GE-002-gameplay-foundation-model.md): Gameplay Foundation Model (Event Configuration binding)
 
 ---
 

@@ -34,9 +34,12 @@ chat with your decision, and the item moves to "Done".
 ### Scope of upcoming phases
 - [ ] **Lint debt:** 49 suppressed errors in `frontend-v2` (`eslint-suppressions.json`).
       Approve a phase to fix them?
-- [ ] **Docs cleanup:** README still describes Milestone 0.1 and `frontend/`; developer
-      guide says migration head `0011` (it's `0016`); GE-001 links are broken absolute paths;
-      ADR-0010 describes the retired Next.js frontend. Approve a docs phase?
+- [x] **Docs follow-up:** `RELEASE_CHECKLIST.md` rewritten for `frontend-v2` (done).
+- [ ] **Leaderboard doesn't update live.** `frontend-v2` neither polls nor receives pushes;
+      other players' solves appear only after a reload (GE-002 DEBT-02). Add light polling
+      (e.g. every 15 s on the leaderboard page) as a quick fix, or wait for a push channel?
+- [ ] **Dialogs ignore Escape.** No `frontend-v2` dialog closes with the Escape key (an
+      accessibility gap, GX-007). Fix in a small phase?
 - [ ] **GE-005 open questions:**
       - Delete `frontend/` (Next.js), or keep it one release behind a compose profile?
       - Story precedence: should the admin-edited `event.story` override the pack's description
@@ -48,10 +51,15 @@ chat with your decision, and the item moves to "Done".
 
 ## In progress (Claude)
 
-- Nothing. Next phase in order: docs cleanup (needs your go-ahead, listed above).
+- Nothing. Next phase in order: dependency upgrades (needs your approval, listed above).
 
 ## Done
 
+- Phase 3 (docs cleanup): README rewritten for the current system; architecture document
+  reconciled with the code (tables, providers, auth, admin, frontend, flows); developer guide
+  migration head `0016`; 300 absolute `file:///` links in GE/GX docs made relative and wrong
+  ADR citations corrected; GE-004.1 matches the `spider` pack; ADR-0013 supersedes ADR-0010;
+  architecture index lists all 13 ADRs; `scripts/check_doc_links.py` added and run in CI.
 - Phase 2: one-time passwords are deleted at the participant's first sign-in (admin list
   shows "Used (signed in)"); a wrong flag on a solved tier returns `correct: false`; a live
   event can't be deleted (409, and no Delete button while live).

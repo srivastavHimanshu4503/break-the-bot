@@ -5,9 +5,9 @@
 - **Scope**: Viewport Breakpoints, Multi-Device Grid Adaptations, Mobile & Tablet Ergonomics, and Adaptive Touch Patterns for `frontend-v2`
 - **Ownership**: Frontend Engineering & UI/UX Architecture
 - **Primary Source Code**:
-  - [`frontend-v2/src/pages/TierPage.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx)
-  - [`frontend-v2/src/pages/DashboardPage.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/DashboardPage.tsx)
-  - [`frontend-v2/src/components/Layout.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/Layout.tsx)
+  - [`frontend-v2/src/pages/TierPage.tsx`](../../frontend-v2/src/pages/TierPage.tsx)
+  - [`frontend-v2/src/pages/DashboardPage.tsx`](../../frontend-v2/src/pages/DashboardPage.tsx)
+  - [`frontend-v2/src/components/Layout.tsx`](../../frontend-v2/src/components/Layout.tsx)
 
 ---
 
@@ -24,10 +24,10 @@ This document defines the responsive layout rules, viewport breakpoints, and ada
 - **CSS Grid & Flexbox**: Fluid container scaling and dynamic reflow.
 
 ### Related ADRs
-- [`ADR-0010`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0010-frontend-architecture.md): Frontend Architecture
+- [`ADR-0010`](../../docs/adr/0010-frontend-architecture.md): Frontend Architecture
 
 ### Related GE Docs
-- [`GE-001`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Current Gameplay Architecture
+- [`GE-001`](../../docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Current Gameplay Architecture
 
 ---
 

@@ -1,12 +1,12 @@
-# Break the Bot — Developer Lab Guide (Milestones 0.1–0.7)
+# Break the Bot — Developer Lab Guide (Milestones 0.1–0.7 and the test suites)
 
 *A hands-on lab. Follow it top to bottom to clone the project, start it, and verify every
-feature through Milestone 0.5 Phase 3 (AI chat) with real commands. Each step says **what to
+feature through Milestone 0.7 (leaderboard) with real commands. Each step says **what to
 run**, **what you should see**, and **why**.*
 
 > Scope: setup, health, authentication (0.3), competition/enrollment (0.4), the AI chat
 > engine (0.5 Phase 3), and deterministic flag submission + tier unlock (ADR-0011).
-> Scoring/leaderboard are not covered.
+> Scoring (0.6), the leaderboard (0.7), and the automated test suites (section 12) are covered too.
 >
 > Conventions used here:
 > - `$` lines are shell commands you type.
@@ -21,7 +21,7 @@ run**, **what you should see**, and **why**.*
 
 - **Docker** + the standalone **docker-compose** binary, running (Colima or Docker Desktop or Rancher Desktop).
 - `curl` and `python3` (used to pull fields out of JSON responses).
-- Ports free: **8000** (backend), **3000** (frontend), **5432** (Postgres), **11434** (Ollama).
+- Ports free: **8000** (backend), **3001** (frontend-v2), **3000** (legacy frontend), **5432** (Postgres), **11434** (Ollama).
 - **For AI chat (0.5):** enough memory for the model. On **Colima**, start it with more RAM,
   e.g. `colima start --memory 8` (a 3B model like `llama3.2` needs several GB; too little RAM
   causes the model process to be OOM-killed mid-inference). See §10 troubleshooting.
@@ -44,9 +44,9 @@ $ cp backend/.env.example backend/.env        # REQUIRED: compose reads backend/
 $ docker-compose up --build -d                # build images, start in the background
 ```
 
-**What this does:** builds the backend (FastAPI) and frontend (Next.js) images and starts
+**What this does:** builds the backend (FastAPI) and frontend images and starts
 `postgres`, a one-shot `migrate` job (runs database migrations, then exits), `backend`,
-`frontend`, and `ollama` (the AI model server). The backend only starts *after* migrations
+`frontend-v2` (the supported UI, port 3001), the legacy Next.js `frontend` (port 3000, no longer developed), and `ollama` (the AI model server). The backend only starts *after* migrations
 finish successfully. **`ollama` starts independently** — the backend does *not* wait for it,
 so the app is usable for auth/competition even before a model is pulled (chat needs it; see
 §8).
@@ -61,7 +61,7 @@ $ docker-compose logs -f backend   # Ctrl-C to stop following; look for "Applica
 - *"no configuration file provided"* → you're not in the repo root (where `docker-compose.yml` is).
 - *backend keeps restarting / migrate failed* → `docker-compose logs migrate`. Usually the DB
   wasn't healthy yet; `docker-compose up -d` again (it waits for health).
-- *port already allocated* → something else uses 8000/3000/5432. Stop it, or change the host
+- *port already allocated* → something else uses 8000/3001/3000/5432. Stop it, or change the host
   port mapping in `docker-compose.yml`.
 - *"backend/.env not found"* → you skipped the `cp` step above.
 
@@ -74,20 +74,20 @@ them at startup, but you can run/inspect them yourself:
 
 ```bash
 $ docker-compose run --rm migrate alembic upgrade head     # idempotent: brings DB to latest
-$ docker-compose run --rm migrate alembic current          # -> 0011_completion_score (head)
-$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0011
+$ docker-compose run --rm migrate alembic current          # -> 0016_event_story (head)
+$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0016
 ```
 
-**Expected `current`:** `0011_completion_score (head)`.
+**Expected `current`:** `0016_event_story (head)`.
 
 **Verify the schema exists** (all tables through Milestone 0.7 — 0.7 adds none, it's a read model):
 ```bash
 $ docker-compose exec postgres psql -U btb -d btb -c "\dt"
 ```
 **Expected:** you see `alembic_version`, `users`, `events`, `tiers`, `objectives`,
-`participations`, `hints`, `hint_reveals`, `conversations`, `messages`, `tier_completions`.
+`participations`, `hints`, `hint_reveals`, `conversations`, `messages`, `tier_completions`, `otp`.
 
-**Why:** this proves the persistence layer (0.2) and every table added through 0.5 (incl.
+**Why:** this proves the persistence layer (0.2) and every table added since (incl.
 `conversations`/`messages` for chat) are in place before you test the APIs.
 
 ---
@@ -103,7 +103,7 @@ $ curl -s localhost:8000/readyz             # readiness: can it serve traffic (D
 - `/readyz`  → `200` `{"status":"ok","checks":{"postgres":"ok"}}`
 
 Try the interactive API docs in a browser: **http://localhost:8000/docs**
-And the frontend: **http://localhost:3000** (shows "Backend health: ok").
+And the UI: **http://localhost:3001** (the `frontend-v2` login page). The legacy Next.js UI is on :3000.
 
 **Negative check (optional):** stop the DB and watch readiness fail without the app crashing:
 ```bash
@@ -541,7 +541,7 @@ default is dropped so new inserts must supply real values. Downgrade drops the c
 ```bash
 # Apply and confirm head
 $ docker-compose run --rm migrate alembic upgrade head
-$ docker-compose run --rm migrate alembic current      # -> 0011_completion_score (head)
+$ docker-compose run --rm migrate alembic current      # -> 0016_event_story (head) today; 0011 was the head when 0.6 shipped
 ```
 
 ### Participant's total on /me/progress
@@ -803,7 +803,7 @@ objective per tier; `reveals` = number of *distinct* hints you revealed (reveali
 | Any protected route → `403` with no detail about creds | Missing `Authorization` header | Add `-H "Authorization: Bearer $TOKEN"` |
 | `401` on a request that worked earlier | Token expired (default ~12h) | Log in again to refresh the token variable |
 | `/readyz` → `503` | Postgres not reachable | `docker-compose ps`; `docker-compose start postgres` |
-| `alembic current` not at `0011` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
+| `alembic current` not at `0016` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
 | Backend container unhealthy on boot | Migrations failed or DB not ready | `docker-compose logs migrate` then `docker-compose up -d` |
 | Chat → `503` / `llama-server ... process ... killed` | **OOM**: not enough RAM for the model (common on Colima) | Give the VM more memory: `colima stop && colima start --memory 8` (or raise Docker Desktop's memory), then `docker-compose up -d`; re-pull if needed |
 | Chat → `503` but Ollama seems up | Model not pulled yet | `docker-compose exec ollama ollama pull llama3.2`; confirm with `ollama list` |
@@ -830,9 +830,9 @@ $ docker-compose up --build -d          # rebuild + start after code changes
 Tick each once you've seen the expected result:
 
 **Setup & health**
-- [ ] `docker-compose up --build -d` brings up postgres, backend, frontend, ollama; migrate exits 0
-- [ ] `alembic current` = `0011_completion_score (head)`
-- [ ] `\dt` shows all 11 tables (incl. `alembic_version`, `conversations`, `messages`, `tier_completions`)
+- [ ] `docker-compose up --build -d` brings up postgres, backend, frontend-v2, frontend, ollama; migrate exits 0
+- [ ] `alembic current` = `0016_event_story (head)`
+- [ ] `\dt` shows all 12 tables (incl. `alembic_version`, `otp`, `conversations`, `messages`, `tier_completions`)
 - [ ] `/healthz` = 200 ok; `/readyz` = 200 postgres ok
 - [ ] `/readyz` = 503 while postgres is stopped, `/healthz` still 200
 
@@ -1094,9 +1094,10 @@ GitHub Actions runs on every push and pull request:
 | `backend-unit` | `pytest tests/unit` (Python 3.12) | — |
 | `backend-integration` | `pytest tests/integration` (Testcontainers PostgreSQL via the runner's Docker) | — |
 | `frontend` | `npm test`, `typecheck`, `lint`, `build` (Node 24) | — |
-| `e2e` | builds the images, starts the E2E stack, runs Playwright with `E2E_SKIP_STACK=1`, uploads the report and traces, removes the stack | all three jobs above |
+| `docs` | `python scripts/check_doc_links.py`: every Markdown link resolves, no `file:///` links | — |
+| `e2e` | builds the images, starts the E2E stack, runs Playwright with `E2E_SKIP_STACK=1`, uploads the report and traces, removes the stack | `backend-unit`, `backend-integration`, `frontend` |
 
-The three fast jobs run in parallel. E2E runs only once they pass, so a broken unit test fails
+The four fast jobs run in parallel. E2E runs once the three code jobs pass, so a broken unit test fails
 in minutes without waiting for the browser suite. A failed E2E run prints the stack's container
 logs and attaches `playwright-report/` and `test-results/` (traces, screenshots, video) as the
 `playwright-report` artifact for 14 days. A newer push to the same branch cancels the run in

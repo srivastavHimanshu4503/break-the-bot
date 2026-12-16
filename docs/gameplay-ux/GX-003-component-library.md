@@ -5,9 +5,9 @@
 - **Scope**: Reusable Presentational Components, State Signatures, Props Contracts, and UI Hierarchy for `frontend-v2`
 - **Ownership**: Frontend Engineering & UI Component Architecture
 - **Primary Source Code**:
-  - [`frontend-v2/src/components/`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components)
-  - [`frontend-v2/src/components/ui/`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/ui)
-  - [`frontend-v2/src/components/ToastProvider.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/ToastProvider.tsx)
+  - [`frontend-v2/src/components/`](../../frontend-v2/src/components)
+  - [`frontend-v2/src/components/ui/`](../../frontend-v2/src/components/ui)
+  - [`frontend-v2/src/components/ToastProvider.tsx`](../../frontend-v2/src/components/ToastProvider.tsx)
 
 ---
 
@@ -25,11 +25,11 @@ This document specifies the architecture, interfaces, and visual behaviors for a
 - **Lucide Icons**: Standardized glyphs.
 
 ### Related ADRs
-- [`ADR-0010`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0010-frontend-architecture.md): Frontend Architecture (Hand-built reusable component library, no bloated external UI kit)
+- [`ADR-0010`](../../docs/adr/0010-frontend-architecture.md): Frontend Architecture (Hand-built reusable component library, no bloated external UI kit)
 
 ### Related GE Docs
-- [`GE-001`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Gameplay Architecture
-- [`GE-003`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Gameplay Assistance Engine (Hint state contract)
+- [`GE-001`](../../docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Gameplay Architecture
+- [`GE-003`](../../docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Gameplay Assistance Engine (Hint state contract)
 
 ---
 
@@ -51,7 +51,7 @@ This document specifies the architecture, interfaces, and visual behaviors for a
 <!-- TODO: Document input payload state, keydown handling, submit button with countdown timer and analyzing spinners -->
 
 ### 3.6 Toast Notification (`<Toast />`, `<ToastProvider />`)
-- **Current Location**: [`components/ToastProvider.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/ToastProvider.tsx), [`components/Toast.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/Toast.tsx)
+- **Current Location**: [`components/ToastProvider.tsx`](../../frontend-v2/src/components/ToastProvider.tsx), [`components/Toast.tsx`](../../frontend-v2/src/components/Toast.tsx)
 - **Signature**: `showToast(message: string, variant?: 'success' | 'error')`
 <!-- TODO: Document stacking behavior, timeout auto-dismiss (3500ms), and entry/exit slide animations -->
 
@@ -59,7 +59,7 @@ This document specifies the architecture, interfaces, and visual behaviors for a
 <!-- TODO: Document props: flag: string, isCompleted: boolean, isSubmitting: boolean, validationStatus: 'idle' | 'success' | 'error', onSubmit: () => void -->
 
 ### 3.8 Status Badges (`<StatusBadge />`)
-- **Current Location**: [`lib/glass.ts`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/glass.ts#L6-L15)
+- **Current Location**: [`lib/glass.ts`](../../frontend-v2/src/lib/glass.ts#L6-L15)
 <!-- TODO: Document variants: live, locked, active, completed, draft, upcoming, admin, participant -->
 
 ### 3.9 Loading States & Skeletons (`<Skeleton />`, `<LoadingIndicator />`)
