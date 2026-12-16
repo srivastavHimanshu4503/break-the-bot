@@ -25,9 +25,10 @@ import spiderUi from './spider/ui.json';
 import spiderAssets from './spider/assets.json';
 
 /**
- * Validates the integrity of an experience pack.
+ * Validates the integrity of an experience pack. Exported so the rules can be unit tested
+ * against deliberately broken packs.
  */
-function validateExperiencePack(pack: RawExperiencePack): void {
+export function validateExperiencePack(pack: RawExperiencePack): void {
   const { manifest, branding, story, terminology, ui } = pack;
 
   if (!manifest || !manifest.id || !manifest.version || !manifest.schemaVersion) {

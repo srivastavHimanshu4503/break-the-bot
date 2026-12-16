@@ -17,33 +17,7 @@ import { AdminEventsPage } from '@/pages/admin/AdminEventsPage';
 import { AdminTiersPage } from '@/pages/admin/AdminTiersPage';
 import { AdminHintsPage } from '@/pages/admin/AdminHintsPage';
 import { BuriedPage } from '@/pages/BuriedPage';
-
-function ProtectedRoute({ component: Component, adminOnly = false }: { component: React.ComponentType, adminOnly?: boolean }) {
-  const { user, isLoading } = useAuth();
-  const [location, setLocation] = useLocation();
-
-  useEffect(() => {
-    if (isLoading) return;
-    if (!user) {
-      setLocation('/login');
-      return;
-    }
-    if (adminOnly && user.role !== 'admin') {
-      setLocation('/dashboard');
-      return;
-    }
-    if (!adminOnly && user.role === 'admin' && location.startsWith('/dashboard')) {
-      setLocation('/admin');
-      return;
-    }
-  }, [user, isLoading, adminOnly, location, setLocation]);
-
-  if (isLoading) return <div className="text-center text-white/40 font-mono mt-20">AUTH_CHECK...</div>;
-  if (!user) return null;
-  if (adminOnly && user.role !== 'admin') return null;
-
-  return <Component />;
-}
+import { ProtectedRoute } from '@/components/ProtectedRoute';
 
 function Router() {
   const { user, isLoading } = useAuth();

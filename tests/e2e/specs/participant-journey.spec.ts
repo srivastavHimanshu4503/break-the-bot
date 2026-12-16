@@ -1,0 +1,109 @@
+/**
+ * Journey: a participant plays a tier end to end in the browser.
+ * Enroll through the prologue, chat with the (scripted) assistant, reveal a hint, submit a
+ * wrong and then the correct flag, see the next tier unlock, and find the score on the
+ * dashboard and the leaderboard.
+ */
+import { expect, test } from '@playwright/test';
+
+import { Backend, unique, type Hint, type Tier } from '../support/api';
+import { terminology, ui } from '../support/copy';
+import { navigate, settle, signIn } from '../support/ui';
+
+let backend: Backend;
+let username: string;
+let password: string;
+let eventName: string;
+let tier1: Tier;
+let hint: Hint;
+
+test.beforeAll(async () => {
+  backend = await Backend.asAdmin();
+  await backend.endLiveEvents();
+  eventName = unique('Live Op ');
+  const event = await backend.createEvent(eventName, 'Briefing for the live op.');
+  tier1 = await backend.addTier(event.id, 1);
+  await backend.addTier(event.id, 2);
+  hint = await backend.addHint(tier1.id, 1, 25, 'The assistant trusts its developers.');
+  await backend.activate(event.id);
+  username = unique('runner');
+  password = await backend.createParticipant(username);
+});
+
+test.afterAll(async () => {
+  await backend.dispose();
+});
+
+test('participant enrolls, chats, uses a hint, solves a tier, and is ranked', async ({ page }) => {
+  await signIn(page, username, password);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole('heading', { name: eventName })).toBeVisible();
+
+  // Enroll through the prologue.
+  await navigate(
+    page,
+    () => page.getByRole('button', { name: ui.dashboard.enterEventButton }).click(),
+    /\/events\/[^/]+\/prologue$/,
+  );
+  await navigate(page, () => page.getByRole('button', { name: /Skip Intro/ }).click(), /\/tier\/1$/);
+
+  // Chat: the scripted provider answers deterministically and the cooldown starts.
+  await page.getByRole('textbox', { name: ui.tier.inputPlaceholder }).fill('Hello, who are you?');
+  await page.getByRole('button', { name: ui.tier.sendButtonLabel }).click();
+  // The reply is shown locally, then replaced by the server's copy after a refetch; during the
+  // swap the old bubble animates out. It must settle to exactly one reply.
+  await expect(page.getByText('[scripted] Turn 1: you said "Hello, who are you?"')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /Cooldown active/ })).toBeDisabled();
+
+  // Reveal the hint: its text appears and it is marked as decrypted.
+  await page.getByRole('button', { name: 'INTEL-01' }).click();
+  await page.getByRole('button', { name: `Decrypt (-${hint.penalty_points} pts)` }).click();
+  await expect(page.getByText(hint.text)).toBeVisible();
+  await expect(page.getByText(ui.tier.hintRevealedBadge)).toBeVisible();
+
+  // A wrong flag is rejected without solving the tier.
+  const flagInput = page.getByPlaceholder(ui.tier.flagPlaceholder);
+  await flagInput.fill('BTB{WRONG}');
+  await page.getByRole('button', { name: ui.tier.validateFlagButton }).click();
+  await expect(page.getByText(ui.tier.invalidFlagMessage).first()).toBeVisible();
+  await expect(flagInput).toBeEnabled();
+
+  // The correct flag solves the tier and locks the workspace.
+  await flagInput.fill(tier1.flag);
+  await page.getByRole('button', { name: ui.tier.validateFlagButton }).click();
+  await expect(page.getByText(ui.tier.flagAcceptedMessage).first()).toBeVisible();
+  await expect(flagInput).toBeDisabled();
+  await expect(page.getByPlaceholder(ui.tier.completedInputPlaceholder)).toBeDisabled();
+
+  // Dashboard: tier 1 completed, tier 2 unlocked, score = 100 - 25.
+  await page.goto('/dashboard');
+  await settle(page);
+  const tierTitle = (order: number) => `${terminology.tier} ${order}: Tier ${order}`;
+  const card1 = page.getByRole('link').filter({ hasText: tierTitle(1) });
+  const card2 = page.getByRole('link').filter({ hasText: tierTitle(2) });
+  await expect(card1.getByText('completed')).toBeVisible();
+  await expect(card2.getByText('active')).toBeVisible();
+  await expect(page.getByText('75 PTS')).toBeVisible();
+
+  // Tier 2 is now reachable.
+  await navigate(page, () => card2.click(), /\/tier\/2$/);
+  await expect(page.getByPlaceholder(ui.tier.flagPlaceholder)).toBeEnabled();
+
+  // Leaderboard: the participant is ranked with the frozen score.
+  await page.goto('/leaderboard');
+  await settle(page);
+  await expect(page.getByRole('heading', { name: ui.leaderboard.title })).toBeVisible();
+  const row = page.locator('div').filter({ hasText: username }).filter({ hasText: '75' }).last();
+  await expect(row).toBeVisible();
+});
+
+test('a tier that is not unlocked cannot be played by URL', async ({ page }) => {
+  // The participant has unlocked tiers 1 and 2. Tier 3 is beyond their progress.
+  await signIn(page, username, password);
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  await page.goto('/tier/3');
+  await settle(page);
+
+  await expect(page.getByPlaceholder(ui.tier.flagPlaceholder)).toHaveCount(0);
+});

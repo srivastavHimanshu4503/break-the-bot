@@ -1,0 +1,88 @@
+# End-to-end test stack (ADR-0012).
+#
+# Standalone on purpose (not an override of the root docker-compose.yml):
+# - Run under its own project name (`-p btb-e2e`), so its containers, network, and volumes
+#   never collide with the development stack or its data.
+# - Different host ports (backend 18000, frontend 13001), so both stacks can run at once.
+# - PostgreSQL keeps its data in tmpfs: every run starts from an empty database.
+# - The backend uses the deterministic scripted LLM (no Ollama, no API keys).
+#
+# Usually started and stopped by Playwright's global setup/teardown. Manually:
+#   docker compose -f tests/e2e/docker-compose.e2e.yml -p btb-e2e up -d --build --wait
+#   docker compose -f tests/e2e/docker-compose.e2e.yml -p btb-e2e down -v
+
+x-backend-env: &backend-env
+  ENVIRONMENT: test
+  LOG_JSON: "true"
+  LOG_LEVEL: INFO
+  DATABASE_URL: postgresql+asyncpg://btb:btb@postgres:5432/btb
+  JWT_SECRET_KEY: e2e-test-secret-not-for-production
+  LLM_PROVIDER: scripted
+  CORS_ORIGINS: '["http://localhost:13001"]'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: btb
+      POSTGRES_PASSWORD: btb
+      POSTGRES_DB: btb
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U btb -d btb"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    build: ../../backend
+    command: ["alembic", "upgrade", "head"]
+    environment: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # Bootstraps the admin with known E2E credentials (see tests/e2e/support/env.ts).
+  seed-admin:
+    build: ../../backend
+    command: ["python", "scripts/create_admin.py", "--username", "admin", "--password", "E2E-Admin-Pass-1!"]
+    environment: *backend-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  backend:
+    build: ../../backend
+    environment: *backend-env
+    ports:
+      - "18000:8000"
+    depends_on:
+      seed-admin:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/readyz').status==200 else 1)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  frontend:
+    build:
+      context: ../../frontend-v2
+      args:
+        VITE_API_BASE_URL: http://localhost:18000/api/v1
+    ports:
+      - "13001:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      # 127.0.0.1, not localhost: inside the container localhost resolves to IPv6 first, and
+      # nginx only listens on IPv4.
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

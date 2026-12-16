@@ -27,9 +27,13 @@ async def lifespan(app: FastAPI):
     once at shutdown — the correct place for resource lifecycle in a composition root.
     Opening the engine does not require the database to be reachable yet; readiness
     reflects the real connection state.
+
+    The engine is built from the settings this app was created with (`app.state.settings`),
+    not from the process-wide `get_settings()` cache, so `create_app(settings)` is honored
+    end to end.
     """
     logger = logging.getLogger(__name__)
-    open_engine()
+    open_engine(app.state.settings)
     logger.info("Application startup complete")
     yield
     await close_engine()
@@ -45,6 +49,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version="0.1.0",
         lifespan=lifespan,
     )
+    # The settings this app was built with; read by the lifespan when opening the engine.
+    app.state.settings = settings
 
     app.add_middleware(
         CORSMiddleware,

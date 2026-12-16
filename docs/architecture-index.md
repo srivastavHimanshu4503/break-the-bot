@@ -17,6 +17,7 @@ wins, and ADRs govern the specific decisions they record.
 | Prompt Retention | `docs/adr/0005-retain-all-prompt-submissions.md` (ADR-0005) |
 | AI Provider Abstraction | `docs/adr/0006-llm-provider-abstraction.md` (ADR-0006) |
 | Authentication / Token Strategy | `docs/adr/0007-jwt-access-token-only.md` (ADR-0007) |
+| Testing Strategy & CI | `docs/adr/0012-testing-strategy-and-ci.md` (ADR-0012) |
 
 ## Architecture Decision Records
 
@@ -32,6 +33,7 @@ Alternatives Considered · Consequences.
 | 0005 | Retain all prompt submissions for auditing and analytics | Accepted |
 | 0006 | LLM provider abstraction (Ollama first, future via adapters) | Accepted |
 | 0007 | JWT access-token-only authentication for the MVP | Accepted |
+| 0012 | Testing strategy, test tooling, and CI pipeline | Accepted |
 
 ## How these documents relate
 

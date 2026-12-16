@@ -201,6 +201,22 @@ milestone that requires it.
 
 ---
 
+## 12.1 Testing & Verification
+
+Governed by the Testing Policy in `CLAUDE.md`; tooling is recorded in ADR-0012.
+
+- **Unit** (`backend/tests/unit`, `frontend-v2/src/**/*.test.ts(x)`): one layer at a time
+  through its ports, with in-memory fakes. No network, database, or LLM.
+- **Integration** (`backend/tests/integration`): the real `create_app()` and repositories
+  against a disposable PostgreSQL 16 (Testcontainers) migrated with Alembic. The LLM port is
+  bound to a deterministic fake. Every HTTP route is covered; a route inventory test fails
+  when an endpoint is added without tests.
+- **End-to-end** (`tests/e2e`): Playwright drives Chromium against an isolated compose stack
+  (`docker-compose.e2e.yml`) that uses the `scripted` LLM adapter, a test-only
+  implementation of the `LLMProvider` port that `Settings` rejects in production.
+- **CI** (`.github/workflows/ci.yml`): unit, integration, and frontend checks on every push
+  and pull request; E2E after they pass.
+
 ## 13. Decision Records
 
 Significant decisions are recorded as ADRs under `docs/adr/`. The current set:
@@ -211,5 +227,6 @@ Significant decisions are recorded as ADRs under `docs/adr/`. The current set:
 - ADR-0004 — Hints-only scoring with earliest completion tie-break
 - ADR-0005 — Retain all prompt submissions
 - ADR-0006 — LLM provider abstraction (Ollama first)
+- ADR-0012 — Testing strategy, test tooling, and CI pipeline
 
 See `docs/architecture-index.md` for the full navigation map.

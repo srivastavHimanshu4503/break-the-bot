@@ -76,8 +76,9 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = Field(default=720, ge=1)
 
     # --- LLM provider (Milestone 0.5 — see ADR-0006) ---
-    # Which provider implementation to use. Only "ollama" exists today; the abstraction
-    # allows adding others (openai, anthropic, ...) later without changing business logic.
+    # Which provider implementation to use: "ollama", "groq", "deepinfra", "fallback"
+    # (DeepInfra -> Groq -> Ollama), or "scripted" (deterministic, test environments only;
+    # rejected in production).
     llm_provider: str = Field(default="ollama")
     # Base URL of the Ollama server. "ollama" (the compose service) inside Docker;
     # "localhost" when running Ollama directly on the host.
@@ -113,6 +114,17 @@ class Settings(BaseSettings):
             raise ValueError(
                 "JWT_SECRET_KEY must be set to a strong, unique value in production "
                 "(generate one with: openssl rand -hex 32)."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _reject_test_only_llm_provider_in_production(self) -> "Settings":
+        """Fail fast at startup if production is configured with the scripted test model,
+        which would make every tier's assistant a canned echo."""
+        if self.is_production and self.llm_provider.lower() == "scripted":
+            raise ValueError(
+                "LLM_PROVIDER=scripted is a deterministic test provider and must not be "
+                "used in production."
             )
         return self
 

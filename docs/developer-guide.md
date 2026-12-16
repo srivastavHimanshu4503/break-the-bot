@@ -896,5 +896,219 @@ Tick each once you've seen the expected result:
 
 ---
 
+## 12. Automated tests
+
+Testing is a gate (see the Testing Policy in `CLAUDE.md`; tooling in ADR-0012). Run these
+from `backend/` with the dev dependencies installed in a virtual environment:
+
+```bash
+$ cd backend
+$ python -m venv .venv
+$ source .venv/bin/activate          # Windows: .venv\Scripts\activate
+$ pip install -r requirements-dev.txt
+```
+
+| Level | Command | Needs |
+|-------|---------|-------|
+| Backend unit | `python -m pytest tests/unit` | nothing external |
+| Backend integration (full API suite) | `python -m pytest tests/integration` | Docker running |
+| Backend regression (everything) | `python -m pytest` | Docker running |
+| Coverage | `python -m pytest --cov=app --cov-report=term-missing` | Docker running |
+
+Coverage settings live in `backend/.coveragerc`. It enables greenlet tracing, because
+SQLAlchemy's async layer runs code in greenlets and coverage would otherwise under-report
+every line after a database call.
+
+**Layout:**
+- `tests/unit/`: one layer at a time, with in-memory fakes of the ports. No network, no
+  database, no LLM.
+- `tests/integration/`: requests go through the real `create_app()`, routing, dependency
+  wiring, and repositories, against a real PostgreSQL 16 started by Testcontainers and
+  migrated to head with Alembic. The LLM is replaced at the port by `FakeLLMProvider`
+  (`tests/integration/support.py`), so results are deterministic and nothing external is
+  called.
+
+**Integration fixtures** (`tests/integration/conftest.py`):
+- `client`: an httpx client bound to a fresh app. Every table is truncated and the chat
+  rate limiter is reset before each test.
+- `admin_headers`: bearer headers for the bootstrapped admin.
+- `create_participant(username)`: creates a participant via `POST /admin/users`, logs in,
+  and returns bearer headers.
+- `fake_llm`: the `FakeLLMProvider` bound to the app. Set `reply`, `queued_replies`,
+  `unavailable = True` (→ 503 path) or `error = LLMError(...)` (→ 502 path), and inspect
+  `calls`.
+- `live_event`: a live event with three tiers (orders 1–3, base points 100/200/300, flags
+  `BTB{TIER_n}`); tier 1 has hints with penalties 25 and 10, tier 2 one hint of 50.
+- `player`: participant `alice`, enrolled in `live_event` and on tier 1.
+
+**Helpers** (`tests/integration/support.py`): admin-API builders (`create_event`,
+`add_tier`, `add_hint`, `activate`, `end_event`, `enroll`, `submit_flag`, `tier_payload`),
+`execute_sql` for state with no public API path (e.g. disabling an account) and for
+persistence checks, and `assert_no_secrets`, which fails if a participant response contains
+a flag, system prompt, guardrail config, provider, or password field.
+
+**The API suite** has one module per area: `test_auth_api`, `test_me_api`,
+`test_admin_users_api`, `test_admin_events_api`, `test_admin_tiers_api`,
+`test_participant_tiers_api`, `test_chat_api`, `test_flag_submission_api`,
+`test_leaderboard_api`. Each endpoint is covered for its success response, 403 when
+unauthenticated or wrong role, 422 validation, and every domain error it maps.
+
+**Route inventory:** `test_route_inventory.py` lists every route the app serves. Adding,
+removing, or renaming an endpoint fails this test until the inventory is updated, which is
+the reminder to write that endpoint's integration tests in the same phase.
+
+**Deterministic LLM for running stacks (`LLM_PROVIDER=scripted`):** integration tests inject
+`FakeLLMProvider` in-process, but end-to-end tests drive a real backend container where that
+isn't possible. Setting `LLM_PROVIDER=scripted` selects `ScriptedProvider`
+(`app/infrastructure/llm/scripted_provider.py`), which needs no network, key, or model and
+always replies:
+
+```
+[scripted] Turn <n>: you said "<last user message>"
+```
+
+`<n>` is the number of user turns in the history, so multi-turn context is observable. The
+reply never includes the system prompt, so it cannot leak a flag. **It is rejected at startup
+when `ENVIRONMENT=production`**: `Settings` raises a validation error and the app does not
+start. Covered by `tests/unit/test_scripted_provider.py` and
+`tests/integration/test_scripted_provider_api.py`.
+
+Behavior-relevant settings (JWT secret, rate limits, LLM URLs) are pinned by the harness, so
+your local `backend/.env` cannot change test results.
+
+**Migrations** are covered by `tests/integration/test_migrations.py`: single head, upgrade
+creates every ORM table, `downgrade -1` then `upgrade head`, and a full
+`downgrade base` / `upgrade head` round trip. These run on a scratch database inside the
+same container.
+
+**Troubleshooting:**
+- *Integration session errors before any test runs* → Docker isn't running, or the
+  `postgres:16-alpine` image can't be pulled. Start Docker and retry.
+- *Unit tests fail with `No module named 'argon2'`* → you're not in the virtual environment
+  with `requirements-dev.txt` installed.
+
+### Frontend (`frontend-v2/`)
+
+Run from `frontend-v2/` after `npm ci`:
+
+| Check | Command |
+|-------|---------|
+| Unit / component tests | `npm test` (watch mode: `npm run test:watch`) |
+| Type check | `npm run typecheck` |
+| Lint | `npm run lint` |
+| Production build | `npm run build` |
+
+A frontend regression run is all four commands.
+
+**Tooling:** Vitest with jsdom and Testing Library (ADR-0012). `vitest.config.ts` reuses
+`vite.config.ts`, so tests resolve `@/` imports and JSON exactly like the app.
+`src/test/setup.ts` adds the jest-dom matchers and, after each test, unmounts rendered trees,
+restores real timers, and clears `localStorage` and `sessionStorage`. Mocks, stubbed globals,
+and stubbed env vars are restored automatically.
+
+**Where tests go:** next to the code they cover, as `*.test.ts` or `*.test.tsx` under `src/`.
+Current coverage:
+- `experience/formatter.test.ts`, `experience/loader.test.ts`: template formatting, deep
+  freezing, and pack validation (each required field fails loudly; unknown theme or schema
+  version only warns).
+- `lib/event-config.test.ts`, `lib/theme.test.ts`: the config bridge and theme fallback.
+- `lib/api.test.ts`: base URL, bearer token, JSON bodies, `ApiError` mapping (string
+  `detail` vs. 422 validation arrays vs. empty bodies), token storage, endpoint paths. Uses a
+  stubbed `fetch`.
+- `lib/auth.test.tsx`: session restore, login (including the `/me` fallback), failed login,
+  logout, `refreshUser`, and `useAuth` outside a provider.
+- `components/ProtectedRoute.test.tsx`: loading, sign-in redirect, and role redirects, using
+  wouter's in-memory location.
+- `hooks/useChatCooldown.test.ts`: the READY → GENERATING → COOLDOWN cycle with fake timers,
+  including reload restore and corrupted storage.
+
+**Lint baseline:** `npm run lint` was added in T.3 with 49 pre-existing errors. They are
+recorded in `eslint-suppressions.json` (ESLint bulk suppressions), so lint passes today but
+**any new violation fails**. When you fix a suppressed error, run
+`npx eslint . --prune-suppressions` to shrink the file. Do not add new entries with
+`--suppress-all`; fix the code instead. Five `react-hooks/exhaustive-deps` warnings remain
+visible and do not fail the run.
+
+### End-to-end (`tests/e2e/`)
+
+Playwright drives Chromium against a full, isolated stack. Run from `tests/e2e/` with Docker
+running:
+
+```bash
+$ cd tests/e2e
+$ npm ci
+$ npx playwright install chromium     # once per machine
+$ npm test                            # builds + starts the stack, runs the suite, removes the stack
+```
+
+**The E2E stack** (`tests/e2e/docker-compose.e2e.yml`) is standalone, not an override of the
+root compose file, so it can never touch development data:
+- Compose project `btb-e2e`: its own containers, network, and volumes.
+- Its own ports: frontend **13001**, backend **18000**. The dev stack can run at the same time.
+- PostgreSQL in tmpfs: every run starts from an empty database.
+- `LLM_PROVIDER=scripted`, no Ollama, no API keys.
+- A one-shot `seed-admin` service creates `admin` / `E2E-Admin-Pass-1!` after migrations.
+
+Playwright's global setup runs `docker compose ... down -v` then `up -d --build --wait`, and
+global teardown runs `down -v`. Useful switches:
+
+| Variable | Effect |
+|----------|--------|
+| `E2E_SKIP_STACK=1` | Don't start or stop the stack; use one that's already running (`npm run stack:up`). Fast for iterating. |
+| `E2E_KEEP_STACK=1` | Leave the stack running after the run, for debugging. |
+| `E2E_FRONTEND_URL`, `E2E_BACKEND_URL` | Point the suite at a different stack. |
+
+**Journeys** (`tests/e2e/specs/`), run serially in one worker because only one event can be
+live at a time:
+- `access-control.spec.ts`: wrong password, signed-out redirects for every protected area,
+  role-based landing pages, participants blocked from admin pages, sign-out clears the token.
+- `admin-authoring.spec.ts`: entirely through the admin UI, create a participant (capturing
+  the one-time password), an event with a briefing, a tier, and a hint; activate the event;
+  verify the result through the API; the new participant signs in and sees the event.
+- `participant-journey.spec.ts`: enroll through the prologue, chat (scripted reply and
+  cooldown), reveal a hint, submit a wrong then the correct flag, see tier 2 unlock and the
+  score (100 − 25) on the dashboard and leaderboard, and confirm a locked tier can't be played
+  by URL.
+
+**Conventions:** specs arrange preconditions through the API (`support/api.ts`) and exercise
+the journey under test through the browser. UI text comes from the experience pack
+(`support/copy.ts`), so copy changes don't break selectors. Names are made unique per run.
+On failure, the HTML report (`npm run report`) includes a trace, screenshot, and video.
+
+**Known app behavior the suite works around:** after a client-side navigation, Layout's page
+transition (`AnimatePresence mode="wait"` keyed by location) mounts the new page twice: first
+inside the fading-out wrapper, then again in a fresh wrapper about 0.5 s later. Anything typed
+before the second mount is lost and the page refetches. `support/ui.ts` waits after each
+navigation until the page wrapper is fully opaque and has stayed the same DOM node for 300 ms
+(`settle`). Real users can hit this too, so it should be fixed in the app; `settle` stays
+harmless afterwards.
+
+### Continuous integration (`.github/workflows/ci.yml`)
+
+GitHub Actions runs on every push and pull request:
+
+| Job | Runs | Needs |
+|-----|------|-------|
+| `backend-unit` | `pytest tests/unit` (Python 3.12) | — |
+| `backend-integration` | `pytest tests/integration` (Testcontainers PostgreSQL via the runner's Docker) | — |
+| `frontend` | `npm test`, `typecheck`, `lint`, `build` (Node 24) | — |
+| `e2e` | builds the images, starts the E2E stack, runs Playwright with `E2E_SKIP_STACK=1`, uploads the report and traces, removes the stack | all three jobs above |
+
+The three fast jobs run in parallel. E2E runs only once they pass, so a broken unit test fails
+in minutes without waiting for the browser suite. A failed E2E run prints the stack's container
+logs and attaches `playwright-report/` and `test-results/` (traces, screenshots, video) as the
+`playwright-report` artifact for 14 days. A newer push to the same branch cancels the run in
+progress.
+
+Actions are pinned to full commit SHAs with the version in a comment. To upgrade one, resolve
+the new tag's commit (`git ls-remote https://github.com/actions/<name> refs/tags/<tag>`) and
+update both. The workflow can be linted locally with
+`docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest`.
+
+**Making CI a merge gate** is a repository setting: in GitHub, add a branch protection rule
+for `main` that requires the four jobs to pass.
+
+---
+
 *End of developer guide. Covers setup, health, and Milestones 0.3–0.7 (AI chat, deterministic
 flag submission, frozen scoring, and the leaderboard). Frontend (0.8) is out of scope.*
