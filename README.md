@@ -18,8 +18,7 @@ everyone.
 | Backend API | Python 3.12, FastAPI, SQLAlchemy 2 (async), Alembic, Clean/Hexagonal architecture | `backend/` |
 | Database | PostgreSQL 16 | (compose service) |
 | LLM | Provider port with Ollama, Groq, DeepInfra, a fallback chain, and a test-only scripted adapter | `backend/app/infrastructure/llm/` |
-| Frontend (supported) | Vite, React 19, TypeScript, Tailwind v4, React Query | `frontend-v2/` |
-| Frontend (legacy) | Next.js 14; no longer developed ([ADR-0013](docs/adr/0013-frontend-v2-vite-spa.md)) | `frontend/` |
+| Frontend | Vite, React 19, TypeScript, Tailwind v4, React Query ([ADR-0013](docs/adr/0013-frontend-v2-vite-spa.md)) | `frontend-v2/` |
 | End-to-end tests | Playwright | `tests/e2e/` |
 
 ## Prerequisites
@@ -41,7 +40,6 @@ docker compose exec ollama ollama pull llama3.2   # once; needed for chat with L
 | Frontend (`frontend-v2`) | http://localhost:3001 |
 | Backend API docs | http://localhost:8000/docs |
 | Liveness / readiness | http://localhost:8000/healthz, http://localhost:8000/readyz |
-| Legacy frontend (`frontend`) | http://localhost:3000 |
 
 Sign in at http://localhost:3001 as `admin`, create participants (each gets a one-time
 password), create an event, add tiers and hints, and activate it. The developer guide walks

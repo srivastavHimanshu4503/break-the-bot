@@ -8,6 +8,7 @@ import { themeIcon } from '@/lib/theme-icon';
 import inmobiLogo from "@assets/InMobi_Glance_Color_1784574486365.png";
 import { eventConfig } from '@/lib/event-config';
 import { getTheme } from '@/lib/theme';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -16,6 +17,7 @@ interface LayoutProps {
 function UserDropdown({ displayName, role, onLogout }: { displayName: string; role: string; onLogout: () => void }) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  useEscapeKey(open, () => setOpen(false));
 
   // Close on outside click
   useEffect(() => {
@@ -82,6 +84,7 @@ export function Layout({ children }: LayoutProps) {
     const open = typeof next === 'function' ? next(isMobileMenuOpen) : next;
     setMenuOpenAt(open ? location : null);
   };
+  useEscapeKey(isMobileMenuOpen, () => setMenuOpenAt(null));
 
   // No header when unauthenticated — handled separately in LoginPage
   if (!user) return <>{children}</>;

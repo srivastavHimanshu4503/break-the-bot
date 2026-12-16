@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, AlertTriangle } from 'lucide-react';
 import { glass } from '@/lib/glass';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
@@ -24,6 +25,9 @@ export function ConfirmDialog({
   cancelLabel = "Cancel",
   isDestructive = false
 }: ConfirmDialogProps) {
+  // Escape cancels, like the Cancel button and the close icon.
+  useEscapeKey(isOpen, onCancel);
+
   return (
     <AnimatePresence>
       {isOpen && (

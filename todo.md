@@ -34,23 +34,22 @@ chat with your decision, and the item moves to "Done".
 ### Scope of upcoming phases
 - [x] **Lint debt:** fixed in Phase 5 (see Done).
 - [x] **Docs follow-up:** `RELEASE_CHECKLIST.md` rewritten for `frontend-v2` (done).
-- [ ] **Leaderboard doesn't update live.** `frontend-v2` neither polls nor receives pushes;
-      other players' solves appear only after a reload (GE-002 DEBT-02). Add light polling
-      (e.g. every 15 s on the leaderboard page) as a quick fix, or wait for a push channel?
-- [ ] **Dialogs ignore Escape.** No `frontend-v2` dialog closes with the Escape key (an
-      accessibility gap, GX-007). Fix in a small phase?
-- [ ] **GE-005 open questions:**
-      - Delete `frontend/` (Next.js), or keep it one release behind a compose profile?
-      - Story precedence: should the admin-edited `event.story` override the pack's description
-        on the dashboard?
-      - Is one experience pack per event needed for the next real event, or is one per build
-        enough for now?
-- [ ] **Dev tunnel origin:** `https://j9gx0tsg-3001.inc1.devtunnels.ms` is hard-coded in
-      CORS settings and `frontend-v2/src/lib/api.ts`. Still needed?
+- [x] **Leaderboard live updates:** polls every 15 s on the leaderboard page (no Redis).
+- [x] **Dialogs close on Escape** (done; focus trapping is still not implemented, see GX-007).
+- [x] **Live event story:** the dashboard shows the admin-edited `event.story` (falls back to
+      the pack's description) and picks up edits during a live event within 15 s.
+- [x] **`frontend/` deleted** (with its compose service and the `localhost:3000` CORS entry).
+- [ ] **GE-005 open question:** is one experience pack per event needed for the next real
+      event, or is one per build enough for now?
+- [x] **Dev tunnel origin:** removed from CORS (compose, `.env.example`, the default origin
+      regex) and from `frontend-v2/src/lib/api.ts`. Your local `backend/.env` still lists it;
+      delete that entry yourself (Claude doesn't edit your `.env`).
 
 ## In progress (Claude)
 
-- Nothing. Open decisions above: live leaderboard updates, Escape-to-close dialogs, GE-005 questions, dev-tunnel origin.
+- Branch `feat/live-updates-and-cleanup` is complete locally (leaderboard polling,
+  Escape-to-close, live event story, dev-tunnel removal, `frontend/` deleted) and waits for
+  your push approval.
 
 ## Done
 

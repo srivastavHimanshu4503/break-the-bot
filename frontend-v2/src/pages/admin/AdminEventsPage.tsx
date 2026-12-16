@@ -5,6 +5,7 @@ import { Plus, X, Calendar, Pencil, LayoutDashboard, Play, Square, RotateCcw, Tr
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/toast-context';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
 import { api, type EventInfo } from '@/lib/api';
@@ -120,6 +121,7 @@ export function AdminEventsPage() {
   };
 
   const isModalOpen = isAdding || !!editingEvent;
+  useEscapeKey(isModalOpen, closeModal);
   const isSaving = createEvent.isPending || updateEvent.isPending;
 
   return (

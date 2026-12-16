@@ -1,8 +1,7 @@
 # Break the Bot — Release Checklist
 
 Release-readiness checks for an event or a demo. Covers the supported stack: the FastAPI
-backend and the `frontend-v2` UI ([ADR-0013](docs/adr/0013-frontend-v2-vite-spa.md)). The
-legacy Next.js `frontend/` is not released.
+backend and the `frontend-v2` UI ([ADR-0013](docs/adr/0013-frontend-v2-vite-spa.md)).
 
 Work through it top to bottom. Automated gates come first; the manual pass covers what tests
 can't judge (copy, look, feel).
@@ -32,7 +31,7 @@ can't judge (copy, look, feel).
 | `ENVIRONMENT` | `production` (turns on the startup safety checks below) |
 | `JWT_SECRET_KEY` | A strong unique secret (`openssl rand -hex 32`). The app **refuses to start** in production with the default. |
 | `DATABASE_URL` | `postgresql+asyncpg://…`; add `?ssl=require` for a hosted database |
-| `CORS_ORIGINS` | Exactly the origin(s) serving `frontend-v2`, e.g. `["https://btb.example.internal"]`. Remove `localhost` and dev-tunnel entries. |
+| `CORS_ORIGINS` | Exactly the origin(s) serving `frontend-v2`, e.g. `["https://btb.example.internal"]`. Remove `localhost` entries. Leave `CORS_ORIGIN_REGEX` unset (the default) unless a wildcard origin is really needed. |
 | `LLM_PROVIDER` | `ollama`, `groq`, `deepinfra`, or `fallback`. **Never `scripted`** (the app refuses to start with it in production). |
 | Provider keys | `GROQ_API_KEY` / `DEEPINFRA_API_KEY` as needed; `OLLAMA_BASE_URL` and `OLLAMA_MODEL` for Ollama |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Long enough to cover the event day (default 720) |
@@ -43,7 +42,6 @@ can't judge (copy, look, feel).
 | Setting | Notes |
 |---------|-------|
 | `VITE_API_BASE_URL` | Backend URL including `/api/v1`. **Baked in at build time** (Docker build arg), so build one image per environment. |
-| Dev-tunnel rewrite | `src/lib/api.ts` rewrites the API URL on `*.devtunnels.ms` hosts. Harmless elsewhere; remove when no longer needed (`todo.md`). |
 
 - [ ] Secrets come from the environment or a secret manager, never from a committed file.
 - [ ] The database password leaked in Git history has been rotated (`todo.md`).
@@ -91,6 +89,8 @@ can't judge (copy, look, feel).
 
 ### Participant journey
 - [ ] Dashboard shows the live event name and briefing; **ENTER MISSION** opens the prologue.
+- [ ] Edit the live event's story in admin Events; an open participant dashboard shows the new
+      briefing within about 15 seconds, without a reload.
 - [ ] Prologue: slides advance with Next / Previous and arrow keys; **Skip Intro** or
       **BEGIN MISSION** enrolls and opens tier 1.
 - [ ] Tier workspace: chat sends with Enter; the assistant replies; the 10-second cooldown
@@ -99,8 +99,8 @@ can't judge (copy, look, feel).
       potential points.
 - [ ] Flag: a wrong flag shows **INVALID FLAG**; the correct flag shows **FLAG ACCEPTED**,
       locks the workspace, and unlocks the next tier on the dashboard. Ctrl+Enter submits.
-- [ ] Leaderboard: your row and score are correct. Standings refresh on reload; there is no
-      live update (GE-002 DEBT-02).
+- [ ] Leaderboard: your row and score are correct, and another player's solve appears within
+      about 15 seconds without reloading.
 - [ ] Profile: changing the alias updates the name shown on the leaderboard; a taken alias
       is refused.
 
@@ -118,8 +118,8 @@ can't judge (copy, look, feel).
 ### Look and access
 - [ ] No console errors during a full click-through.
 - [ ] Layout holds at desktop and laptop widths; tables and the tier workspace don't clip.
-- [ ] Keyboard-only: every control reachable with a visible focus ring. Known gap: dialogs
-      don't close with Escape yet (tracked in `todo.md`).
+- [ ] Keyboard-only: every control reachable with a visible focus ring; Escape closes every
+      dialog, the mobile menu, and the user menu.
 
 ---
 

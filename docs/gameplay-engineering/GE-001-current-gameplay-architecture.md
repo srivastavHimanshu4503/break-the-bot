@@ -112,7 +112,7 @@ graph TB
   - Cinematic, multi-slide briefing engine with background ambient blur, slide transitions, and keyboard navigation.
   - Automatically triggers `/api/v1/event/enter` on completion or skip.
 - **[DashboardPage](../../frontend-v2/src/pages/DashboardPage.tsx)** (`/dashboard`):
-  - Displays live mission briefing text, dynamic metric counters (Rank, Total Score, Tiers Cleared, Active Agents).
+  - Displays the mission briefing: the admin-edited `event.story` when set, otherwise the experience pack's `story.description`. The event is re-fetched every 15 s, so a briefing edited during a live event appears without a reload. Also shows metric counters (Rank, Total Score, Tiers Cleared, Active Agents).
   - Renders the sequential tier list displaying `locked`, `active`, and `completed` states.
   - Houses the single-click event enrollment action.
 - **[TierPage](../../frontend-v2/src/pages/TierPage.tsx)** (`/tier/:id`):
@@ -368,7 +368,7 @@ sequenceDiagram
 ---
 
 ### 4.7 Live Real-Time Leaderboard Broadcasts
-- **Current Implementation**: No polling and no push. TanStack Query fetches standings when the page loads and after the participant's own actions on [LeaderboardPage](../../frontend-v2/src/pages/LeaderboardPage.tsx) and [DashboardPage](../../frontend-v2/src/pages/DashboardPage.tsx).
+- **Current Implementation**: Polling, no push. The leaderboard page refetches every 15 s (`LIVE_REFRESH_INTERVAL_MS`); the dashboard fetches standings on load and after the participant's own actions. Pages: [LeaderboardPage](../../frontend-v2/src/pages/LeaderboardPage.tsx) and [DashboardPage](../../frontend-v2/src/pages/DashboardPage.tsx).
 - **Designed Extension Point**: [GetLeaderboard](../../backend/app/application/leaderboard/get_leaderboard.py) use case.
 - **Future Enhancements**: Server-Sent Events (SSE) or WebSockets channel (`/api/v1/leaderboard/live`) pushing instant rank changes and solve notifications.
 - **Expected Files Affected**:

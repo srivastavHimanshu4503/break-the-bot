@@ -34,7 +34,7 @@ src/experience/
 | :--- | :--- | :--- |
 | **`manifest.json`** | Root metadata & configuration | Must define `id`, `name`, `version`, `schemaVersion: "1.0"`, `themeId`, and `modules`. |
 | **`branding.json`** | Organizational & AI identity | Corporate names, player title, AI system designation. |
-| **`story.json`** | Mission lore & prologue | Narrative title, subtitle, scenario description, prologue header. |
+| **`story.json`** | Mission lore & prologue | Narrative title, subtitle, scenario description, prologue header. The description is the dashboard briefing only when the live event has no admin-set `story`. |
 | **`terminology.json`** | Domain terms | Custom labels for tiers, hints, flags, dashboard, chat. |
 | **`ui.json`** | View copy & toasts | Button text, modal notices, empty states, and template strings. |
 | **`assets.json`** | Semantic asset map | Logical relative file paths for logos, slides, backgrounds, and models. |

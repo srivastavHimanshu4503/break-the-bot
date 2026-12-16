@@ -48,6 +48,10 @@ export class Backend {
     return this.call('POST', '/admin/events', { name, story });
   }
 
+  async updateEvent(eventId: string, fields: { name: string; story: string | null }): Promise<void> {
+    await this.call('PUT', `/admin/events/${eventId}`, fields);
+  }
+
   async addTier(eventId: string, order: number, overrides: Partial<Record<string, unknown>> = {}): Promise<Tier> {
     return this.call('POST', `/admin/events/${eventId}/tiers`, {
       order,

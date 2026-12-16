@@ -2,7 +2,7 @@
 
 - **Status:** Accepted. Records the frontend as built; supersedes ADR-0010.
 - **Supersedes:** ADR-0010 (Next.js App Router frontend with a BFF and httpOnly-cookie auth).
-- **Relates to:** ADR-0007 (JWT access token only), ADR-0009 (leaderboard computed on read),
+- **Relates to:** ADR-0007 (JWT access token only), ADR-0009 (leaderboard computed on read, polled),
   ADR-0012 (testing strategy), GE-004 (experience packs), GE-005 (retiring `frontend/`).
 
 ## Context
@@ -14,8 +14,8 @@ That frontend lives in `frontend/`.
 Development then moved to `frontend-v2/`, a separate Vite + React single-page app with a
 heavier gameplay presentation (themed experience packs, cinematic prologue, a 3D lanyard,
 animated transitions). All current gameplay and admin work happens there, CI tests it, and
-the E2E suite drives it. `frontend/` still builds in `docker-compose.yml` but is no longer
-developed. ADR-0010 therefore no longer describes the system.
+the E2E suite drives it. `frontend/` was no longer developed and has since been deleted
+(GE-005 Phase 5.0). ADR-0010 therefore no longer describes the system.
 
 ## Decision
 
@@ -25,7 +25,7 @@ developed. ADR-0010 therefore no longer describes the system.
 |---------|--------|
 | Build / runtime | Vite 7, React 19, TypeScript; built to static files and served by nginx (`frontend-v2/Dockerfile`) |
 | Routing | `wouter` (`src/App.tsx`); `ProtectedRoute` is a UX guard only, the backend enforces every permission |
-| Server state | TanStack React Query (`src/main.tsx`); queries refetch on page load and after the user's own mutations. Nothing polls (window-focus refetch is off), so other players' changes, such as leaderboard moves, appear only after a reload |
+| Server state | TanStack React Query (`src/main.tsx`); queries refetch on page load and after the user's own mutations. Live views poll every 15 s (`LIVE_REFRESH_INTERVAL_MS`): the leaderboard page and the event briefing (ADR-0009) |
 | Client state | One React context for auth (`src/lib/auth.tsx`); everything else is component-local |
 | HTTP | Native `fetch` wrapped once in `src/lib/api.ts` (typed DTOs, `ApiError` normalization) |
 | Backend access | Direct cross-origin calls to `VITE_API_BASE_URL` (baked in at build time); the backend allows the origin via `CORS_ORIGINS` |
@@ -54,12 +54,13 @@ developed. ADR-0010 therefore no longer describes the system.
   (ADR-0007), and React escapes rendered content by default. If the platform is exposed more
   widely, add the BFF/httpOnly-cookie pattern before then.
 - **CORS must be maintained.** Every origin that serves the frontend must be listed in
-  `CORS_ORIGINS`. `api.ts` also rewrites the API URL for `*.devtunnels.ms` hosts; that
-  special case should be removed when the tunnel is no longer used (tracked in `todo.md`).
+  `CORS_ORIGINS`. There is no default origin regex (the dev-tunnel and Codespaces wildcards
+  and the `api.ts` tunnel rewrite were removed); `CORS_ORIGIN_REGEX` can add one if needed.
 - **The API URL is fixed at build time.** Each environment needs its own image build with
   the right `VITE_API_BASE_URL`.
 - **No UI kit.** The 55 shadcn/ui files that once sat in `src/components/ui` were never used
   by the pages and were removed in the lint-debt phase, together with 44 dependencies they
   (or nothing) used. Add a primitive back only when a page needs it.
-- **`frontend/` is legacy.** Retiring it (compose service, CORS entry, README) is GE-005
-  Phase 5.0 and needs the developer's decision on deletion vs. a compose profile.
+- **`frontend/` is deleted.** Its compose service, the `localhost:3000` CORS entry and its
+  README entries were removed with it (GE-005 Phase 5.0). It can be recovered from Git
+  history if ever needed.

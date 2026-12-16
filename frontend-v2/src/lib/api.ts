@@ -202,10 +202,6 @@ export class ApiError extends Error {
 }
 
 function getApiBaseUrl() {
-  if (typeof window !== 'undefined' && window.location.host.includes('devtunnels.ms')) {
-    const backendHost = window.location.host.replace(/-3001/, '-8000');
-    return `https://${backendHost}/api/v1`;
-  }
   return (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || 'http://localhost:8000/api/v1';
 }
 

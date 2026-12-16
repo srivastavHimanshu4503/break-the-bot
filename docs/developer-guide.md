@@ -21,7 +21,7 @@ run**, **what you should see**, and **why**.*
 
 - **Docker** + the standalone **docker-compose** binary, running (Colima or Docker Desktop or Rancher Desktop).
 - `curl` and `python3` (used to pull fields out of JSON responses).
-- Ports free: **8000** (backend), **3001** (frontend-v2), **3000** (legacy frontend), **5432** (Postgres), **11434** (Ollama).
+- Ports free: **8000** (backend), **3001** (frontend-v2), **5432** (Postgres), **11434** (Ollama).
 - **For AI chat (0.5):** enough memory for the model. On **Colima**, start it with more RAM,
   e.g. `colima start --memory 8` (a 3B model like `llama3.2` needs several GB; too little RAM
   causes the model process to be OOM-killed mid-inference). See §10 troubleshooting.
@@ -46,14 +46,14 @@ $ docker-compose up --build -d                # build images, start in the backg
 
 **What this does:** builds the backend (FastAPI) and frontend images and starts
 `postgres`, a one-shot `migrate` job (runs database migrations, then exits), `backend`,
-`frontend-v2` (the supported UI, port 3001), the legacy Next.js `frontend` (port 3000, no longer developed), and `ollama` (the AI model server). The backend only starts *after* migrations
+`frontend-v2` (the UI, port 3001), and `ollama` (the AI model server). The backend only starts *after* migrations
 finish successfully. **`ollama` starts independently** — the backend does *not* wait for it,
 so the app is usable for auth/competition even before a model is pulled (chat needs it; see
 §8).
 
 **Watch it come up:**
 ```bash
-$ docker-compose ps          # postgres + backend + frontend should be "Up"; migrate "Exited (0)"
+$ docker-compose ps          # postgres + backend + frontend-v2 should be "Up"; migrate "Exited (0)"
 $ docker-compose logs -f backend   # Ctrl-C to stop following; look for "Application startup complete"
 ```
 
@@ -103,7 +103,7 @@ $ curl -s localhost:8000/readyz             # readiness: can it serve traffic (D
 - `/readyz`  → `200` `{"status":"ok","checks":{"postgres":"ok"}}`
 
 Try the interactive API docs in a browser: **http://localhost:8000/docs**
-And the UI: **http://localhost:3001** (the `frontend-v2` login page). The legacy Next.js UI is on :3000.
+And the UI: **http://localhost:3001** (the `frontend-v2` login page).
 
 **Negative check (optional):** stop the DB and watch readiness fail without the app crashing:
 ```bash
@@ -830,7 +830,7 @@ $ docker-compose up --build -d          # rebuild + start after code changes
 Tick each once you've seen the expected result:
 
 **Setup & health**
-- [ ] `docker-compose up --build -d` brings up postgres, backend, frontend-v2, frontend, ollama; migrate exits 0
+- [ ] `docker-compose up --build -d` brings up postgres, backend, frontend-v2, ollama; migrate exits 0
 - [ ] `alembic current` = `0016_event_story (head)`
 - [ ] `\dt` shows all 12 tables (incl. `alembic_version`, `otp`, `conversations`, `messages`, `tier_completions`)
 - [ ] `/healthz` = 200 ok; `/readyz` = 200 postgres ok
