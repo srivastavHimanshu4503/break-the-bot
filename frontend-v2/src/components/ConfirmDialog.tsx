@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, AlertTriangle } from 'lucide-react';
 import { glass } from '@/lib/glass';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
@@ -27,6 +28,8 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   // Escape cancels, like the Cancel button and the close icon.
   useEscapeKey(isOpen, onCancel);
+  // Tab stays inside the dialog; focus returns to the opener when it closes.
+  const dialogRef = useFocusTrap(isOpen);
 
   return (
     <AnimatePresence>
@@ -41,6 +44,11 @@ export function ConfirmDialog({
             initial={{ scale: 0.95, y: 20 }} 
             animate={{ scale: 1, y: 0 }} 
             exit={{ scale: 0.95, y: 20 }} 
+            ref={dialogRef}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="confirm-dialog-title"
+            aria-describedby="confirm-dialog-message"
             className={`w-full max-w-md p-8 ${glass.card} bg-[#0d0d14]`}
           >
             <div className="flex items-start gap-4">
@@ -49,15 +57,16 @@ export function ConfirmDialog({
               </div>
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-2">
-                  <h2 className="text-xl font-bold text-white">{title}</h2>
-                  <button onClick={onCancel} className="text-white/40 hover:text-white transition-colors">
+                  <h2 id="confirm-dialog-title" className="text-xl font-bold text-white">{title}</h2>
+                  <button onClick={onCancel} aria-label="Close" className="text-white/40 hover:text-white transition-colors">
                     <X size={20} />
                   </button>
                 </div>
-                <p className="text-white/70 mb-8">{message}</p>
+                <p id="confirm-dialog-message" className="text-white/70 mb-8">{message}</p>
                 
                 <div className="flex justify-end gap-3">
                   <button 
+                    data-autofocus
                     onClick={onCancel} 
                     className="px-4 py-2 text-white/60 hover:text-white transition-colors"
                   >

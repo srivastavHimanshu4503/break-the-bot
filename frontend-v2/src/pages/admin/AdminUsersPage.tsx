@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type CreatedParticipant } from '@/lib/api';
 import { useToast } from '@/components/toast-context';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 
 function formatOtp(value: string) {
   return value.match(/.{1,4}/g)?.join(" ") ?? value;
@@ -41,6 +42,7 @@ export function AdminUsersPage() {
     setCreatedParticipant(null);
   };
   useEscapeKey(isAdding, closeAddModal);
+  const dialogRef = useFocusTrap(isAdding);
 
   const handleAddUser = (e: React.FormEvent) => {
     e.preventDefault();
@@ -325,13 +327,13 @@ export function AdminUsersPage() {
               initial={{ scale: 0.95, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.95, y: 20 }}
-              className={`w-full max-w-md p-6 ${glass.card} bg-[#0d0d14]`}
+              ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="user-dialog-title" className={`w-full max-w-md p-6 ${glass.card} bg-[#0d0d14]`}
             >
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-white">
+                <h2 id="user-dialog-title" className="text-xl font-bold text-white">
                   Add Participant
                 </h2>
-                <button
+                <button aria-label="Close"
                   onClick={closeAddModal}
                   className="text-white/40 hover:text-white transition-colors"
                 >

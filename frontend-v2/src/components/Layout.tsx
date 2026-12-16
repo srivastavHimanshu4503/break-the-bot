@@ -8,6 +8,7 @@ import { BrandMark } from '@/components/BrandMark';
 import { useEventConfig } from '@/lib/experience-context';
 import { EventMark } from '@/components/EventThemeIcon';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -83,6 +84,7 @@ export function Layout({ children }: LayoutProps) {
     setMenuOpenAt(open ? location : null);
   };
   useEscapeKey(isMobileMenuOpen, () => setMenuOpenAt(null));
+  const menuRef = useFocusTrap<HTMLElement>(isMobileMenuOpen);
 
   // No header when unauthenticated — handled separately in LoginPage
   if (!user) return <>{children}</>;
@@ -177,6 +179,10 @@ export function Layout({ children }: LayoutProps) {
               onClick={() => setIsMobileMenuOpen(false)}
             />
             <motion.nav
+              ref={menuRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu"
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}

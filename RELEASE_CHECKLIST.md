@@ -125,7 +125,8 @@ can't judge (copy, look, feel).
 - [ ] No console errors during a full click-through.
 - [ ] Layout holds at desktop and laptop widths; tables and the tier workspace don't clip.
 - [ ] Keyboard-only: every control reachable with a visible focus ring; Escape closes every
-      dialog, the mobile menu, and the user menu.
+      dialog, the mobile menu, and the user menu. In an open dialog, Tab stays inside it, and
+      closing it puts focus back on the button that opened it.
 
 ---
 

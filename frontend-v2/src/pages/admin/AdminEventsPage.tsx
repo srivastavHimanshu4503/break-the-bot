@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/toast-context';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
 import { api, type EventInfo, type ExperienceDocument } from '@/lib/api';
@@ -135,6 +136,7 @@ export function AdminEventsPage() {
 
   const isModalOpen = isAdding || !!editingEvent;
   useEscapeKey(isModalOpen, closeModal);
+  const dialogRef = useFocusTrap(isModalOpen);
   const isSaving = createEvent.isPending || updateEvent.isPending;
 
   return (
@@ -230,10 +232,10 @@ export function AdminEventsPage() {
       <AnimatePresence>
         {isModalOpen && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <motion.div initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }} className={`w-full max-w-3xl max-h-[90vh] overflow-y-auto p-8 ${glass.card} bg-[#0d0d14]`}>
+            <motion.div initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }} ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="event-dialog-title" className={`w-full max-w-3xl max-h-[90vh] overflow-y-auto p-8 ${glass.card} bg-[#0d0d14]`}>
               <div className="flex items-center justify-between mb-8">
-                <h2 className="text-xl font-bold text-white">{editingEvent ? 'Edit Event' : 'Create Event'}</h2>
-                <button onClick={closeModal} className="text-white/40 hover:text-white transition-colors">
+                <h2 id="event-dialog-title" className="text-xl font-bold text-white">{editingEvent ? 'Edit Event' : 'Create Event'}</h2>
+                <button aria-label="Close" onClick={closeModal} className="text-white/40 hover:text-white transition-colors">
                   <X size={24} />
                 </button>
               </div>

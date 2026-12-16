@@ -46,4 +46,18 @@ describe('ConfirmDialog', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
+
+  it('is a labelled modal that focuses Cancel, the safe choice, and keeps Tab inside', async () => {
+    renderDialog();
+
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete Event' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(dialog).toHaveAccessibleDescription('Are you sure?');
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+
+    await userEvent.tab(); // Cancel -> Confirm
+    await userEvent.tab(); // Confirm -> wraps to Close
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+  });
 });

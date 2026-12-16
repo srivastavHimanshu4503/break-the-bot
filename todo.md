@@ -36,7 +36,7 @@ chat with your decision, and the item moves to "Done".
 - [x] **Lint debt:** fixed in Phase 5 (see Done).
 - [x] **Docs follow-up:** `RELEASE_CHECKLIST.md` rewritten for `frontend-v2` (done).
 - [x] **Leaderboard live updates:** polls every 15 s on the leaderboard page (no Redis).
-- [x] **Dialogs close on Escape** (done; focus trapping is still not implemented, see GX-007).
+- [x] **Dialogs close on Escape and keep keyboard focus inside them** (GX-007).
 - [x] **Live event story:** the dashboard shows the admin-edited `event.story` (falls back to
       the pack's description) and picks up edits during a live event within 15 s.
 - [x] **`frontend/` deleted** (with its compose service and the `localhost:3000` CORS entry).

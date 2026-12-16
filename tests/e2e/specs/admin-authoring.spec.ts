@@ -35,6 +35,20 @@ test('admin authors and launches an event that a participant can then see', asyn
 
   // 1. Create a participant and capture the one-time password shown once.
   await openAdminSection(page, 'Users', /\/admin\/users$/);
+  // Keyboard: opening the dialog focuses its first field, Tab never leaves it, and Escape
+  // returns focus to the button that opened it.
+  const addButton = page.getByRole('button', { name: 'Add Participant' });
+  await addButton.click();
+  const dialog = page.getByRole('dialog', { name: 'Add Participant' });
+  await expect(page.getByPlaceholder('e.g. player5')).toBeFocused();
+  for (let i = 0; i < 8; i += 1) {
+    await page.keyboard.press('Tab');
+    expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(addButton).toBeFocused();
+
   await page.getByRole('button', { name: 'Add Participant' }).click();
   await page.getByPlaceholder('e.g. player5').fill(participant);
   await page.getByRole('button', { name: 'Create User' }).click();

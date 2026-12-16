@@ -23,6 +23,8 @@ This document establishes the accessibility standards, WCAG 2.1 AA compliance ch
 - **Hand-built components**: no Radix primitives remain, so keyboard and ARIA behavior must
   be implemented in each component. Dialogs and menus close on Escape through the shared
   `useEscapeKey` hook ([`frontend-v2/src/hooks/useEscapeKey.ts`](../../frontend-v2/src/hooks/useEscapeKey.ts)).
+  Open dialogs keep keyboard focus inside them through `useFocusTrap`
+  ([`frontend-v2/src/hooks/useFocusTrap.ts`](../../frontend-v2/src/hooks/useFocusTrap.ts)).
 - **Web Content Accessibility Guidelines (WCAG 2.1 AA)**: International standard for web accessibility.
 
 ### Related ADRs
@@ -48,7 +50,13 @@ This document establishes the accessibility standards, WCAG 2.1 AA compliance ch
 ### 4.1 Keyboard Navigation & Focus Order Checklist
 - [ ] Logical `Tab` order: Navigation -> Briefing -> Chat Input -> Send -> Flag Input -> Submit -> Intel Decrypt buttons.
 - [ ] Form submission via `Enter` key without submitting empty payloads.
-- [ ] Modal / Dialog focus trapping. (Not implemented: Tab can leave an open dialog.)
+- [x] Modal / Dialog focus trapping (`useFocusTrap`): on open, focus moves to the dialog's
+      first field (the confirm dialog focuses Cancel, the safe choice); Tab and Shift+Tab
+      cycle inside it; on close, focus returns to the control that opened it. Covers
+      `ConfirmDialog`, the admin Events, Tiers, Hints and Users dialogs and the mobile menu.
+      Dialogs have `role="dialog"` (`alertdialog` for confirmations), `aria-modal` and a
+      labelled title; close icons are labelled "Close". Tested in `useFocusTrap.test.tsx`,
+      `ConfirmDialog.test.tsx`, `Layout.test.tsx` and the `admin-authoring` E2E spec.
 - [x] `Escape` key dismissal: `ConfirmDialog`, the admin Events, Tiers, Hints and Users dialogs,
       the mobile menu and the user menu all close on Escape (`useEscapeKey`; tested in
       `useEscapeKey.test.ts`, `ConfirmDialog.test.tsx`, `Layout.test.tsx` and the
