@@ -15,9 +15,10 @@ import {
 import { MeshLineGeometry, MeshLineMaterial } from 'meshline';
 import * as THREE from 'three';
 
-// Typed by the '*.glb' and '*.png' module declarations in src/vite-env.d.ts.
-import cardGLB from '../assets/lanyard/card.glb';
-import lanyard from '../assets/lanyard/lanyard.png';
+import { activeExperiencePack, packModels } from '@/experience';
+
+// The badge model and band texture come from the pack's assets.json (asset provider).
+const { idBadge3D: cardGLB, lanyardBand: lanyard } = packModels(activeExperiencePack);
 
 /** The parts of card.glb this component reads. */
 type CardGLTF = {

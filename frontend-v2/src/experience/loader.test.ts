@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { THEME_REGISTRY } from '@/lib/theme';
 
-import { activeExperiencePack, validateExperiencePack } from './loader';
+import { EXPERIENCE_ENGINE_VERSION, activeExperiencePack, validateExperiencePack } from './loader';
 import type { RawExperiencePack } from './types';
 
 /** A deep, mutable copy of the real pack, so each test can break exactly one thing. */
@@ -85,5 +85,48 @@ describe('validateExperiencePack', () => {
 
     expect(() => validateExperiencePack(pack)).not.toThrow();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("schemaVersion '2.0'"));
+  });
+});
+
+describe('validateExperiencePack: schema rules (zod)', () => {
+  it.each([
+    ['a blank screen text', (p: RawExperiencePack) => { p.ui.login.welcomeTitle = '   '; }, /UI module missing required sections or text.*login\.welcomeTitle/],
+    ['a missing metric label', (p: RawExperiencePack) => { delete (p.ui.dashboard.metrics as Partial<typeof p.ui.dashboard.metrics>).rank; }, /UI module.*dashboard\.metrics\.rank/],
+    ['a blank organisation name', (p: RawExperiencePack) => { p.branding.organizationName = ''; }, /Branding module.*organizationName/],
+    ['a version that is not semver', (p: RawExperiencePack) => { p.manifest.version = 'one'; }, /Invalid manifest.*version/],
+    ['an id that is not a slug', (p: RawExperiencePack) => { p.manifest.id = 'Spider Pack'; }, /Invalid manifest/],
+    ['no prologue slides', (p: RawExperiencePack) => { p.assets.introSlides = []; }, /Assets module invalid.*introSlides/],
+    ['a slide without a title', (p: RawExperiencePack) => { p.assets.introSlides[0].title = ''; }, /Assets module invalid.*introSlides\.0\.title/],
+  ])('rejects %s', (_case, breakIt, message) => {
+    const pack = packCopy();
+    breakIt(pack);
+
+    expect(() => validateExperiencePack(pack)).toThrow(message);
+  });
+
+  it('rejects a pack that names files that are not bundled', () => {
+    const pack = packCopy();
+    pack.assets.introSlides[1].image = 'spider/missing.png';
+    pack.assets.models.idBadge3D = 'lanyard/missing.glb';
+
+    expect(() => validateExperiencePack(pack)).toThrow(
+      "names files that are not bundled: spider/missing.png, lanyard/missing.glb",
+    );
+  });
+
+  it('rejects a pack that needs a newer frontend, and accepts one that fits', () => {
+    const pack = packCopy();
+    pack.manifest.minimumFrontendVersion = '99.0.0';
+    expect(() => validateExperiencePack(pack)).toThrow(`needs frontend 99.0.0; this frontend is ${EXPERIENCE_ENGINE_VERSION}`);
+
+    pack.manifest.minimumFrontendVersion = EXPERIENCE_ENGINE_VERSION;
+    expect(() => validateExperiencePack(pack)).not.toThrow();
+  });
+
+  it('the bundled manifest follows the GE-004 spec', () => {
+    expect(activeExperiencePack.manifest.minimumFrontendVersion).toBe(EXPERIENCE_ENGINE_VERSION);
+    expect(Object.values(activeExperiencePack.manifest.modules)).toEqual([
+      './branding.json', './story.json', './terminology.json', './ui.json', './assets.json',
+    ]);
   });
 });

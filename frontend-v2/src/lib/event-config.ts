@@ -12,7 +12,7 @@
 
 import { activeExperiencePack, formatTemplate, deepFreeze, type RawExperiencePack } from '@/experience';
 import { applyExperience } from '@/experience/merge';
-import { spiderSlides, type PrologueSlide } from '@/experience/spider/slides';
+import { packSlides, type PrologueSlide } from '@/experience/assets';
 import { assetUrl, type ExperienceDocument } from '@/lib/api';
 
 export type { PrologueSlide };
@@ -253,7 +253,7 @@ export function buildEventConfig(
     },
     prologueSlides: uploadedSlides.length
       ? uploadedSlides.map((slide) => ({ title: slide.title, image: assetUrl(slide.image) }))
-      : spiderSlides,
+      : packSlides(basePack),
     logoUrl: experience?.branding?.logo ? assetUrl(experience.branding.logo) : null,
   };
 

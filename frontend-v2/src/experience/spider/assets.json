@@ -1,5 +1,12 @@
 {
-  "branding": {
-    "primaryLogo": "/logo.png"
+  "introSlides": [
+    { "title": "A New Threat", "image": "spider/event-intro-1.png" },
+    { "title": "Analyze and Defend", "image": "spider/event-intro-2.png" },
+    { "title": "Extract Intel", "image": "spider/event-intro-3.png" },
+    { "title": "Ready for Deployment", "image": "spider/event-intro-4.png" }
+  ],
+  "models": {
+    "idBadge3D": "lanyard/card.glb",
+    "lanyardBand": "lanyard/lanyard.png"
   }
 }

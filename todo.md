@@ -19,10 +19,15 @@ chat with your decision, and the item moves to "Done".
 
 ## In progress (Claude)
 
-- Nothing. Every PR up to #16 is merged into `main` and CI on `main` is green.
+- Next, after this branch: a neutral built-in pack (no Marvel content) as the default base
+  pack, with `spider` kept as a second choice.
 
 ## Done
 
+- Experience engine hardening (GE-005 5.1): `zod` pack validation, manifest per spec, local
+  asset provider for slides and the 3D badge, HUD colours in the theme definitions.
+- Tier workspace split (GE-005 5.4, PR #20): `TierPage.tsx` 937 to 127 lines, components
+  and hooks, behaviour pinned by tests.
 - Image clean-up (PR #16): admin **Delete Unused Images** button and
   `POST /admin/assets/cleanup` delete images no event uses that were uploaded more than 24
   hours ago (ADR-0014 amendment).

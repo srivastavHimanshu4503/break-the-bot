@@ -143,14 +143,9 @@
   --bg-color: #030712;
   --surface: rgba(10, 15, 30, 0.75);
   --surface-elevated: rgba(15, 25, 45, 0.85);
-  --red: #ef4444;
-  --red-glow: rgba(239, 68, 68, 0.4);
-  --blue: #3b82f6;
-  --blue-glow: rgba(59, 130, 246, 0.4);
   --text-primary: #f8fafc;
   --text-muted: #94a3b8;
-  --hud-border: rgba(59, 130, 246, 0.4);
-  --hud-border-red: rgba(239, 68, 68, 0.5);
+  /* HUD colours (--red*, --blue*, --hud-border*) are set per theme in App.tsx (lib/theme.ts). */
 
   --sidebar-primary-border: hsl(var(--sidebar-primary));
   --sidebar-primary-border: hsl(from hsl(var(--sidebar-primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);

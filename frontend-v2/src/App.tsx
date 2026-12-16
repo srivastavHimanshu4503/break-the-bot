@@ -71,7 +71,7 @@ export function Router() {
 
 import { ExperienceProvider } from '@/lib/ExperienceProvider';
 import { useEventConfig } from '@/lib/experience-context';
-import { getTheme } from '@/lib/theme';
+import { getTheme, themeCssVariables } from '@/lib/theme';
 
 /** Applies the live event's accent colour (ADR-0014) to everything below it. */
 function ThemedApp() {
@@ -80,10 +80,7 @@ function ThemedApp() {
   return (
     <div 
       className="h-full w-full relative"
-      style={{
-        '--theme-accent-hsl': activeTheme.accentHsl,
-        '--theme-accent-color': activeTheme.accentColor,
-      } as React.CSSProperties}
+      style={themeCssVariables(activeTheme) as React.CSSProperties}
     >
       <AuthProvider>
         <ToastProvider>

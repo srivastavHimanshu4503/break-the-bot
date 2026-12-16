@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { ExperienceDocument } from '@/lib/api';
 import { assetUrl } from '@/lib/api';
 import { buildEventConfig } from '@/lib/event-config';
-import { spiderSlides } from '@/experience/spider/slides';
+import { packSlides } from '@/experience/assets';
 
 import { activeExperiencePack as base } from './loader';
 import { applyExperience } from './merge';
@@ -88,7 +88,7 @@ describe('buildEventConfig with an experience', () => {
   it("falls back to the base pack's slides and no logo", () => {
     const config = buildEventConfig({ story: { title: 'Only a title' } });
 
-    expect(config.prologueSlides).toBe(spiderSlides);
+    expect(config.prologueSlides).toEqual(packSlides(base));
     expect(config.logoUrl).toBeNull();
   });
 

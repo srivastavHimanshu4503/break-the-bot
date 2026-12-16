@@ -6,6 +6,7 @@
 - **Scope**: Experience Pack Anatomy, Semantic Asset Architecture, Manifest Schema Versioning, Granular Validation Lifecycle, Canonical Pack Lifecycle, Deployment Evolution & Migration Strategy
 - **Audience**: Gameplay Systems Engineers, Frontend Architects, Content Designers, Platform Infrastructure Engineers
 - **Amended by**: [ADR-0014](../adr/0014-event-experience-packs.md). Each event now carries its own pack: a built-in base pack plus admin-authored overrides stored on the event, with uploaded images served from the backend. Where this document assumes one pack per build, ADR-0014 takes precedence.
+- **As built** (GE-005 Phase 5.1): packs are validated with `zod` schemas (`frontend-v2/src/experience/schema.ts`), `minimumFrontendVersion` is checked against the engine version, and files are resolved by a local asset provider (`assets.ts`). `assets.json` holds `introSlides` (title and image) and `models` (`idBadge3D`, `lanyardBand`); logos are uploaded per event, so `branding.primaryLogo` is not used. The [experience pack README](../../frontend-v2/src/experience/README.md) describes the format as built.
 
 ---
 

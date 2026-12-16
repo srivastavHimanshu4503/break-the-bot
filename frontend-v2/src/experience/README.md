@@ -19,19 +19,26 @@ Each experience pack must be located in its own isolated subfolder within `src/e
 
 ```text
 src/experience/
-├── README.md                      # This specification and authoring guide
-├── types.ts                       # TypeScript interfaces and schema contracts
-├── formatter.ts                   # Template string formatting & freeze utilities
-├── loader.ts                      # Synchronous pack loader & validation
-├── index.ts                       # Main experience engine entrypoint
-└── nexus/                         # Default Reference Experience Pack
-    ├── manifest.json              # Pack metadata, schema version & themeId
-    ├── branding.json              # Corporate and AI entity identity
-    ├── story.json                 # Narrative prologue, mission lore & briefing
-    ├── terminology.json           # Domain terminology & concept naming
-    ├── ui.json                    # Component copy, placeholders & toasts
-    └── assets.json                # Semantic asset references
+|-- README.md          # This specification and authoring guide
+|-- schema.ts          # zod schemas for every pack module (the source of truth)
+|-- types.ts           # TypeScript types derived from the schemas
+|-- loader.ts          # Loads and validates the bundled pack at startup
+|-- assets.ts          # Local asset provider: pack file paths -> bundled URLs
+|-- merge.ts           # Applies an event's overrides to a base pack (ADR-0014)
+|-- editing.ts         # Helpers for the admin pack editor
+|-- formatter.ts       # Template formatting and freeze utilities
+|-- index.ts           # Entry point
+`-- spider/            # The bundled base pack
+    |-- manifest.json      # Pack metadata, schema version, themeId, module paths
+    |-- branding.json      # Organisation and AI identity
+    |-- story.json         # Title, subtitle, description, prologue heading
+    |-- terminology.json   # Words for tier, hint, flag, ...
+    |-- ui.json            # Screen text, placeholders and toasts
+    `-- assets.json        # Prologue slides and the 3D badge files, by path
 ```
+
+Pack files themselves (images, models) live under `src/assets/<folder>/` and are named in
+`assets.json` by their path there.
 
 ---
 
@@ -47,6 +54,15 @@ src/experience/
 | **`terminology.json`** | Domain terms | Custom labels for tiers, hints, flags, dashboard, chat. |
 | **`ui.json`** | View copy & toasts | Button text, modal notices, empty states, and template strings. |
 | **`assets.json`** | Semantic asset map | Logical relative file paths for logos, slides, backgrounds, and models. |
+
+### Validation
+
+`loader.ts` checks every module against its `zod` schema in `schema.ts` at startup: every
+text must be non-empty, the manifest needs a slug `id` and semver `version`, and every file
+`assets.json` names must be bundled under `src/assets/`. A pack whose
+`minimumFrontendVersion` is newer than `EXPERIENCE_ENGINE_VERSION` is refused. Any failure
+stops the app with a message naming the module and field, instead of rendering empty text.
+An unknown `themeId` or `schemaVersion` only warns.
 
 ### Invariant Rules
 1. **Zero Executable Code**: Experience directories contain **only `.json` and `.md` files**. No TypeScript, JavaScript, or JSX files are permitted inside an experience pack.
@@ -98,27 +114,27 @@ The runtime bridge interpolates these placeholders dynamically via `formatTempla
 
 ## 5. Semantic Asset Conventions
 
-Asset declarations in `assets.json` are organized by domain purpose rather than arbitrary file names:
+Asset declarations in `assets.json` are organized by purpose. Paths are relative to
+`src/assets/`:
 
 ```json
 {
-  "branding": {
-    "primaryLogo": "organizer-logo.png",
-    "secondaryLogo": "event-logo.png"
-  },
   "introSlides": [
-    "nexus-incident/event-intro-1.png",
-    "nexus-incident/event-intro-2.png",
-    "nexus-incident/event-intro-3.png",
-    "nexus-incident/event-intro-4.png"
+    { "title": "A New Threat", "image": "spider/event-intro-1.png" },
+    { "title": "Analyze and Defend", "image": "spider/event-intro-2.png" }
   ],
   "models": {
-    "idBadge3D": "lanyard/card.glb"
+    "idBadge3D": "lanyard/card.glb",
+    "lanyardBand": "lanyard/lanyard.png"
   }
 }
 ```
 
-*Paths in `assets.json` are relative logical identifiers. The asset resolution layer handles mapping them to local imports, container static storage, or CDN endpoints.*
+`assets.ts` (the local asset provider) turns each path into the bundled, content-hashed URL;
+pages and components never import pack files directly. `introSlides` are the prologue slides
+used when an event uploads none (events upload their own through the admin pack editor;
+those are served by the backend, ADR-0014). An event's logo is uploaded too, so packs carry
+no logo file.
 
 ---
 

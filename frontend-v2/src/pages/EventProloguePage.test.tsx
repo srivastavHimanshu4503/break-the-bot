@@ -8,7 +8,10 @@ import { memoryLocation } from 'wouter/memory-location';
 import { api, assetUrl, type EventInfo } from '@/lib/api';
 import { buildEventConfig, type EventConfig } from '@/lib/event-config';
 import { EventConfigContext } from '@/lib/experience-context';
-import { spiderSlides } from '@/experience/spider/slides';
+import { packSlides } from '@/experience/assets';
+import { activeExperiencePack } from '@/experience';
+
+const spiderSlides = packSlides(activeExperiencePack);
 
 import { EventProloguePage } from './EventProloguePage';
 
