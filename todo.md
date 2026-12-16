@@ -34,9 +34,7 @@ chat with your decision, and the item moves to "Done".
 ### Scope of upcoming phases
 - [x] **Lint debt:** fixed in Phase 5 (see Done).
 - [x] **Docs follow-up:** `RELEASE_CHECKLIST.md` rewritten for `frontend-v2` (done).
-- [ ] **Leaderboard doesn't update live.** `frontend-v2` neither polls nor receives pushes;
-      other players' solves appear only after a reload (GE-002 DEBT-02). Add light polling
-      (e.g. every 15 s on the leaderboard page) as a quick fix, or wait for a push channel?
+- [x] **Leaderboard live updates:** polls every 15 s on the leaderboard page (no Redis).
 - [ ] **Dialogs ignore Escape.** No `frontend-v2` dialog closes with the Escape key (an
       accessibility gap, GX-007). Fix in a small phase?
 - [ ] **GE-005 open questions:**

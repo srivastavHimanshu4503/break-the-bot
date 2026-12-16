@@ -108,7 +108,8 @@ Key points (see ADRs for rationale):
   `max(0, base_points − Σ penalties of hints revealed for that tier before the solve)`.
 - **Leaderboard** ([ADR-0009](adr/0009-leaderboard-computed-on-read.md)): one aggregate query
   per request over the live event, ranked by total score, ties broken by the earliest last
-  solve, then username (never shown). There is no push channel, and `frontend-v2` does not poll either: standings refresh on page load and after the participant's own actions (GE-002 DEBT-02).
+  solve, then username (never shown). There is no push channel: the leaderboard page polls
+  every 15 seconds (ADR-0009 amendment; Redis was rejected for this alone).
 - **Resumability:** all state is in PostgreSQL; the tier view rehydrates the conversation,
   hint states, and completion after a reload.
 

@@ -99,8 +99,8 @@ can't judge (copy, look, feel).
       potential points.
 - [ ] Flag: a wrong flag shows **INVALID FLAG**; the correct flag shows **FLAG ACCEPTED**,
       locks the workspace, and unlocks the next tier on the dashboard. Ctrl+Enter submits.
-- [ ] Leaderboard: your row and score are correct. Standings refresh on reload; there is no
-      live update (GE-002 DEBT-02).
+- [ ] Leaderboard: your row and score are correct, and another player's solve appears within
+      about 15 seconds without reloading.
 - [ ] Profile: changing the alias updates the name shown on the leaderboard; a taken alias
       is refused.
 
