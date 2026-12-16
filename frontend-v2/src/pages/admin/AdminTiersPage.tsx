@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/toast-context';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
 import { api, type AdminTierSummary, type CreateTierPayload, type EventInfo } from '@/lib/api';
@@ -162,6 +163,7 @@ export function AdminTiersPage() {
     setError('');
   };
   useEscapeKey(tierFormOpen, closeTierForm);
+  const dialogRef = useFocusTrap(tierFormOpen);
 
 
 
@@ -357,13 +359,13 @@ export function AdminTiersPage() {
               initial={{ scale: 0.95, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.95, y: 20 }}
-              className={`w-full max-w-2xl max-h-[90vh] overflow-y-auto p-8 ${glass.card} bg-[#0d0d14]`}
+              ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="tier-dialog-title" className={`w-full max-w-2xl max-h-[90vh] overflow-y-auto p-8 ${glass.card} bg-[#0d0d14]`}
             >
               <div className="flex items-center justify-between mb-8">
-                <h2 className="text-xl font-bold text-white">
+                <h2 id="tier-dialog-title" className="text-xl font-bold text-white">
                   {editingTier ? "Edit Tier" : "Create Tier"}
                 </h2>
-                <button
+                <button aria-label="Close"
                   onClick={closeTierForm}
                   className="text-white/40 hover:text-white transition-colors"
                 >

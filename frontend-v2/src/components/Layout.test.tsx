@@ -37,13 +37,28 @@ describe('Layout', () => {
 
   it('Escape closes the mobile menu', async () => {
     renderLayout();
-    const closedCount = screen.queryAllByRole('navigation').length;
 
     await userEvent.click(screen.getByRole('button', { name: 'Toggle menu' }));
-    expect(screen.getAllByRole('navigation')).toHaveLength(closedCount + 1);
+    expect(screen.getByRole('dialog', { name: 'Menu' })).toBeInTheDocument();
 
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryAllByRole('navigation')).toHaveLength(closedCount));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument());
+  });
+
+  it('keeps Tab inside the open mobile menu and returns focus to the toggle', async () => {
+    renderLayout();
+    const toggle = screen.getByRole('button', { name: 'Toggle menu' });
+
+    await userEvent.click(toggle);
+    const menu = screen.getByRole('dialog', { name: 'Menu' });
+    expect(menu).toContainElement(document.activeElement as HTMLElement);
+    for (let i = 0; i < 10; i += 1) {
+      await userEvent.tab();
+      expect(menu).toContainElement(document.activeElement as HTMLElement);
+    }
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(toggle).toHaveFocus());
   });
 
   it('Escape closes the user dropdown', async () => {

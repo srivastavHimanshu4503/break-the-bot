@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/toast-context';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useRoute, useLocation } from 'wouter';
 import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
@@ -116,6 +117,7 @@ export function AdminHintsPage() {
     setError('');
   };
   useEscapeKey(formOpen, closeForm);
+  const dialogRef = useFocusTrap(formOpen);
 
   if (tierQuery.isLoading) {
     return <div className="text-white/40 font-mono p-8 text-center">LOADING_TIER...</div>;
@@ -228,11 +230,11 @@ export function AdminHintsPage() {
               initial={{ scale: 0.95, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.95, y: 20 }}
-              className={`w-full max-w-lg p-8 ${glass.card} bg-[#0d0d14]`}
+              ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="hint-dialog-title" className={`w-full max-w-lg p-8 ${glass.card} bg-[#0d0d14]`}
             >
               <div className="flex items-center justify-between mb-8">
-                <h2 className="text-xl font-bold text-white">{editingHint ? 'Edit Hint' : 'Add Hint'}</h2>
-                <button
+                <h2 id="hint-dialog-title" className="text-xl font-bold text-white">{editingHint ? 'Edit Hint' : 'Add Hint'}</h2>
+                <button aria-label="Close"
                   onClick={closeForm}
                   className="text-white/40 hover:text-white transition-colors"
                 >
