@@ -110,6 +110,9 @@ Key points (see ADRs for rationale):
   per request over the live event, ranked by total score, ties broken by the earliest last
   solve, then username (never shown). There is no push channel: the leaderboard page polls
   every 15 seconds (ADR-0009 amendment; Redis was rejected for this alone).
+- **Live briefing:** an admin can edit an event's story while it is live
+  (`PUT /admin/events/{id}`). The dashboard polls `GET /event` every 15 seconds and shows
+  `event.story` when it is set; otherwise it shows the experience pack's `story.description`.
 - **Resumability:** all state is in PostgreSQL; the tier view rehydrates the conversation,
   hint states, and completion after a reload.
 

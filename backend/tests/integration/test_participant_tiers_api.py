@@ -46,6 +46,23 @@ async def test_current_event_is_the_live_one(
     assert response.json()["story"] == "Operation briefing."
 
 
+async def test_story_edited_during_a_live_event_reaches_participants(
+    client: AsyncClient, live_event: LiveEvent, admin_headers: dict[str, str], create_participant
+) -> None:
+    headers = await create_participant("alice")
+
+    edit = await client.put(
+        f"{API}/admin/events/{live_event.id}",
+        headers=admin_headers,
+        json={"name": "Live operation", "story": "New orders: the vault moved."},
+    )
+    response = await client.get(f"{API}/event", headers=headers)
+
+    assert edit.status_code == 200
+    assert response.json()["status"] == "live"
+    assert response.json()["story"] == "New orders: the vault moved."
+
+
 async def test_no_live_event_is_404(
     client: AsyncClient, admin_headers: dict[str, str], create_participant
 ) -> None:

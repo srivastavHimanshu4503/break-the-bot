@@ -36,10 +36,10 @@ chat with your decision, and the item moves to "Done".
 - [x] **Docs follow-up:** `RELEASE_CHECKLIST.md` rewritten for `frontend-v2` (done).
 - [x] **Leaderboard live updates:** polls every 15 s on the leaderboard page (no Redis).
 - [x] **Dialogs close on Escape** (done; focus trapping is still not implemented, see GX-007).
+- [x] **Live event story:** the dashboard shows the admin-edited `event.story` (falls back to
+      the pack's description) and picks up edits during a live event within 15 s.
 - [ ] **GE-005 open questions:**
-      - Delete `frontend/` (Next.js), or keep it one release behind a compose profile?
-      - Story precedence: should the admin-edited `event.story` override the pack's description
-        on the dashboard?
+      - Delete `frontend/` (Next.js): decided, delete it (in progress).
       - Is one experience pack per event needed for the next real event, or is one per build
         enough for now?
 - [ ] **Dev tunnel origin:** `https://j9gx0tsg-3001.inc1.devtunnels.ms` is hard-coded in
@@ -48,7 +48,7 @@ chat with your decision, and the item moves to "Done".
 ## In progress (Claude)
 
 - Carrying out your decisions on branch `feat/live-updates-and-cleanup`: leaderboard polling
-  and Escape-to-close are done; next the live event story, removing the dev tunnel, and
+  and Escape-to-close are done, and so is the live event story; next removing the dev tunnel and
   deleting `frontend/`.
 
 ## Done

@@ -107,6 +107,11 @@ test('admin authors and launches an event that a participant can then see', asyn
   await signIn(page, participant, otp);
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole('heading', { name: eventName })).toBeVisible();
+  await expect(page.getByText('Stop the rogue AI.')).toBeVisible();
+
+  // An admin edits the briefing mid-event; the open dashboard shows it on its next 15 s poll.
+  await backend.updateEvent(event.id, { name: eventName, story: 'New orders: the vault has moved.' });
+  await expect(page.getByText('New orders: the vault has moved.')).toBeVisible({ timeout: 25_000 });
 
   // 7. Back as admin: the one-time password is no longer stored or shown.
   await signOut(page, participant);

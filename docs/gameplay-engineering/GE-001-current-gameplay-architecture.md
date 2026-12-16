@@ -112,7 +112,7 @@ graph TB
   - Cinematic, multi-slide briefing engine with background ambient blur, slide transitions, and keyboard navigation.
   - Automatically triggers `/api/v1/event/enter` on completion or skip.
 - **[DashboardPage](../../frontend-v2/src/pages/DashboardPage.tsx)** (`/dashboard`):
-  - Displays live mission briefing text, dynamic metric counters (Rank, Total Score, Tiers Cleared, Active Agents).
+  - Displays the mission briefing: the admin-edited `event.story` when set, otherwise the experience pack's `story.description`. The event is re-fetched every 15 s, so a briefing edited during a live event appears without a reload. Also shows metric counters (Rank, Total Score, Tiers Cleared, Active Agents).
   - Renders the sequential tier list displaying `locked`, `active`, and `completed` states.
   - Houses the single-click event enrollment action.
 - **[TierPage](../../frontend-v2/src/pages/TierPage.tsx)** (`/tier/:id`):

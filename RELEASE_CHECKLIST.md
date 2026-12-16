@@ -91,6 +91,8 @@ can't judge (copy, look, feel).
 
 ### Participant journey
 - [ ] Dashboard shows the live event name and briefing; **ENTER MISSION** opens the prologue.
+- [ ] Edit the live event's story in admin Events; an open participant dashboard shows the new
+      briefing within about 15 seconds, without a reload.
 - [ ] Prologue: slides advance with Next / Previous and arrow keys; **Skip Intro** or
       **BEGIN MISSION** enrolls and opens tier 1.
 - [ ] Tier workspace: chat sends with Enter; the assistant replies; the 10-second cooldown
