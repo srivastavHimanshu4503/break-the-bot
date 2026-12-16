@@ -52,8 +52,8 @@ chat with your decision, and the item moves to "Done".
 - PRs #1 to #9 are merged into `test/foundation`; PR #11 brings them into `main` (open,
   CI green, waiting for your merge). New work branches from `main` and targets `main`.
 - Branch `feat/event-experience-packs` (ADR-0014), in phases: 1. backend storage, image
-  upload and public cached serving (merged); 2. frontend loads the live event's pack (branch
-  `feat/experience-packs-frontend`); 3. admin pack editor; 4. E2E milestone.
+  upload and public cached serving (merged); 2. frontend loads the live event's pack (PR #12);
+  3. admin pack editor (branch `feat/experience-pack-editor`); 4. E2E milestone.
 
 ## Done
 

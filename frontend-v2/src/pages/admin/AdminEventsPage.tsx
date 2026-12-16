@@ -8,7 +8,9 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
-import { api, type EventInfo } from '@/lib/api';
+import { api, type EventInfo, type ExperienceDocument } from '@/lib/api';
+import { ExperienceEditor } from '@/components/ExperienceEditor';
+import { BUILT_IN_PACKS, basePackFor, cleanExperience, experienceProblems } from '@/experience/editing';
 
 export function AdminEventsPage() {
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -26,12 +28,14 @@ export function AdminEventsPage() {
   const [editingEvent, setEditingEvent] = useState<EventInfo | null>(null);
   const [eventName, setEventName] = useState('');
   const [story, setStory] = useState('');
+  const [experience, setExperience] = useState<ExperienceDocument>({});
   const [error, setError] = useState('');
   const [, setLocation] = useLocation();
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['adminEvents'] });
     void queryClient.invalidateQueries({ queryKey: ['event'] });
+    void queryClient.invalidateQueries({ queryKey: ['experience'] });
     void queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
     void queryClient.invalidateQueries({ queryKey: ['adminLeaderboard'] });
   };
@@ -41,6 +45,7 @@ export function AdminEventsPage() {
     setEditingEvent(null);
     setEventName('');
     setStory('');
+    setExperience({});
     setError('');
   };
 
@@ -51,6 +56,7 @@ export function AdminEventsPage() {
         starts_at: event.starts_at,
         ends_at: event.ends_at,
         story: event.story,
+        experience: event.experience ?? null,
       }),
     onSuccess: () => {
       invalidate();
@@ -65,14 +71,12 @@ export function AdminEventsPage() {
   });
 
   const createEvent = useMutation({
-    mutationFn: () => api.createEvent(eventName.trim()),
-    onSuccess: (event) => {
-      if (story.trim()) {
-        updateEvent.mutate({ ...event, story: story.trim() });
-        return;
-      }
+    mutationFn: (payload: { name: string; story: string | null; experience: ExperienceDocument | null }) =>
+      api.createEvent(payload),
+    onSuccess: () => {
       invalidate();
       closeModal();
+      showToast('Event created successfully', 'success');
     },
     onError: (err) => setError(err instanceof Error ? err.message : 'Could not create event.'),
   });
@@ -97,6 +101,7 @@ export function AdminEventsPage() {
     setEditingEvent(null);
     setEventName('');
     setStory('');
+    setExperience({ basePack: BUILT_IN_PACKS[0].id });
     setError('');
     setIsAdding(true);
   };
@@ -106,6 +111,7 @@ export function AdminEventsPage() {
     setEditingEvent(event);
     setEventName(event.name);
     setStory(event.story ?? '');
+    setExperience(event.experience ?? {});
     setError('');
   };
 
@@ -113,10 +119,17 @@ export function AdminEventsPage() {
     e.preventDefault();
     if (!eventName.trim()) return;
 
+    const pack = cleanExperience(experience);
+    const problems = experienceProblems(pack, basePackFor(pack?.basePack));
+    if (problems.length) {
+      setError(problems.join(' '));
+      return;
+    }
+    const fields = { name: eventName.trim(), story: story.trim() || null, experience: pack };
     if (editingEvent) {
-      updateEvent.mutate({ ...editingEvent, name: eventName.trim(), story: story.trim() || null });
+      updateEvent.mutate({ ...editingEvent, ...fields });
     } else {
-      createEvent.mutate();
+      createEvent.mutate(fields);
     }
   };
 
@@ -217,7 +230,7 @@ export function AdminEventsPage() {
       <AnimatePresence>
         {isModalOpen && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <motion.div initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }} className={`w-full max-w-md p-8 ${glass.card} bg-[#0d0d14]`}>
+            <motion.div initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }} className={`w-full max-w-3xl max-h-[90vh] overflow-y-auto p-8 ${glass.card} bg-[#0d0d14]`}>
               <div className="flex items-center justify-between mb-8">
                 <h2 className="text-xl font-bold text-white">{editingEvent ? 'Edit Event' : 'Create Event'}</h2>
                 <button onClick={closeModal} className="text-white/40 hover:text-white transition-colors">
@@ -234,6 +247,11 @@ export function AdminEventsPage() {
                   <label className="block text-sm font-medium text-white/60 mb-2">Mission Briefing</label>
                   <textarea value={story} onChange={(e) => setStory(e.target.value)} className={`w-full px-4 py-3 ${glass.input} min-h-28`} placeholder="Optional event story shown on the participant dashboard" />
                 </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-white mb-2">Experience pack</h3>
+                  <ExperienceEditor value={experience} onChange={setExperience} />
+                </div>
+                {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
 
                 <div className="pt-4 flex justify-end gap-3">
                   <button type="button" onClick={closeModal} className="px-4 py-2 text-white/60 hover:text-white transition-colors">Cancel</button>

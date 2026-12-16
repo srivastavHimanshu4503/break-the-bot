@@ -338,10 +338,17 @@ export const api = {
       body: jsonBody({ username, display_name }),
     }),
   adminEvents: () => request<EventInfo[]>('/admin/events'),
-  createEvent: (name: string) =>
+  createEvent: (payload: { name: string; story?: string | null; experience?: ExperienceDocument | null }) =>
     request<EventInfo>('/admin/events', {
       method: 'POST',
-      body: jsonBody({ name }),
+      body: jsonBody(payload),
+    }),
+  /** Upload an image for an experience pack; returns its asset id (ADR-0014). */
+  uploadAsset: (file: Blob) =>
+    request<UploadedAsset>('/admin/assets', {
+      method: 'POST',
+      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      body: file,
     }),
   updateEvent: (id: string, payload: Partial<Pick<EventInfo, 'name' | 'starts_at' | 'ends_at' | 'story' | 'experience'>>) =>
     request<EventInfo>(`/admin/events/${id}`, {

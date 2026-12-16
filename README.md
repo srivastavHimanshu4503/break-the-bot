@@ -42,7 +42,9 @@ docker compose exec ollama ollama pull llama3.2   # once; needed for chat with L
 | Liveness / readiness | http://localhost:8000/healthz, http://localhost:8000/readyz |
 
 Sign in at http://localhost:3001 as `admin`, create participants (each gets a one-time
-password), create an event, add tiers and hints, and activate it. The developer guide walks
+password), create an event, add tiers and hints, and activate it. Each event can have its own
+experience pack (story, wording, prologue images, accent colour), set in the event form
+([ADR-0014](docs/adr/0014-event-experience-packs.md)). The developer guide walks
 through every step with the API.
 
 To use a hosted model instead of Ollama, set `LLM_PROVIDER` (`groq`, `deepinfra`, or
