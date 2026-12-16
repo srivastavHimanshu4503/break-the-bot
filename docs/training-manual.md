@@ -1882,6 +1882,9 @@ sequenceDiagram
 |---|---|
 | `GET /api/v1/me/progress` | Response now includes `total_score` (sum of the caller's `awarded_points`) |
 | `POST /api/v1/tiers/{order}/chat` | Unchanged surface (`assistant_message` + `solved`); on first solve it now also freezes the score server-side |
+| `POST /api/v1/admin/assets` | Bearer (admin) | admins | `201` image id (raw PNG/JPEG/WebP body) | `403`, `413`, `415`, `422` |
+| `GET /api/v1/assets/{id}` | none | anyone | `200` image, cached for a year (`304` if unchanged) | `404` |
+| `GET /api/v1/experience` | none | anyone | `200` live event's name, story and pack | `404` no live event |
 
 ## 10. Database changes
 
@@ -2287,6 +2290,54 @@ a validation error, so the app refuses to start.
 A: It is the slowest and most environment-sensitive suite. Running it only after the fast
 jobs pass gives quick feedback on ordinary mistakes and doesn't spend minutes on a browser run
 that a unit test would have stopped.
+
+---
+
+# Milestone E - Event experience packs
+
+## 1. Why this milestone exists
+
+Every event used to look like the same Spider-Man event, because the story, wording and
+prologue images were compiled into the frontend. Changing them meant editing code and
+rebuilding. Now each event carries its own **experience pack**, which the admin fills in
+while creating the event ([ADR-0014](adr/0014-event-experience-packs.md)).
+
+## 2. How it fits together
+
+1. **Base pack plus overrides.** A built-in pack (`spider`) supplies every text. The event
+   stores only what the admin changed, as a JSON *experience document* in
+   `events.experience`. Blank fields fall back to the base pack, so a typo can never leave a
+   screen empty.
+2. **Images are content-addressed.** An uploaded image is stored in the `assets` table under
+   the SHA-256 of its bytes. The same bytes always give the same id; different bytes give a
+   different id. That is why the image URL can be cached for a year: it can never point at
+   different content.
+3. **The pack is public.** `GET /api/v1/experience` needs no token, because the login page
+   shows the pack before anyone signs in, and `<img>` tags cannot send our bearer token. So
+   nothing secret (flags, system prompts) belongs in a pack.
+4. **The frontend merges.** `ExperienceProvider` fetches the live pack, `applyExperience`
+   lays it over the base pack, and every component reads the result with
+   `useEventConfig()`.
+
+## 3. New concepts, in plain language
+
+- **Content addressing:** naming data by a hash of its content. Two uploads of the same
+  picture are one row; a changed picture is a new name.
+- **`Cache-Control: immutable`:** tells the browser "this URL will never change", so it
+  reuses its copy without asking the server again.
+- **Magic bytes:** the first bytes of a file that identify its type (PNG files start with
+  `\x89PNG`). The upload checks these instead of trusting the file name, so a renamed SVG or
+  HTML page is refused.
+- **Allow-listed merge:** the frontend only overwrites fields that already exist in the base
+  pack, with non-empty text. Data from the server can change words, never structure.
+
+## 4. Verify it yourself
+
+Developer guide section 6.6 uploads an image and sets a pack with `curl`. In the UI: open
+**Admin > Events > Create Event**, fill in the **Experience pack** section, activate the
+event, then open the login page in a private window. The E2E spec
+`tests/e2e/specs/experience-packs.spec.ts` does the same in a real browser and also checks
+that a reload serves the slide from the browser cache.
 
 ---
 

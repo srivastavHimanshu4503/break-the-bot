@@ -68,6 +68,9 @@ can't judge (copy, look, feel).
       out. The list shows each password until that participant's first sign-in, then
       "Used (signed in)".
 - [ ] **Events:** event created with its mission briefing; still `draft`.
+- [ ] **Experience pack:** in the event form, set the title and wording, upload prologue slides
+      (and a logo), pick an accent colour. Blank fields keep the base pack's text. Never put
+      flags or system prompts in the pack: it is public once the event is live.
 - [ ] **Tiers:** every tier has an order, base points, objective, system prompt, and a flag.
       The flag is not written in the objective text.
 - [ ] **Hints:** each hint's penalty is intended; hints are revealed in order.

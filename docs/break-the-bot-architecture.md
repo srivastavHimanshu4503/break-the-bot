@@ -214,6 +214,10 @@ Available through the API and the admin UI today:
   authored.
 - **Leaderboard:** the same ranking participants see.
 - **Images:** upload PNG, JPEG or WebP images for experience packs (`POST /admin/assets`).
+  In the admin UI, the event form's **Experience pack** editor picks the base pack and accent
+  colour and edits the story, slides (upload, title, reorder, remove), branding and logo,
+  wording and every screen text; blank fields keep the base pack's text. It warns that the
+  pack is public and checks that templates keep their placeholders before saving.
 
 Not available yet: password resets, disabling accounts through the API, viewing
 conversations or submissions, and exporting results.
