@@ -10,8 +10,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.domain.entities.user import User
-from app.domain.ports.repositories import UserRepository
+from app.domain.ports.repositories import OTPRepository, UserRepository
 from app.domain.ports.security import PasswordHasher, TokenService
+from app.domain.ports.unit_of_work import UnitOfWork
 
 
 class AuthenticationError(Exception):
@@ -37,17 +38,27 @@ class AuthenticationResult:
 
 
 class AuthenticateUser:
-    """Use case: verify credentials and mint an access token."""
+    """Use case: verify credentials and mint an access token.
+
+    On the first successful sign-in it also deletes the account's stored plaintext one-time
+    password. Admins need it visible only until the participant has used it; after that the
+    password hash on the user row is the only copy. Credentials themselves are unchanged, so
+    the same password keeps working for the rest of the event.
+    """
 
     def __init__(
         self,
         users: UserRepository,
         password_hasher: PasswordHasher,
         token_service: TokenService,
+        otp: OTPRepository,
+        uow: UnitOfWork,
     ) -> None:
         self._users = users
         self._password_hasher = password_hasher
         self._token_service = token_service
+        self._otp = otp
+        self._uow = uow
 
     async def execute(self, *, username: str, password: str) -> AuthenticationResult:
         # Normalize to the case-insensitive identity used everywhere (decision: lowercase).
@@ -70,4 +81,9 @@ class AuthenticateUser:
             username=user.username,
             role=user.role,
         )
+
+        # First sign-in: the one-time password has been used, so stop storing it in plaintext.
+        if await self._otp.delete_for_user(user.id):
+            await self._uow.commit()
+
         return AuthenticationResult(access_token=token, user=user)

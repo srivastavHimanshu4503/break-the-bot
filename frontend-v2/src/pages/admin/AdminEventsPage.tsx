@@ -192,6 +192,8 @@ export function AdminEventsPage() {
                   <RotateCcw size={16} /> Restart
                 </button>
               )}
+              {/* A live event can't be deleted (the backend returns 409): end it first. */}
+              {event.status !== 'live' && (
               <button 
                 onClick={() => {
                   setConfirmDialog({ isOpen: true, title: 'Delete Event', message: 'Are you sure you want to delete this event? This action cannot be undone.', isDestructive: true, onConfirm: () => { deleteMutation.mutate(event.id); setConfirmDialog(p => ({...p, isOpen: false})); } })
@@ -201,6 +203,7 @@ export function AdminEventsPage() {
               >
                 <Trash2 size={16} /> Delete
               </button>
+              )}
             </div>
           </motion.div>
         ))}

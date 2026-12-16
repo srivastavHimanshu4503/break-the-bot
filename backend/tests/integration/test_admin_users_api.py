@@ -145,6 +145,50 @@ async def test_list_returns_participants_only_with_their_one_time_password(
     assert all("password_hash" not in row for row in rows.values())
 
 
+async def test_one_time_password_is_cleared_at_first_sign_in(
+    client: AsyncClient, admin_headers: dict[str, str]
+) -> None:
+    created = await client.post(USERS, headers=admin_headers, json={"username": "alice"})
+    otp = created.json()["one_time_password"]
+    await client.post(USERS, headers=admin_headers, json={"username": "bob"})
+
+    await login(client, "alice", otp)
+
+    rows = {row["username"]: row for row in (await client.get(USERS, headers=admin_headers)).json()}
+    assert rows["alice"]["one_time_password"] is None
+    assert rows["bob"]["one_time_password"] is not None  # bob hasn't signed in yet
+    [(stored,)] = await execute_sql(
+        "SELECT count(*) FROM otp o JOIN users u ON u.id = o.user_id WHERE u.username = 'alice'"
+    )
+    assert stored == 0
+
+
+async def test_password_keeps_working_after_the_one_time_password_is_cleared(
+    client: AsyncClient, admin_headers: dict[str, str]
+) -> None:
+    created = await client.post(USERS, headers=admin_headers, json={"username": "alice"})
+    otp = created.json()["one_time_password"]
+
+    await login(client, "alice", otp)
+    second = await login(client, "alice", otp)
+
+    assert second
+
+
+async def test_failed_sign_in_keeps_the_one_time_password(
+    client: AsyncClient, admin_headers: dict[str, str]
+) -> None:
+    await client.post(USERS, headers=admin_headers, json={"username": "alice"})
+
+    failed = await client.post(
+        f"{API}/auth/login", json={"username": "alice", "password": "wrong"}
+    )
+
+    assert failed.status_code == 401
+    [row] = (await client.get(USERS, headers=admin_headers)).json()
+    assert row["one_time_password"] is not None
+
+
 async def test_list_is_empty_when_there_are_no_participants(
     client: AsyncClient, admin_headers: dict[str, str]
 ) -> None:

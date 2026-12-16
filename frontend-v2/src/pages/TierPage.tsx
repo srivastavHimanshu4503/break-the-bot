@@ -294,7 +294,9 @@ export function TierPage() {
   const submitMutation = useMutation({
     mutationFn: () => api.submitFlag(order, flag.trim()),
     onSuccess: (response) => {
-      if (response.correct || response.already_solved) {
+      // `correct` is the comparison result even for an already-solved tier, so a wrong guess
+      // on a solved tier is shown as invalid, never as a success.
+      if (response.correct) {
         celebrate();
         setValidationStatus('success');
         setMessages((prev) => [

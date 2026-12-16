@@ -23,13 +23,8 @@ chat with your decision, and the item moves to "Done".
       include them? Claude would also add a line documenting `LLM_PROVIDER=scripted`.
 - [ ] `docs/gameplay-engineering/GE-005-next-phase-plan.md` is untracked. Commit it?
 
-### Findings from the API test suite (T.2), current behavior, not yet changed
-- [ ] **Plaintext one-time passwords.** Stored unencrypted in the `otp` table and returned by
-      `GET /admin/users`. Keep (event logistics), or show once and store only the hash?
-- [ ] **Solved tier accepts any flag.** Submitting any flag to an already-solved tier returns
-      `correct: true` (no points). Should a wrong flag on a solved tier return `correct: false`?
-- [ ] **Live events can be deleted.** `DELETE /admin/events/{id}` works on a live event and
-      erases all gameplay data. Block deleting live events (end first)?
+### Findings from the API test suite (T.2)
+- Resolved in Phase 2 with the recommended options (see Done).
 
 ### Dependencies
 - [ ] **Vulnerable packages in the shipped frontend:** `zod` (<4.6.6, critical) and
@@ -53,10 +48,13 @@ chat with your decision, and the item moves to "Done".
 
 ## In progress (Claude)
 
-- Waiting for your decisions on the three T.2 findings (next phase).
+- Nothing. Next phase in order: docs cleanup (needs your go-ahead, listed above).
 
 ## Done
 
+- Phase 2: one-time passwords are deleted at the participant's first sign-in (admin list
+  shows "Used (signed in)"); a wrong flag on a solved tier returns `correct: false`; a live
+  event can't be deleted (409, and no Delete button while live).
 - Phase 1: pages no longer mount twice after navigation (typed input was discarded). Fixed in
   `App.tsx`; guarded by `src/App.test.tsx` and an E2E regression test.
 - Testing policy, documentation rules, and standing permissions in `CLAUDE.md`.

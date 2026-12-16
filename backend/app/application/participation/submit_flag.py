@@ -2,9 +2,9 @@
 
 Flow:
   resolve live event + participation + tier -> gate (enrolled + unlocked) ->
-  if already solved, report it (idempotent, no re-award) ->
   compare `submitted_flag.strip() == tier.flag` ->
-  on match, delegate awarding to CompleteTier.
+  if already solved, report `already_solved` with the comparison result (never re-awards) ->
+  on a first match, delegate awarding to CompleteTier.
 
 This use case performs VALIDATION ONLY. It contains no scoring or unlock logic — awarding is
 owned entirely by CompleteTier. The comparison is an intentional, plain deterministic equality
@@ -73,15 +73,17 @@ class SubmitFlag:
         if not participation.is_tier_unlocked(tier.order):
             raise TierLockedError("This tier is locked.")
 
-        # Already solved? Report it without re-comparing or re-awarding (no new score granted).
+        # Already solved? Never re-award, but still validate the flag so a wrong guess is
+        # reported as wrong (correct=False) instead of looking like a success.
         existing = await self._completions.get_for_participation_and_tier(
             participation.id, tier.id
         )
+        matches = submitted_flag.strip() == tier.flag
         if existing is not None:
-            return SubmitFlagResult(correct=True, already_solved=True, awarded_points=None)
+            return SubmitFlagResult(correct=matches, already_solved=True, awarded_points=None)
 
         # Deterministic comparison. `tier.flag` may be None (transitional legacy tiers) -> no match.
-        if submitted_flag.strip() != tier.flag:
+        if not matches:
             return SubmitFlagResult(correct=False, already_solved=False, awarded_points=None)
 
         # Correct flag: delegate awarding (score, completion, unlock, commit) to CompleteTier.
