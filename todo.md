@@ -12,9 +12,9 @@ chat with your decision, and the item moves to "Done".
 - [ ] **Branch protection on `main`** (GitHub → Settings → Branches): require the four CI
       jobs `Backend unit tests`, `Backend integration tests (full API suite)`,
       `Frontend tests, typecheck, lint, build`, `End-to-end tests (Playwright)`.
-- [ ] **Merge the stacked PRs in order:** #1 `test/foundation` → `main`, then #2, #3, #4, #5, #6.
-      Each targets the previous phase's branch; after a merge, GitHub retargets the next PR
-      to `main` if the merged branch is deleted (otherwise change its base to `main`).
+- [ ] **Merge PR #11** (`test/foundation` into `main`) with a normal merge commit. PRs #2 to
+      #9 went into `test/foundation` instead of `main` because each one's base was the
+      previous branch; #11 brings them all to `main`.
 - [ ] **Approve each `git push`.** Standing rule in `CLAUDE.md`: Claude asks every time.
 
 ## Needs your decision
@@ -49,11 +49,11 @@ chat with your decision, and the item moves to "Done".
 
 ## In progress (Claude)
 
-- PRs #1 to #7 are open (stacked). Branch `chore/remove-inmobi-encore` (branding removal) is
-  committed locally, not pushed.
+- PRs #1 to #9 are merged into `test/foundation`; PR #11 brings them into `main` (open,
+  CI green, waiting for your merge). New work branches from `main` and targets `main`.
 - Branch `feat/event-experience-packs` (ADR-0014), in phases: 1. backend storage, image
-  upload and public cached serving; 2. frontend loads the live event's pack; 3. admin pack
-  editor; 4. E2E milestone.
+  upload and public cached serving (merged); 2. frontend loads the live event's pack (branch
+  `feat/experience-packs-frontend`); 3. admin pack editor; 4. E2E milestone.
 
 ## Done
 

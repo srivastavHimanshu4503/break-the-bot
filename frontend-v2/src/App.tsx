@@ -69,11 +69,13 @@ export function Router() {
   );
 }
 
-import { eventConfig } from '@/lib/event-config';
+import { ExperienceProvider } from '@/lib/ExperienceProvider';
+import { useEventConfig } from '@/lib/experience-context';
 import { getTheme } from '@/lib/theme';
 
-function App() {
-  const activeTheme = getTheme(eventConfig.themeId);
+/** Applies the live event's accent colour (ADR-0014) to everything below it. */
+function ThemedApp() {
+  const activeTheme = getTheme(useEventConfig().themeId);
 
   return (
     <div 
@@ -91,6 +93,14 @@ function App() {
         </ToastProvider>
       </AuthProvider>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <ExperienceProvider>
+      <ThemedApp />
+    </ExperienceProvider>
   );
 }
 

@@ -6,7 +6,7 @@ import { glass } from '@/lib/glass';
 import { staggerContainer, fadeUp } from '@/lib/animations';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type ParticipantTier } from '@/lib/api';
-import { eventConfig } from '@/lib/event-config';
+import { useEventConfig } from '@/lib/experience-context';
 import { LIVE_REFRESH_INTERVAL_MS } from '@/lib/constants';
 
 // Helper for animated numbers
@@ -35,6 +35,7 @@ const AnimatedNumber = ({ value }: { value: number }) => {
 };
 
 export function DashboardPage() {
+  const eventConfig = useEventConfig();
   const queryClient = useQueryClient();
   // Polled so a briefing (story) or status change made by an admin mid-event reaches players.
   const eventQuery = useQuery({

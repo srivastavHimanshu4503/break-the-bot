@@ -4,7 +4,7 @@ import {
   COOLDOWN_DURATION_SECONDS,
   COOLDOWN_STORAGE_KEY,
 } from '@/lib/constants';
-import { eventConfig } from '@/lib/event-config';
+import { useEventConfig } from '@/lib/experience-context';
 
 export { COOLDOWN_DURATION_SECONDS, COOLDOWN_STORAGE_KEY };
 export type ChatLifecycleState = 'READY' | 'GENERATING' | 'COOLDOWN';
@@ -38,6 +38,7 @@ export interface UseChatCooldownReturn {
 export function useChatCooldown(
   cooldownDurationSeconds: number = COOLDOWN_DURATION_SECONDS
 ): UseChatCooldownReturn {
+  const eventConfig = useEventConfig();
   const [state, setState] = useState<ChatLifecycleState>(() => {
     if (typeof window === 'undefined') return 'READY';
     try {

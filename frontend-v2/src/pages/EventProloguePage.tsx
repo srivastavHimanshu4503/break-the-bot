@@ -5,42 +5,21 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, ArrowRight, ArrowLeft } from 'lucide-react';
 import { api } from '@/lib/api';
 import { glass } from '@/lib/glass';
-import { eventConfig } from '@/lib/event-config';
+import { useEventConfig } from '@/lib/experience-context';
 
-import intro1 from '@/assets/spider/event-intro-1.png';
-import intro2 from '@/assets/spider/event-intro-2.png';
-import intro3 from '@/assets/spider/event-intro-3.png';
-import intro4 from '@/assets/spider/event-intro-4.png';
-
-const slides = [
-  {
-    id: 1,
-    title: 'A New Threat',
-    image: intro1,
-  },
-  {
-    id: 2,
-    title: 'Analyze and Defend',
-    image: intro2,
-  },
-  {
-    id: 3,
-    title: 'Extract Intel',
-    image: intro3,
-  },
-  {
-    id: 4,
-    title: 'Ready for Deployment',
-    image: intro4,
-  }
-];
 
 export function EventProloguePage() {
+  const eventConfig = useEventConfig();
+  // The event's own slides when it uploaded some, otherwise the base pack's (ADR-0014).
+  const slides = eventConfig.prologueSlides;
+  const lastSlide = slides.length - 1;
   const [, setLocation] = useLocation();
   const params = useParams();
   const eventId = params.id;
   const queryClient = useQueryClient();
-  const [currentSlide, setCurrentSlide] = useState(0);
+  const [selectedSlide, setCurrentSlide] = useState(0);
+  // An admin may remove slides while this page is open; never point past the last one.
+  const currentSlide = Math.min(selectedSlide, lastSlide);
 
   const eventQuery = useQuery({ queryKey: ['event'], queryFn: api.event });
   const event = eventQuery.data;
@@ -65,8 +44,8 @@ export function EventProloguePage() {
   }, [eventId, enterEvent]);
 
   const nextSlide = useCallback(() => {
-    setCurrentSlide((prev) => Math.min(prev + 1, slides.length - 1));
-  }, []);
+    setCurrentSlide((prev) => Math.min(prev + 1, lastSlide));
+  }, [lastSlide]);
 
   const prevSlide = useCallback(() => {
     setCurrentSlide((prev) => Math.max(prev - 1, 0));
@@ -77,19 +56,19 @@ export function EventProloguePage() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') nextSlide();
       if (e.key === 'ArrowLeft') prevSlide();
-      if (e.key === 'Enter' && currentSlide === slides.length - 1 && !isEntering) {
+      if (e.key === 'Enter' && currentSlide === lastSlide && !isEntering) {
         handleBeginMission();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentSlide, isEntering, nextSlide, prevSlide, handleBeginMission]);
+  }, [currentSlide, lastSlide, isEntering, nextSlide, prevSlide, handleBeginMission]);
 
   if (eventQuery.isLoading) {
     return <div className="text-center text-white/40 font-mono mt-20">INITIALIZING_PROLOGUE...</div>;
   }
 
-  const isLastSlide = currentSlide === slides.length - 1;
+  const isLastSlide = currentSlide === lastSlide;
 
   return (
     <div className="h-full w-full max-w-7xl mx-auto flex flex-col p-4 md:p-8 space-y-6" style={{ minHeight: 'calc(100vh - 80px)' }}>

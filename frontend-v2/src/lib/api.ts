@@ -35,6 +35,46 @@ export interface EventInfo {
   starts_at: string | null;
   ends_at: string | null;
   story: string | null;
+  /** The event's experience pack overrides (ADR-0014); null means the default pack. */
+  experience?: ExperienceDocument | null;
+}
+
+/** Overrides an event applies on top of a built-in experience pack (ADR-0014). */
+export interface ExperienceDocument {
+  basePack?: string;
+  themeId?: string;
+  story?: { title?: string; subtitle?: string; prologueTitle?: string };
+  branding?: {
+    aiName?: string;
+    companyName?: string;
+    organizationName?: string;
+    supportName?: string;
+    playerTitle?: string;
+    targetAiSysLabel?: string;
+    /** Asset id of the organiser logo. */
+    logo?: string;
+  };
+  terminology?: Partial<Record<
+    'tier' | 'tierPlural' | 'missionControl' | 'objective' | 'hint' | 'hintPlural' | 'flag'
+    | 'leaderboard' | 'profile' | 'dashboard' | 'chat',
+    string
+  >>;
+  /** Screen text by dotted key, e.g. `login.welcomeTitle`. */
+  ui?: Record<string, string>;
+  prologueSlides?: { title: string; image: string }[];
+}
+
+/** `GET /experience`: the live event's pack, readable before sign-in. */
+export interface PublicExperience {
+  event_name: string;
+  story: string | null;
+  experience: ExperienceDocument | null;
+}
+
+export interface UploadedAsset {
+  id: string;
+  content_type: string;
+  size: number;
 }
 
 export interface Progress {
@@ -207,6 +247,11 @@ function getApiBaseUrl() {
 
 const API_BASE_URL = getApiBaseUrl();
 
+/** Public, year-long-cached URL of an uploaded image (ADR-0014). */
+export function assetUrl(assetId: string): string {
+  return `${API_BASE_URL}/assets/${assetId}`;
+}
+
 const TOKEN_KEY = 'btb_access_token';
 
 export function getToken() {
@@ -268,6 +313,8 @@ export const api = {
     }),
   progress: () => request<Progress>('/me/progress'),
   event: () => request<EventInfo>('/event'),
+  /** The live event's pack; public (works before sign-in). Rejects with 404 when none is live. */
+  liveExperience: () => request<PublicExperience>('/experience'),
   enterEvent: () => request<Progress>('/event/enter', { method: 'POST' }),
   tiers: () => request<ParticipantTier[]>('/tiers'),
   tier: (order: number) => request<TierDetail>(`/tiers/${order}`),
@@ -296,7 +343,7 @@ export const api = {
       method: 'POST',
       body: jsonBody({ name }),
     }),
-  updateEvent: (id: string, payload: Partial<Pick<EventInfo, 'name' | 'starts_at' | 'ends_at' | 'story'>>) =>
+  updateEvent: (id: string, payload: Partial<Pick<EventInfo, 'name' | 'starts_at' | 'ends_at' | 'story' | 'experience'>>) =>
     request<EventInfo>(`/admin/events/${id}`, {
       method: 'PUT',
       body: jsonBody(payload),
