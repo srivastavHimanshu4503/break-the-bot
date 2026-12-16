@@ -122,3 +122,11 @@ follow as separate, independently reviewable phases.
   have a valid flag, and a tier without one is a configuration error rather than a normal state.
 - The admin UI only *warns* if an objective appears to contain its flag; it does not block, so a
   careless objective can still leak the answer (a product-quality risk, not a security hole).
+
+## Amendment: already-solved responses report the comparison (2026-12)
+
+Originally a submission to an already-solved tier returned `correct: true` without comparing
+the flag, so a wrong guess on a solved tier looked like a success. `SubmitFlag` now always
+compares: the response is `{correct: <match>, already_solved: true, awarded_points: null}`.
+Idempotency is unchanged: an already-solved tier is never re-scored, re-unlocked, or given a
+second completion row. The frontend celebrates only when `correct` is true.

@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useLocation } from 'wouter';
-import { Trophy, Target, Zap, Shield, ChevronRight, Lock, Medal, Skull, Bug, Network } from 'lucide-react';
+import { Trophy, Zap, ChevronRight, Lock, Medal, Skull, Bug, Network } from 'lucide-react';
 import { glass } from '@/lib/glass';
 import { staggerContainer, fadeUp } from '@/lib/animations';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type ParticipantTier } from '@/lib/api';
 import { eventConfig } from '@/lib/event-config';
+import { LIVE_REFRESH_INTERVAL_MS } from '@/lib/constants';
 
 // Helper for animated numbers
 const AnimatedNumber = ({ value }: { value: number }) => {
@@ -35,7 +36,12 @@ const AnimatedNumber = ({ value }: { value: number }) => {
 
 export function DashboardPage() {
   const queryClient = useQueryClient();
-  const eventQuery = useQuery({ queryKey: ['event'], queryFn: api.event });
+  // Polled so a briefing (story) or status change made by an admin mid-event reaches players.
+  const eventQuery = useQuery({
+    queryKey: ['event'],
+    queryFn: api.event,
+    refetchInterval: LIVE_REFRESH_INTERVAL_MS,
+  });
   const progressQuery = useQuery({ queryKey: ['progress'], queryFn: api.progress, retry: false });
   const tiersQuery = useQuery({ queryKey: ['tiers'], queryFn: api.tiers });
   const leaderboardQuery = useQuery({ queryKey: ['leaderboard'], queryFn: api.leaderboard });
@@ -50,7 +56,11 @@ export function DashboardPage() {
 
   const [, setLocation] = useLocation();
   const [isDescExpanded, setIsDescExpanded] = useState(false);
-  const descriptionNeedsExpansion = (eventConfig.story.description?.length ?? 0) > 140;
+
+  const event = eventQuery.data;
+  // The admin-edited event story wins; the experience pack's description is the fallback.
+  const briefing = event?.story?.trim() || eventConfig.story.description;
+  const descriptionNeedsExpansion = briefing.length > 140;
 
   const handleEnterEvent = () => {
     if (!eventQuery.data) return;
@@ -58,7 +68,6 @@ export function DashboardPage() {
     setLocation(`/events/${eventId}/prologue`);
   };
 
-  const event = eventQuery.data;
   const progress = progressQuery.data;
   const tiers = tiersQuery.data ?? [];
   const leaderboard = leaderboardQuery.data;
@@ -102,8 +111,8 @@ export function DashboardPage() {
             </h1>
             <div className="text-base md:text-lg text-white/70 leading-relaxed hover:text-white hover:drop-shadow-[0_0_12px_rgba(255,255,255,0.6)] transition-all duration-300 cursor-default whitespace-pre-wrap">
               {descriptionNeedsExpansion && !isDescExpanded
-                ? `${eventConfig.story.description.slice(0, 140)}...`
-                : eventConfig.story.description}
+                ? `${briefing.slice(0, 140)}...`
+                : briefing}
               {descriptionNeedsExpansion && (
                 <button
                   type="button"

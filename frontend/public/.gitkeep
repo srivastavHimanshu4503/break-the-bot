@@ -1,2 +1,0 @@
-# Keeps frontend/public/ tracked in git so the Next.js Dockerfile's
-# `COPY --from=builder /app/public ./public` always finds the directory.

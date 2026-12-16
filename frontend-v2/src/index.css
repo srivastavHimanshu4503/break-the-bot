@@ -1,7 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -119,7 +118,7 @@
   --app-font-mono: 'JetBrains Mono', monospace;
   --radius: 0.75rem;
 
-  /* Encore brand: #8746EE */
+  /* Platform brand: #8746EE */
   --brand: #8746EE;
   --brand-dim: rgba(135, 70, 238, 0.15);
   --brand-border: rgba(135, 70, 238, 0.3);

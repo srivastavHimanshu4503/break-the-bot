@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from app.domain.value_objects.event_status import EventStatus
@@ -25,6 +26,9 @@ class Event:
     created_at: datetime
     updated_at: datetime
     story: str | None = None  # optional plain-text mission briefing
+    # Experience document (ADR-0014): base pack id plus overrides, or None for the default
+    # pack. Display data validated at the API boundary; the domain treats it as opaque.
+    experience: dict[str, Any] | None = None
 
     @property
     def is_live(self) -> bool:

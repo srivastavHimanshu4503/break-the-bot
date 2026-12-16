@@ -51,3 +51,14 @@ operational complexity.
 - Zero-solve participants appear at the bottom of the board with `total_score = 0`.
 - The leaderboard adds no tables, no columns, and no migration — it is a read model over
   existing data.
+
+## Amendment: live refresh by polling, not Redis (2026-12)
+
+The leaderboard page must update on its own. Redis pub/sub (or a push channel) would make
+that event-driven, but adding Redis only for this was rejected: it is a new running service
+for one feature, against the "introduce technology only when a concrete feature requires it"
+rule, when a cheaper option meets the need. `frontend-v2` therefore polls
+`GET /leaderboard` every 15 seconds while the leaderboard page is open
+(`LIVE_REFRESH_INTERVAL_MS`); React Query pauses polling in hidden tabs. At 20-200 players
+that is at most about 13 aggregate queries per second. Revisit with a push channel (and Redis
+only if there are several backend replicas) if the player count grows by an order of magnitude.

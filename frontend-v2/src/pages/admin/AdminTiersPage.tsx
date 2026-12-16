@@ -1,13 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Target, Lock, Zap, Trophy, Layers, Plus, Pencil, X, Lightbulb, MessageSquare, Trash2 } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useToast } from '@/components/ToastProvider';
+import { useToast } from '@/components/toast-context';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
-import { api, type AdminTierSummary, type AdminHint, type CreateTierPayload, type EventInfo } from '@/lib/api';
+import { api, type AdminTierSummary, type CreateTierPayload, type EventInfo } from '@/lib/api';
 
 type TierForm = {
   id?: string;
@@ -63,19 +64,16 @@ export function AdminTiersPage() {
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const eventsQuery = useQuery({ queryKey: ['adminEvents'], queryFn: api.adminEvents });
-  const events = eventsQuery.data ?? [];
-  const [selectedEventId, setSelectedEventId] = useState('');
+  const events = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data]);
+  // Empty until the admin picks one; until then the live event (or the first) is shown.
+  const [chosenEventId, setSelectedEventId] = useState('');
+  const selectedEventId =
+    chosenEventId || (events.find((event) => event.status === 'live') ?? events[0])?.id || '';
   const [tierFormOpen, setTierFormOpen] = useState(false);
   const [editingTier, setEditingTier] = useState<AdminTierSummary | null>(null);
   const [form, setForm] = useState<TierForm>(emptyForm);
 
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (!selectedEventId && events.length > 0) {
-      setSelectedEventId((events.find((event) => event.status === 'live') ?? events[0]).id);
-    }
-  }, [events, selectedEventId]);
 
   const summaryQuery = useQuery({
     queryKey: ['eventSummary', selectedEventId],
@@ -108,6 +106,7 @@ export function AdminTiersPage() {
   const updateTier = useMutation({
     mutationFn: () => {
       if (!editingTier) throw new Error('No tier selected.');
+      // Order can't be changed after creation, so it is left out of the update payload.
       const { order: _order, ...payload } = payloadFromForm(form);
       return api.updateTier(editingTier.tier.id, payload);
     },
@@ -162,6 +161,7 @@ export function AdminTiersPage() {
     setForm(emptyForm);
     setError('');
   };
+  useEscapeKey(tierFormOpen, closeTierForm);
 
 
 
@@ -374,7 +374,8 @@ export function AdminTiersPage() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  editingTier ? updateTier.mutate() : createTier.mutate();
+                  if (editingTier) updateTier.mutate();
+                  else createTier.mutate();
                 }}
                 className="grid md:grid-cols-2 gap-5"
               >

@@ -33,7 +33,7 @@ async def test_me_returns_profile_without_credentials(
 
 
 async def test_me_requires_authentication(client: AsyncClient) -> None:
-    assert (await client.get(ME)).status_code == 403
+    assert (await client.get(ME)).status_code == 401
 
 
 # --- PATCH /me/display-name ------------------------------------------------------------------
@@ -101,7 +101,7 @@ async def test_display_name_validation_errors_are_422(
 async def test_update_display_name_requires_authentication(client: AsyncClient) -> None:
     response = await client.patch(DISPLAY_NAME, json={"display_name": "x"})
 
-    assert response.status_code == 403
+    assert response.status_code == 401
 
 
 # --- GET /me/progress ------------------------------------------------------------------------
@@ -183,4 +183,4 @@ async def test_progress_ignores_ended_events(
 
 
 async def test_progress_requires_authentication(client: AsyncClient) -> None:
-    assert (await client.get(PROGRESS)).status_code == 403
+    assert (await client.get(PROGRESS)).status_code == 401

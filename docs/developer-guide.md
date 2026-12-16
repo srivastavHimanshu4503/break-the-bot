@@ -1,12 +1,12 @@
-# Break the Bot — Developer Lab Guide (Milestones 0.1–0.7)
+# Break the Bot — Developer Lab Guide (Milestones 0.1–0.7 and the test suites)
 
 *A hands-on lab. Follow it top to bottom to clone the project, start it, and verify every
-feature through Milestone 0.5 Phase 3 (AI chat) with real commands. Each step says **what to
+feature through Milestone 0.7 (leaderboard) with real commands. Each step says **what to
 run**, **what you should see**, and **why**.*
 
 > Scope: setup, health, authentication (0.3), competition/enrollment (0.4), the AI chat
 > engine (0.5 Phase 3), and deterministic flag submission + tier unlock (ADR-0011).
-> Scoring/leaderboard are not covered.
+> Scoring (0.6), the leaderboard (0.7), and the automated test suites (section 12) are covered too.
 >
 > Conventions used here:
 > - `$` lines are shell commands you type.
@@ -21,7 +21,7 @@ run**, **what you should see**, and **why**.*
 
 - **Docker** + the standalone **docker-compose** binary, running (Colima or Docker Desktop or Rancher Desktop).
 - `curl` and `python3` (used to pull fields out of JSON responses).
-- Ports free: **8000** (backend), **3000** (frontend), **5432** (Postgres), **11434** (Ollama).
+- Ports free: **8000** (backend), **3001** (frontend-v2), **5432** (Postgres), **11434** (Ollama).
 - **For AI chat (0.5):** enough memory for the model. On **Colima**, start it with more RAM,
   e.g. `colima start --memory 8` (a 3B model like `llama3.2` needs several GB; too little RAM
   causes the model process to be OOM-killed mid-inference). See §10 troubleshooting.
@@ -44,16 +44,16 @@ $ cp backend/.env.example backend/.env        # REQUIRED: compose reads backend/
 $ docker-compose up --build -d                # build images, start in the background
 ```
 
-**What this does:** builds the backend (FastAPI) and frontend (Next.js) images and starts
+**What this does:** builds the backend (FastAPI) and frontend images and starts
 `postgres`, a one-shot `migrate` job (runs database migrations, then exits), `backend`,
-`frontend`, and `ollama` (the AI model server). The backend only starts *after* migrations
+`frontend-v2` (the UI, port 3001), and `ollama` (the AI model server). The backend only starts *after* migrations
 finish successfully. **`ollama` starts independently** — the backend does *not* wait for it,
 so the app is usable for auth/competition even before a model is pulled (chat needs it; see
 §8).
 
 **Watch it come up:**
 ```bash
-$ docker-compose ps          # postgres + backend + frontend should be "Up"; migrate "Exited (0)"
+$ docker-compose ps          # postgres + backend + frontend-v2 should be "Up"; migrate "Exited (0)"
 $ docker-compose logs -f backend   # Ctrl-C to stop following; look for "Application startup complete"
 ```
 
@@ -61,7 +61,7 @@ $ docker-compose logs -f backend   # Ctrl-C to stop following; look for "Applica
 - *"no configuration file provided"* → you're not in the repo root (where `docker-compose.yml` is).
 - *backend keeps restarting / migrate failed* → `docker-compose logs migrate`. Usually the DB
   wasn't healthy yet; `docker-compose up -d` again (it waits for health).
-- *port already allocated* → something else uses 8000/3000/5432. Stop it, or change the host
+- *port already allocated* → something else uses 8000/3001/3000/5432. Stop it, or change the host
   port mapping in `docker-compose.yml`.
 - *"backend/.env not found"* → you skipped the `cp` step above.
 
@@ -74,20 +74,20 @@ them at startup, but you can run/inspect them yourself:
 
 ```bash
 $ docker-compose run --rm migrate alembic upgrade head     # idempotent: brings DB to latest
-$ docker-compose run --rm migrate alembic current          # -> 0011_completion_score (head)
-$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0011
+$ docker-compose run --rm migrate alembic current          # -> 0017_event_experience_and_assets (head)
+$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0017
 ```
 
-**Expected `current`:** `0011_completion_score (head)`.
+**Expected `current`:** `0017_event_experience_and_assets (head)`.
 
 **Verify the schema exists** (all tables through Milestone 0.7 — 0.7 adds none, it's a read model):
 ```bash
 $ docker-compose exec postgres psql -U btb -d btb -c "\dt"
 ```
 **Expected:** you see `alembic_version`, `users`, `events`, `tiers`, `objectives`,
-`participations`, `hints`, `hint_reveals`, `conversations`, `messages`, `tier_completions`.
+`participations`, `hints`, `hint_reveals`, `conversations`, `messages`, `tier_completions`, `otp`.
 
-**Why:** this proves the persistence layer (0.2) and every table added through 0.5 (incl.
+**Why:** this proves the persistence layer (0.2) and every table added since (incl.
 `conversations`/`messages` for chat) are in place before you test the APIs.
 
 ---
@@ -103,7 +103,7 @@ $ curl -s localhost:8000/readyz             # readiness: can it serve traffic (D
 - `/readyz`  → `200` `{"status":"ok","checks":{"postgres":"ok"}}`
 
 Try the interactive API docs in a browser: **http://localhost:8000/docs**
-And the frontend: **http://localhost:3000** (shows "Backend health: ok").
+And the UI: **http://localhost:3001** (the `frontend-v2` login page).
 
 **Negative check (optional):** stop the DB and watch readiness fail without the app crashing:
 ```bash
@@ -149,7 +149,7 @@ without the server storing a session.
 ```bash
 $ curl -s -o /dev/null -w "wrong pw: %{http_code}\n" -X POST localhost:8000/api/v1/auth/login \
     -H 'Content-Type: application/json' -d '{"username":"admin","password":"nope"}'   # 401
-$ curl -s -o /dev/null -w "no token /me: %{http_code}\n" localhost:8000/api/v1/me     # 403 (no bearer)
+$ curl -s -o /dev/null -w "no token /me: %{http_code}\n" localhost:8000/api/v1/me     # 401 (no bearer; WWW-Authenticate: Bearer)
 ```
 
 ### 5.2 Who am I
@@ -167,7 +167,7 @@ $ OTP=$(curl -s -X POST localhost:8000/api/v1/admin/users \
     -d "{\"username\":\"$U\"}" | python3 -c "import sys,json;print(json.load(sys.stdin)['one_time_password'])")
 $ echo "one-time password: $OTP"
 ```
-**Expected:** `201`; you get a `one_time_password`. Only its **hash** is stored in the DB.
+**Expected:** `201`; you get a `one_time_password`. The admin list (`GET /admin/users`) shows it until the participant's **first sign-in**, when it is deleted; after that only the password **hash** remains (the password itself keeps working).
 If `alice` already exists you'll get `409` — use a different username (e.g. `alice2`) or the
 password you already assigned.
 
@@ -262,6 +262,23 @@ $ curl -s -o /dev/null -w "activate: %{http_code}\n" -X POST localhost:8000/api/
 each objective + tier 1's two hints. Activate → `200`, status `live`.
 
 **Negative — two live events at once:** create+activate a second event → `409`.
+
+### 6.6 Give the event its own experience pack (ADR-0014)
+Upload each image as the raw request body, then put the returned ids in the event's
+`experience` document. Fields you leave out fall back to the base pack (`spider`).
+```bash
+$ IMG=$(curl -s -X POST localhost:8000/api/v1/admin/assets -H "Authorization: Bearer $T_ADMIN" \
+    -H "Content-Type: image/png" --data-binary @slide-1.png | python3 -c 'import sys,json;print(json.load(sys.stdin)["id"])')
+$ curl -s -X PUT localhost:8000/api/v1/admin/events/$EID -H "Authorization: Bearer $T_ADMIN" \
+    -H "Content-Type: application/json" \
+    -d "{\"name\":\"Jungle Run\",\"story\":\"Find the idol.\",\"experience\":{\"basePack\":\"spider\",\"themeId\":\"matrix-green\",\"story\":{\"title\":\"Jungle Run\"},\"terminology\":{\"tier\":\"Trail\",\"tierPlural\":\"Trails\"},\"prologueSlides\":[{\"title\":\"The jungle wakes\",\"image\":\"$IMG\"}]}}" | python3 -m json.tool
+$ curl -s localhost:8000/api/v1/experience | python3 -m json.tool          # public: the live event's pack
+$ curl -sI localhost:8000/api/v1/assets/$IMG | grep -i cache-control        # public, max-age=31536000, immutable
+```
+**Expected:** upload → `201` with `id` = the SHA-256 of the file. Only PNG, JPEG and WebP up
+to 2 MB are accepted (`415` otherwise, `413` when too large). An `experience` that names an
+image id that was never uploaded → `422`. `PUT` is a full update: omitting `experience`
+resets the event to the base pack. `GET /experience` → `404` while no event is live.
 
 ---
 
@@ -414,7 +431,7 @@ Chat is only the challenge environment — it never marks a tier solved.
   scoring (ADR-0004), a frozen `tier_completions` snapshot (ADR-0008), and a monotonic unlock
   (`max(current, tier.order + 1)`) — all in one commit.
 - **Idempotent:** if a `tier_completions` row already exists for (participation, tier),
-  resubmitting returns `already_solved: true` with no new points.
+  resubmitting returns `already_solved: true` with no new points. The flag is still compared, so `correct` tells you whether this submission matched (a wrong flag on a solved tier is `correct: false`).
 - The response is `{correct, already_solved, awarded_points}`; a wrong flag is a normal
   outcome (`200` with `correct:false`), not an error.
 
@@ -494,7 +511,7 @@ $ docker-compose exec postgres psql -U btb -d btb -c \
 ```
 **Expected:** (a) exactly one row with the frozen score (`awarded_points = 100`); (b)
 `current_unlocked_tier = 2`; (c) `tier2: 200`; (d) `completions = 1` even after the second
-submit (idempotent — `already_solved:true`, no new row, no further unlock, no new points).
+submit (idempotent — `already_solved:true`, no new row, no further unlock, no new points). A wrong flag on the solved tier returns `{"correct": false, "already_solved": true, "awarded_points": null}`.
 
 ---
 
@@ -541,7 +558,7 @@ default is dropped so new inserts must supply real values. Downgrade drops the c
 ```bash
 # Apply and confirm head
 $ docker-compose run --rm migrate alembic upgrade head
-$ docker-compose run --rm migrate alembic current      # -> 0011_completion_score (head)
+$ docker-compose run --rm migrate alembic current      # -> 0017_event_experience_and_assets (head) today; 0011 was the head when 0.6 shipped
 ```
 
 ### Participant's total on /me/progress
@@ -704,7 +721,7 @@ selected into the response and is never shown to participants (only `display_nam
 - **`is_me`** — `true` on the caller's own row so the frontend can highlight it.
 - **`me`** — the caller's `{rank, total_score}`, or `null` if the caller isn't on the board
   (e.g. an admin who never enrolled).
-- **Errors:** `404` when there is no live event; `403` when unauthenticated (missing/invalid
+- **Errors:** `404` when there is no live event; `401` when unauthenticated (missing/invalid
   bearer token).
 
 ```bash
@@ -800,10 +817,10 @@ objective per tier; `reveals` = number of *distinct* hints you revealed (reveali
 | Participant reveal/chat → `Tier not found` | You enrolled in a *different* live event than the tiers belong to | End old event, activate the new one, re-`enter` |
 | `POST /admin/users` → `409` | Username already exists from earlier testing | Use a new username, or log in with the existing password |
 | Any admin route → `403` with a valid token | You're using a *participant* token | Use `$T_ADMIN` |
-| Any protected route → `403` with no detail about creds | Missing `Authorization` header | Add `-H "Authorization: Bearer $TOKEN"` |
+| Any protected route → `401` `{"detail":"Not authenticated"}` | Missing `Authorization` header | Add `-H "Authorization: Bearer $TOKEN"` |
 | `401` on a request that worked earlier | Token expired (default ~12h) | Log in again to refresh the token variable |
 | `/readyz` → `503` | Postgres not reachable | `docker-compose ps`; `docker-compose start postgres` |
-| `alembic current` not at `0011` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
+| `alembic current` not at `0017` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
 | Backend container unhealthy on boot | Migrations failed or DB not ready | `docker-compose logs migrate` then `docker-compose up -d` |
 | Chat → `503` / `llama-server ... process ... killed` | **OOM**: not enough RAM for the model (common on Colima) | Give the VM more memory: `colima stop && colima start --memory 8` (or raise Docker Desktop's memory), then `docker-compose up -d`; re-pull if needed |
 | Chat → `503` but Ollama seems up | Model not pulled yet | `docker-compose exec ollama ollama pull llama3.2`; confirm with `ollama list` |
@@ -830,23 +847,25 @@ $ docker-compose up --build -d          # rebuild + start after code changes
 Tick each once you've seen the expected result:
 
 **Setup & health**
-- [ ] `docker-compose up --build -d` brings up postgres, backend, frontend, ollama; migrate exits 0
-- [ ] `alembic current` = `0011_completion_score (head)`
-- [ ] `\dt` shows all 11 tables (incl. `alembic_version`, `conversations`, `messages`, `tier_completions`)
+- [ ] `docker-compose up --build -d` brings up postgres, backend, frontend-v2, ollama; migrate exits 0
+- [ ] `alembic current` = `0017_event_experience_and_assets (head)`
+- [ ] `\dt` shows all 12 tables (incl. `alembic_version`, `otp`, `conversations`, `messages`, `tier_completions`)
 - [ ] `/healthz` = 200 ok; `/readyz` = 200 postgres ok
 - [ ] `/readyz` = 503 while postgres is stopped, `/healthz` still 200
 
 **Authentication (0.3)**
 - [ ] Bootstrap admin created (idempotent on re-run)
-- [ ] Admin login returns a token; wrong password → 401; no-token `/me` → 403
+- [ ] Admin login returns a token; wrong password → 401; no-token `/me` → 401
 - [ ] `/me` returns the profile (no password hash)
 - [ ] Admin creates a participant (201 + one-time password); participant creating a user → 403
+- [ ] After the participant's first sign-in, `GET /admin/users` shows `one_time_password: null` (the password still works)
 - [ ] Generated credentials allow immediate login (no forced change); `/auth/change-password` → 404
 - [ ] Display-name update → 200
 - [ ] SQL: password hashes start `$argon2id$`; no plaintext
 
 **Competition & enrollment (0.4)**
 - [ ] Create event (draft) → 201; activate → 200 (live); second live event → 409
+- [ ] Delete a live event -> 409 ("end it first"), nothing removed; delete a draft or ended event -> 200 and its tiers, hints, and progress are gone
 - [ ] Add tiers → 201; duplicate order → 409
 - [ ] Add hints → 201; duplicate order → 409; missing tier → 404
 - [ ] Admin summary shows event + tiers + objectives + hints
@@ -885,7 +904,7 @@ Tick each once you've seen the expected result:
 - [ ] A participant's `total_score` never includes another participant's or an ended event's scores
 
 **Leaderboard (0.7)**
-- [ ] `GET /leaderboard` (authenticated) → 200 with `event`, ranked `entries`, and `me`; unauthenticated → 403
+- [ ] `GET /leaderboard` (authenticated) → 200 with `event`, ranked `entries`, and `me`; unauthenticated → 401
 - [ ] Ranks are sequential (1,2,3,…) in `total_score` DESC order
 - [ ] Tie-break: equal totals ordered by earliest last solve; then username (never shown)
 - [ ] All enrolled participants appear, including zero-solve ones (`total_score:0`, ranked last)
@@ -950,8 +969,8 @@ a flag, system prompt, guardrail config, provider, or password field.
 **The API suite** has one module per area: `test_auth_api`, `test_me_api`,
 `test_admin_users_api`, `test_admin_events_api`, `test_admin_tiers_api`,
 `test_participant_tiers_api`, `test_chat_api`, `test_flag_submission_api`,
-`test_leaderboard_api`. Each endpoint is covered for its success response, 403 when
-unauthenticated or wrong role, 422 validation, and every domain error it maps.
+`test_leaderboard_api`. Each endpoint is covered for its success response, 401 when
+unauthenticated, 403 for the wrong role, 422 validation, and every domain error it maps.
 
 **Route inventory:** `test_route_inventory.py` lists every route the app serves. Adding,
 removing, or renaming an endpoint fails this test until the inventory is updated, which is
@@ -1022,12 +1041,10 @@ Current coverage:
 - `hooks/useChatCooldown.test.ts`: the READY → GENERATING → COOLDOWN cycle with fake timers,
   including reload restore and corrupted storage.
 
-**Lint baseline:** `npm run lint` was added in T.3 with 49 pre-existing errors. They are
-recorded in `eslint-suppressions.json` (ESLint bulk suppressions), so lint passes today but
-**any new violation fails**. When you fix a suppressed error, run
-`npx eslint . --prune-suppressions` to shrink the file. Do not add new entries with
-`--suppress-all`; fix the code instead. Five `react-hooks/exhaustive-deps` warnings remain
-visible and do not fail the run.
+**Lint:** `npm run lint` reports zero errors and zero warnings, with no suppressions. The 49
+errors recorded as a baseline in T.3 were fixed in the lint-debt phase and
+`eslint-suppressions.json` was deleted. Fix new violations in the code; don't reintroduce
+suppressions. Unused names must start with `_` (see `eslint.config.js`).
 
 ### End-to-end (`tests/e2e/`)
 
@@ -1063,8 +1080,9 @@ live at a time:
 - `access-control.spec.ts`: wrong password, signed-out redirects for every protected area,
   role-based landing pages, participants blocked from admin pages, sign-out clears the token.
 - `admin-authoring.spec.ts`: entirely through the admin UI, create a participant (capturing
-  the one-time password), an event with a briefing, a tier, and a hint; activate the event;
-  verify the result through the API; the new participant signs in and sees the event.
+  the one-time password), an event with a briefing, a tier, and a hint; activate the event
+  (and check it offers no Delete while live); verify the result through the API; the new
+  participant signs in and sees the event; back as admin, the password shows as used.
 - `participant-journey.spec.ts`: enroll through the prologue, chat (scripted reply and
   cooldown), reveal a hint, submit a wrong then the correct flag, see tier 2 unlock and the
   score (100 − 25) on the dashboard and leaderboard, and confirm a locked tier can't be played
@@ -1075,13 +1093,35 @@ the journey under test through the browser. UI text comes from the experience pa
 (`support/copy.ts`), so copy changes don't break selectors. Names are made unique per run.
 On failure, the HTML report (`npm run report`) includes a trace, screenshot, and video.
 
-**Known app behavior the suite works around:** after a client-side navigation, Layout's page
-transition (`AnimatePresence mode="wait"` keyed by location) mounts the new page twice: first
-inside the fading-out wrapper, then again in a fresh wrapper about 0.5 s later. Anything typed
-before the second mount is lost and the page refetches. `support/ui.ts` waits after each
-navigation until the page wrapper is fully opaque and has stayed the same DOM node for 300 ms
-(`settle`). Real users can hit this too, so it should be fixed in the app; `settle` stays
-harmless afterwards.
+**Page transitions:** Layout fades pages in and out on navigation. `support/ui.ts` waits after
+each navigation until the page wrapper is fully opaque and has stayed the same DOM node for
+300 ms (`settle`), so tests never interact with a page mid-animation. Until it was fixed, the
+transition also mounted every page twice (input typed in the first ~0.5 s was lost). The fix
+is the explicit `location` on `<Switch>` in `App.tsx`, guarded by `src/App.test.tsx` and the
+E2E test "text typed right after navigating to a tier is kept".
+
+### Dependency audits
+
+Check pinned dependencies against public advisory databases before a release and after any
+dependency change:
+
+```bash
+$ cd backend && python -m pip_audit -r requirements.txt       # runtime deps (pip-audit is in requirements-dev.txt)
+$ cd backend && python -m pip_audit -r requirements-dev.txt   # runtime + test tooling
+$ cd frontend-v2 && npm audit                                 # everything; add --omit=dev for what ships
+$ cd tests/e2e && npm audit
+```
+
+Phase 4 brought all four to zero known vulnerabilities (FastAPI 0.168 / Starlette 1.x,
+PyJWT 2.15, pytest 9, `npm audit fix`, `zod` 4, and removal of the unused
+`@tailwindcss/typography` plugin). The audits are not CI gates: advisories are published
+independently of code changes, so a gate would fail builds at random. Instead,
+`.github/workflows/audit.yml` runs them every Monday (and on demand from the Actions tab);
+a red run there means it is time for a dependency-update phase.
+
+**Behavior change from the FastAPI upgrade:** a request with no bearer token now gets
+**401** `{"detail":"Not authenticated"}` with `WWW-Authenticate: Bearer` (it was 403). A
+valid token with the wrong role is still **403**.
 
 ### Continuous integration (`.github/workflows/ci.yml`)
 
@@ -1092,9 +1132,10 @@ GitHub Actions runs on every push and pull request:
 | `backend-unit` | `pytest tests/unit` (Python 3.12) | — |
 | `backend-integration` | `pytest tests/integration` (Testcontainers PostgreSQL via the runner's Docker) | — |
 | `frontend` | `npm test`, `typecheck`, `lint`, `build` (Node 24) | — |
-| `e2e` | builds the images, starts the E2E stack, runs Playwright with `E2E_SKIP_STACK=1`, uploads the report and traces, removes the stack | all three jobs above |
+| `docs` | `python scripts/check_doc_links.py`: every Markdown link resolves, no `file:///` links | — |
+| `e2e` | builds the images, starts the E2E stack, runs Playwright with `E2E_SKIP_STACK=1`, uploads the report and traces, removes the stack | `backend-unit`, `backend-integration`, `frontend` |
 
-The three fast jobs run in parallel. E2E runs only once they pass, so a broken unit test fails
+The four fast jobs run in parallel. E2E runs once the three code jobs pass, so a broken unit test fails
 in minutes without waiting for the browser suite. A failed E2E run prints the stack's container
 logs and attaches `playwright-report/` and `test-results/` (traces, screenshots, video) as the
 `playwright-report` artifact for 14 days. A newer push to the same branch cancels the run in

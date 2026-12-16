@@ -5,9 +5,9 @@
 - **Scope**: Motion Timing, Micro-Interactions, Transitions, Ambient Canvas Animations, and Reduced-Motion Standards for `frontend-v2`
 - **Ownership**: Frontend Engineering & Motion Design
 - **Primary Source Code**:
-  - [`frontend-v2/src/lib/animations.ts`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/animations.ts)
-  - [`frontend-v2/src/lib/celebration.ts`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/celebration.ts)
-  - [`frontend-v2/src/components/InteractiveBackground.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/InteractiveBackground.tsx)
+  - [`frontend-v2/src/lib/animations.ts`](../../frontend-v2/src/lib/animations.ts)
+  - [`frontend-v2/src/lib/celebration.ts`](../../frontend-v2/src/lib/celebration.ts)
+  - `InteractiveBackground.tsx` (cursor-tracking aurora) was removed in the lint-debt phase; it had not been rendered since the Spider-Man theme replaced it with a static background (`frontend-v2/src/index.css`).
 
 ---
 
@@ -22,14 +22,14 @@ This document provides the foundational motion design guidelines for `frontend-v
 ### Dependencies
 - **Framer Motion**: Primary declarative animation library (`framer-motion`).
 - **Canvas-Confetti**: Canvas-rendered particle bursts on flag validation (`canvas-confetti`).
-- **WebGL / Three.js / Canvas**: Ambient interactive backgrounds (`InteractiveBackground.tsx`, `Lanyard.tsx`).
+- **WebGL / Three.js / Canvas**: the 3D badge lanyard (`Lanyard.tsx`).
 
 ### Related ADRs
-- [`ADR-0010`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0010-frontend-architecture.md): Frontend Architecture
+- [`ADR-0010`](../../docs/adr/0010-frontend-architecture.md): Frontend Architecture
 
 ### Related GE Docs
-- [`GE-001`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Gameplay Architecture
-- [`GE-003`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Gameplay Assistance Engine
+- [`GE-001`](../../docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Gameplay Architecture
+- [`GE-003`](../../docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Gameplay Assistance Engine
 
 ---
 

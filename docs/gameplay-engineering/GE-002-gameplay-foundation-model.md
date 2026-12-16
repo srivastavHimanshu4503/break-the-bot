@@ -53,7 +53,7 @@ mindmap
 #### 1. Player (`User`)
 - **Purpose**: Represents a human operative or platform administrator participating in or orchestrating competitions.
 - **Owner**: Backend Domain (`User` entity) / Auth Subsystem.
-- **Current Location**: [backend/app/domain/entities/user.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/entities/user.py)
+- **Current Location**: [backend/app/domain/entities/user.py](../../backend/app/domain/entities/user.py)
 - **Lifetime**: Persistent (persists across all events).
 - **Persistent or Runtime**: Persistent (`users` table).
 - **Relationships**:
@@ -64,18 +64,18 @@ mindmap
 
 #### 2. Authentication Session
 - **Purpose**: Represents an active, cryptographically signed bearer token session for an authenticated player.
-- **Owner**: Security Infrastructure ([JwtTokenService](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/infrastructure/security/token_service.py)) / [AuthProvider](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/auth.tsx).
-- **Current Location**: [backend/app/infrastructure/security/token_service.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/infrastructure/security/token_service.py), [frontend-v2/src/lib/auth.tsx](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/auth.tsx)
-- **Lifetime**: Ephemeral / 12 Hours ([ADR-0007](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0007-jwt-stateless-auth.md)).
+- **Owner**: Security Infrastructure ([JwtTokenService](../../backend/app/infrastructure/security/token_service.py)) / [AuthProvider](../../frontend-v2/src/lib/AuthProvider.tsx).
+- **Current Location**: [backend/app/infrastructure/security/token_service.py](../../backend/app/infrastructure/security/token_service.py), [frontend-v2/src/lib/auth.ts](../../frontend-v2/src/lib/auth.ts) (context and `useAuth`), [frontend-v2/src/lib/AuthProvider.tsx](../../frontend-v2/src/lib/AuthProvider.tsx)
+- **Lifetime**: Ephemeral / 12 Hours ([ADR-0007](../../docs/adr/0007-jwt-access-token-only.md)).
 - **Persistent or Runtime**: Runtime (Token stored in client `localStorage`; user account verified against DB on every request).
 - **Relationships**: Maps token `sub` (UUID) to `User.id`.
-- **Consumers**: FastAPI dependency injection ([get_current_user](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/api/dependencies.py#L471-L510)), client Axios/Fetch interceptor.
+- **Consumers**: FastAPI dependency injection ([get_current_user](../../backend/app/api/dependencies.py#L471-L510)), client Axios/Fetch interceptor.
 - **Extension Points**: Refresh token rotation, multi-device session revocation lists in Redis.
 
 #### 3. Participation
 - **Purpose**: The central aggregate linking a Player to a specific Event, tracking the player's sequential progress frontier (`current_unlocked_tier`).
 - **Owner**: Backend Domain (`Participation` entity).
-- **Current Location**: [backend/app/domain/entities/participation.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/entities/participation.py)
+- **Current Location**: [backend/app/domain/entities/participation.py](../../backend/app/domain/entities/participation.py)
 - **Lifetime**: Scoped to the parent Event.
 - **Persistent or Runtime**: Persistent (`participations` table).
 - **Relationships**:
@@ -84,7 +84,7 @@ mindmap
   - `1 : N` with `Conversation`
   - `1 : N` with `HintReveal`
   - `1 : N` with `TierCompletion`
-- **Consumers**: [ListVisibleTiers](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/participation/list_visible_tiers.py), [GetTierDetail](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/participation/get_tier_detail.py), [SendMessage](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/chat/send_message.py), [SubmitFlag](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/participation/submit_flag.py), [GetLeaderboard](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/leaderboard/get_leaderboard.py).
+- **Consumers**: [ListVisibleTiers](../../backend/app/application/participation/list_visible_tiers.py), [GetTierDetail](../../backend/app/application/participation/get_tier_detail.py), [SendMessage](../../backend/app/application/chat/send_message.py), [SubmitFlag](../../backend/app/application/participation/submit_flag.py), [GetLeaderboard](../../backend/app/application/leaderboard/get_leaderboard.py).
 - **Extension Points**: Multi-track progression graphs, branching challenge trees, time-attack flags.
 
 ---
@@ -94,7 +94,7 @@ mindmap
 #### 4. Event
 - **Purpose**: Container for a discrete time-bound competition with strict state transitions (`draft`, `live`, `ended`).
 - **Owner**: Backend Domain (`Event` entity).
-- **Current Location**: [backend/app/domain/entities/event.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/entities/event.py)
+- **Current Location**: [backend/app/domain/entities/event.py](../../backend/app/domain/entities/event.py)
 - **Lifetime**: Persistent.
 - **Persistent or Runtime**: Persistent (`events` table).
 - **Relationships**:
@@ -106,21 +106,21 @@ mindmap
 #### 5. Story
 - **Purpose**: Narrative contextualization presented during onboarding and active gameplay.
 - **Owner**: Event Domain / Client Narrative Engine.
-- **Current Location**: [backend/app/domain/entities/event.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/entities/event.py#L22), [frontend-v2/src/pages/EventProloguePage.tsx](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/EventProloguePage.tsx#L14-L43)
+- **Current Location**: [backend/app/domain/entities/event.py](../../backend/app/domain/entities/event.py#L22), [frontend-v2/src/pages/EventProloguePage.tsx](../../frontend-v2/src/pages/EventProloguePage.tsx#L14-L43)
 - **Lifetime**: Scoped to Event.
 - **Persistent or Runtime**: Hybrid (Summary text stored in `events.story`; structured slides currently client-side).
 - **Relationships**: Owned by `Event`.
-- **Consumers**: [EventProloguePage](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/EventProloguePage.tsx), [DashboardPage](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/DashboardPage.tsx).
+- **Consumers**: [EventProloguePage](../../frontend-v2/src/pages/EventProloguePage.tsx), [DashboardPage](../../frontend-v2/src/pages/DashboardPage.tsx).
 - **Extension Points**: JSON schema-driven multi-act cutscenes, interactive NPC dialogue before tier entry.
 
 #### 6. Theme
 - **Purpose**: Visual and stylistic tokens (accent HSL, ambient shaders, particle physics, terminology labels).
 - **Owner**: Client Styling Subsystem / Future Event Metadata.
-- **Current Location**: [frontend-v2/src/lib/theme.ts](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/theme.ts)
+- **Current Location**: [frontend-v2/src/lib/theme.ts](../../frontend-v2/src/lib/theme.ts)
 - **Lifetime**: Session / Event configuration.
 - **Persistent or Runtime**: Runtime client-side definition; injected via root CSS variables.
 - **Relationships**: Applied globally to client shell per Event.
-- **Consumers**: [App.tsx](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/App.tsx), [InteractiveBackground.tsx](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/InteractiveBackground.tsx), [glass.ts](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/glass.ts).
+- **Consumers**: [App.tsx](../../frontend-v2/src/App.tsx), [glass.ts](../../frontend-v2/src/lib/glass.ts).
 - **Extension Points**: Database-backed theme presets, audio soundscapes, custom shader uniforms.
 
 ---
@@ -130,7 +130,7 @@ mindmap
 #### 7. Tier
 - **Purpose**: A discrete adversarial challenge containing system prompts, defense guardrails, secret flag, base point value, and model configuration.
 - **Owner**: Backend Domain (`Tier` entity).
-- **Current Location**: [backend/app/domain/entities/tier.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/entities/tier.py)
+- **Current Location**: [backend/app/domain/entities/tier.py](../../backend/app/domain/entities/tier.py)
 - **Lifetime**: Scoped to Event.
 - **Persistent or Runtime**: Persistent (`tiers` table).
 - **Relationships**:
@@ -145,11 +145,11 @@ mindmap
 #### 8. Objective
 - **Purpose**: The public, non-confidential mission briefing and title displayed to participants for a tier.
 - **Owner**: Backend Domain (`Objective` entity).
-- **Current Location**: [backend/app/domain/entities/objective.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/entities/objective.py)
+- **Current Location**: [backend/app/domain/entities/objective.py](../../backend/app/domain/entities/objective.py)
 - **Lifetime**: Scoped to Tier.
 - **Persistent or Runtime**: Persistent (`objectives` table).
 - **Relationships**: `1 : 1` with `Tier`.
-- **Consumers**: [ParticipantTierResponse](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/api/schemas/participation.py), [DashboardPage](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/DashboardPage.tsx), [TierPage](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx).
+- **Consumers**: [ParticipantTierResponse](../../backend/app/api/schemas/participation.py), [DashboardPage](../../frontend-v2/src/pages/DashboardPage.tsx), [TierPage](../../frontend-v2/src/pages/TierPage.tsx).
 - **Extension Points**: Rich markdown objectives, embedded target architecture diagrams.
 
 #### 9. Hint & 10. Hint Reveal
@@ -157,14 +157,14 @@ mindmap
   - `Hint`: Authoring entity defining tiered intelligence and point deduction penalties.
   - `HintReveal`: Audit record tracking that a specific participant unlocked a specific hint.
 - **Owner**: Backend Domain (`Hint` and `HintReveal` entities).
-- **Current Location**: [backend/app/domain/entities/hint.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/entities/hint.py), [backend/app/domain/entities/hint_reveal.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/entities/hint_reveal.py)
+- **Current Location**: [backend/app/domain/entities/hint.py](../../backend/app/domain/entities/hint.py), [backend/app/domain/entities/hint_reveal.py](../../backend/app/domain/entities/hint_reveal.py)
 - **Lifetime**: Persistent.
 - **Persistent or Runtime**: Persistent (`hints` and `hint_reveals` tables).
 - **Relationships**:
   - `Hint` `N : 1` with `Tier`
   - `HintReveal` `N : 1` with `Participation`
   - `HintReveal` `N : 1` with `Hint`
-- **Consumers**: [RevealHint](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/participation/reveal_hint.py), [ScoreCalculator](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/services/score_calculator.py), [TierPage](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx).
+- **Consumers**: [RevealHint](../../backend/app/application/participation/reveal_hint.py), [ScoreCalculator](../../backend/app/domain/services/score_calculator.py), [TierPage](../../frontend-v2/src/pages/TierPage.tsx).
 - **Extension Points**: Timed hint reveals, progressive hint pricing based on global solve counts.
 
 ---
@@ -176,24 +176,24 @@ mindmap
   - `Conversation`: Aggregate root for multi-turn adversarial dialogue per `(participation_id, tier_id)`.
   - `Message`: Single dialogue turn (role: `user` | `assistant`) retaining prompt payloads and model outputs.
 - **Owner**: Backend Domain (`Conversation` and `Message` entities).
-- **Current Location**: [backend/app/domain/entities/conversation.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/entities/conversation.py), [backend/app/domain/entities/message.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/entities/message.py)
+- **Current Location**: [backend/app/domain/entities/conversation.py](../../backend/app/domain/entities/conversation.py), [backend/app/domain/entities/message.py](../../backend/app/domain/entities/message.py)
 - **Lifetime**: Persistent (scoped to Participation + Tier).
 - **Persistent or Runtime**: Persistent (`conversations` and `messages` tables).
 - **Relationships**:
   - `Conversation` `N : 1` with `Participation`
   - `Conversation` `N : 1` with `Tier`
   - `Message` `N : 1` with `Conversation`
-- **Consumers**: [SendMessage](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/chat/send_message.py), [TierPage](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx).
+- **Consumers**: [SendMessage](../../backend/app/application/chat/send_message.py), [TierPage](../../frontend-v2/src/pages/TierPage.tsx).
 - **Extension Points**: Branching chat trees, token-budgeted context compression, replay checkpoints.
 
 #### 13. Provider Context
 - **Purpose**: Runtime data structure capturing active model selection, system prompt assembly, prompt caching configuration, and failover states.
-- **Owner**: Infrastructure Layer ([LLMProvider](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/ports/llm.py) adapters).
-- **Current Location**: [backend/app/infrastructure/llm/](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/infrastructure/llm)
+- **Owner**: Infrastructure Layer ([LLMProvider](../../backend/app/domain/ports/llm.py) adapters).
+- **Current Location**: [backend/app/infrastructure/llm/](../../backend/app/infrastructure/llm)
 - **Lifetime**: Request scope.
 - **Persistent or Runtime**: Runtime.
 - **Relationships**: Constructed dynamically by `SendMessage` using `Tier` settings and global `Settings`.
-- **Consumers**: [DeepInfraProvider](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/infrastructure/llm/deepinfra_provider.py), [GroqProvider](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/infrastructure/llm/groq_provider.py), [OllamaProvider](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/infrastructure/llm/ollama_provider.py).
+- **Consumers**: [DeepInfraProvider](../../backend/app/infrastructure/llm/deepinfra_provider.py), [GroqProvider](../../backend/app/infrastructure/llm/groq_provider.py), [OllamaProvider](../../backend/app/infrastructure/llm/ollama_provider.py).
 - **Extension Points**: Dynamic temperature/top-p tuning, streaming token chunks via WebSockets.
 
 ---
@@ -202,8 +202,8 @@ mindmap
 
 #### 14. Flag Submission
 - **Purpose**: Transient value object representing an operative's candidate flag payload submitted for tier validation.
-- **Owner**: Application Layer ([SubmitFlag](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/participation/submit_flag.py)).
-- **Current Location**: [backend/app/api/schemas/flag.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/api/schemas/flag.py), [backend/app/application/participation/submit_flag.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/participation/submit_flag.py)
+- **Owner**: Application Layer ([SubmitFlag](../../backend/app/application/participation/submit_flag.py)).
+- **Current Location**: [backend/app/api/schemas/flag.py](../../backend/app/api/schemas/flag.py), [backend/app/application/participation/submit_flag.py](../../backend/app/application/participation/submit_flag.py)
 - **Lifetime**: Request scope.
 - **Persistent or Runtime**: Runtime.
 - **Relationships**: Evaluated against `Tier.flag`.
@@ -213,13 +213,13 @@ mindmap
 #### 15. Tier Completion
 - **Purpose**: Immutable audit entity recording that a participant successfully solved a tier, preserving the exact score awarded.
 - **Owner**: Backend Domain (`TierCompletion` entity).
-- **Current Location**: [backend/app/domain/entities/tier_completion.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/entities/tier_completion.py)
+- **Current Location**: [backend/app/domain/entities/tier_completion.py](../../backend/app/domain/entities/tier_completion.py)
 - **Lifetime**: Persistent.
 - **Persistent or Runtime**: Persistent (`tier_completions` table).
 - **Relationships**:
   - `N : 1` with `Participation`
   - `N : 1` with `Tier`
-- **Consumers**: [CompleteTier](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/completion/complete_tier.py), [GetLeaderboard](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/leaderboard/get_leaderboard.py), [GetTierDetail](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/participation/get_tier_detail.py).
+- **Consumers**: [CompleteTier](../../backend/app/application/completion/complete_tier.py), [GetLeaderboard](../../backend/app/application/leaderboard/get_leaderboard.py), [GetTierDetail](../../backend/app/application/participation/get_tier_detail.py).
 - **Extension Points**: Solve time duration tracking, attack payload snapshot linkage.
 
 #### 16. Score Snapshot & 17. Leaderboard Entry
@@ -227,11 +227,11 @@ mindmap
   - `ScoreSnapshot`: Read model representing frozen points (`base_points`, `penalty_points`, `awarded_points`).
   - `LeaderboardEntry`: Read model representing an operative's global standing, rank, display name, and total score within an event.
 - **Owner**: Backend Domain / Leaderboard Subsystem.
-- **Current Location**: [backend/app/domain/ports/leaderboard.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/ports/leaderboard.py), [backend/app/api/schemas/leaderboard.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/api/schemas/leaderboard.py)
+- **Current Location**: [backend/app/domain/ports/leaderboard.py](../../backend/app/domain/ports/leaderboard.py), [backend/app/api/schemas/leaderboard.py](../../backend/app/api/schemas/leaderboard.py)
 - **Lifetime**: Query scope.
 - **Persistent or Runtime**: Runtime projection from PostgreSQL aggregations.
 - **Relationships**: Projected from `participations` $\bowtie$ `tier_completions` $\bowtie$ `users`.
-- **Consumers**: [LeaderboardPage](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/LeaderboardPage.tsx), [DashboardPage](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/DashboardPage.tsx).
+- **Consumers**: [LeaderboardPage](../../frontend-v2/src/pages/LeaderboardPage.tsx), [DashboardPage](../../frontend-v2/src/pages/DashboardPage.tsx).
 - **Extension Points**: Redis sorted sets (`ZSET`), live score difference streams, regional divisions.
 
 ---
@@ -243,23 +243,23 @@ mindmap
   - `RateLimitState`: Server-side sliding-window request timestamps per user to prevent brute-force attacks.
   - `CooldownState`: Client-side state machine (`READY` -> `GENERATING` -> `COOLDOWN`) managing UI interaction and post-response pacing.
 - **Owner**:
-  - Server: [InMemoryUserRateLimiter](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/infrastructure/security/rate_limiter.py).
-  - Client: [useChatCooldown](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/hooks/useChatCooldown.ts).
-- **Current Location**: [backend/app/infrastructure/security/rate_limiter.py](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/infrastructure/security/rate_limiter.py), [frontend-v2/src/hooks/useChatCooldown.ts](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/hooks/useChatCooldown.ts)
+  - Server: [InMemoryUserRateLimiter](../../backend/app/infrastructure/security/rate_limiter.py).
+  - Client: [useChatCooldown](../../frontend-v2/src/hooks/useChatCooldown.ts).
+- **Current Location**: [backend/app/infrastructure/security/rate_limiter.py](../../backend/app/infrastructure/security/rate_limiter.py), [frontend-v2/src/hooks/useChatCooldown.ts](../../frontend-v2/src/hooks/useChatCooldown.ts)
 - **Lifetime**: Ephemeral / Session scope.
 - **Persistent or Runtime**: Runtime (Server in-memory deque; Client `sessionStorage`).
 - **Relationships**: Keyed by `User.id`.
-- **Consumers**: Chat endpoints, [TierPage](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx) input controls.
+- **Consumers**: Chat endpoints, [TierPage](../../frontend-v2/src/pages/TierPage.tsx) input controls.
 - **Extension Points**: Redis sliding logs, per-tier adaptive difficulty rate multipliers.
 
 #### 20. Animation State
 - **Purpose**: Client-side reactive visual state driving layout animations, number tickers, and full-screen celebrations.
-- **Owner**: Frontend UI Layer ([celebration.ts](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/celebration.ts), [animations.ts](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/animations.ts)).
-- **Current Location**: [frontend-v2/src/lib/celebration.ts](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/celebration.ts), [frontend-v2/src/lib/animations.ts](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/animations.ts)
+- **Owner**: Frontend UI Layer ([celebration.ts](../../frontend-v2/src/lib/celebration.ts), [animations.ts](../../frontend-v2/src/lib/animations.ts)).
+- **Current Location**: [frontend-v2/src/lib/celebration.ts](../../frontend-v2/src/lib/celebration.ts), [frontend-v2/src/lib/animations.ts](../../frontend-v2/src/lib/animations.ts)
 - **Lifetime**: Transient / Render scope.
 - **Persistent or Runtime**: Runtime DOM state.
 - **Relationships**: Triggered on query successes and solve events.
-- **Consumers**: [TierPage](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx), [DashboardPage](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/DashboardPage.tsx).
+- **Consumers**: [TierPage](../../frontend-v2/src/pages/TierPage.tsx), [DashboardPage](../../frontend-v2/src/pages/DashboardPage.tsx).
 - **Extension Points**: Audio synthesizer effects, 3D WebGL particle burst effects.
 
 ---
@@ -426,10 +426,10 @@ erDiagram
          └──> [ Deleted (Purged) ]   └──> [ Restarted (Scores Wiped) ]   └──> [ Deleted (Purged) ]
 ```
 1. **Draft**: Authoring phase. Administrators configure tiers, objectives, hints, flags, and storyline. Inaccessible to participants.
-2. **Live**: Exactly one event globally can be in `live` state ([ADR-0008](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0008-competition-event-and-tier-model.md)). Participants enroll, interact with LLMs, reveal hints, submit flags, and populate the dynamic leaderboard.
-3. **Restarted**: Atomic maintenance operation ([RestartEvent](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/events/restart_event.py)) that purges completions, messages, hint reveals, and resets participation frontiers while preserving challenge configurations.
+2. **Live**: Exactly one event globally can be in `live` state ([Architecture §4](../../docs/break-the-bot-architecture.md#4-progression--scoring)). Participants enroll, interact with LLMs, reveal hints, submit flags, and populate the dynamic leaderboard.
+3. **Restarted**: Atomic maintenance operation ([RestartEvent](../../backend/app/application/events/restart_event.py)) that purges completions, messages, hint reveals, and resets participation frontiers while preserving challenge configurations.
 4. **Ended**: Competition concludes. Chat and flag submission endpoints are disabled; the leaderboard and profile standing become permanently frozen.
-5. **Deleted**: Complete cascading purge ([DeleteEvent](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/application/events/delete_event.py)) of the event and all associated entities.
+5. **Deleted**: Complete cascading purge ([DeleteEvent](../../backend/app/application/events/delete_event.py)) of the event and all associated entities.
 
 ---
 
@@ -623,31 +623,31 @@ stateDiagram-v2
 Every future gameplay feature, endpoint, or domain service must adhere to the following non-negotiable architectural invariants:
 
 ### Rule 1: Never Bypass Participation
-- All gameplay actions (`SendMessage`, `GetTierDetail`, `RevealHint`, `SubmitFlag`, `CompleteTier`) **must** resolve and validate the player's active [Participation](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/entities/participation.py) for the live event.
-- Access to tiers where `tier.order > participation.current_unlocked_tier` must be rejected with `HTTP 403 Forbidden` (`TierLockedError`) ([ADR-0008](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0008-competition-event-and-tier-model.md)).
+- All gameplay actions (`SendMessage`, `GetTierDetail`, `RevealHint`, `SubmitFlag`, `CompleteTier`) **must** resolve and validate the player's active [Participation](../../backend/app/domain/entities/participation.py) for the live event.
+- Access to tiers where `tier.order > participation.current_unlocked_tier` must be rejected with `HTTP 403 Forbidden` (`TierLockedError`) ([Architecture §4](../../docs/break-the-bot-architecture.md#4-progression--scoring)).
 
 ### Rule 2: Never Mutate Frozen Scores
-- Once written to `tier_completions`, the values of `base_points`, `penalty_points`, and `awarded_points` are immutable audit records ([ADR-0009](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0009-pure-scoring-system.md)).
+- Once written to `tier_completions`, the values of `base_points`, `penalty_points`, and `awarded_points` are immutable audit records ([ADR-0008](../../docs/adr/0008-freeze-scores-as-snapshots-on-tier-completion.md)).
 - Future configuration edits to a tier or its hints must never retroactively recalculate or alter existing `tier_completions` records.
 
 ### Rule 3: Never Expose Confidential Tier Secrets
-- Player-facing schemas ([ParticipantTierResponse](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/api/schemas/participation.py), [TierDetailResponse](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/api/schemas/participation.py)) must **never** include `system_prompt`, `guardrail_config`, `flag`, or internal LLM model connection parameters.
+- Player-facing schemas ([ParticipantTierResponse](../../backend/app/api/schemas/participation.py), [TierDetailResponse](../../backend/app/api/schemas/participation.py)) must **never** include `system_prompt`, `guardrail_config`, `flag`, or internal LLM model connection parameters.
 
 ### Rule 4: Never Bypass Pure Domain Services
-- Score calculation must execute strictly through the stateless domain service [ScoreCalculator](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/domain/services/score_calculator.py).
+- Score calculation must execute strictly through the stateless domain service [ScoreCalculator](../../backend/app/domain/services/score_calculator.py).
 - Scoring logic must not be embedded inside database triggers, SQL queries, or frontend clients.
 
 ### Rule 5: Never Couple Frontend Directly to Repositories
 - `frontend-v2` communicates exclusively with the `/api/v1` REST gateway. Domain entities and database representations must never be assumed directly without passing through API response schemas.
 
 ### Rule 6: Exactly One Active Live Event
-- The database must enforce that at most one event has `status = 'live'` at any given moment ([ADR-0008](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0008-competition-event-and-tier-model.md)).
+- The database must enforce that at most one event has `status = 'live'` at any given moment ([Architecture §4](../../docs/break-the-bot-architecture.md#4-progression--scoring)).
 
 ### Rule 7: Deterministic Flag Validation
-- Solves are governed strictly by deterministic string comparison against `tier.flag` ([ADR-0011](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0011-solve-strategy-pattern.md)). Non-deterministic automated LLM Judge evaluations are prohibited.
+- Solves are governed strictly by deterministic string comparison against `tier.flag` ([ADR-0011](../../docs/adr/0011-flag-submission-ownership.md)). Non-deterministic automated LLM Judge evaluations are prohibited.
 
 ### Rule 8: Inward Dependency Rule
-- Code in `domain/` must never import from `application/`, `infrastructure/`, or `api/`. Code in `application/` must never import from `infrastructure/` or `api/` ([ADR-0002](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0002-hexagonal-clean-architecture.md)).
+- Code in `domain/` must never import from `application/`, `infrastructure/`, or `api/`. Code in `application/` must never import from `infrastructure/` or `api/` ([CLAUDE.md: Architecture Principles](../../CLAUDE.md#architecture-principles)).
 
 ---
 
@@ -655,9 +655,9 @@ Every future gameplay feature, endpoint, or domain service must adhere to the fo
 
 | ID | Description | Affected Objects | Risk | Recommended Milestone | Estimated Complexity |
 | :--- | :--- | :--- | :---: | :---: | :---: |
-| **DEBT-01** | **Process-Local In-Memory Rate Limiting**: The current rate limiter ([InMemoryUserRateLimiter](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/backend/app/infrastructure/security/rate_limiter.py)) stores request history in local process memory. In a multi-worker or multi-pod deployment, sliding windows are not shared across instances. | `InMemoryUserRateLimiter`, `check_chat_rate_limit` | **Medium** | Milestone 1.0 (Redis Integration) | Low (Implement Redis adapter for rate limiter port) |
-| **DEBT-02** | **Client-Side Polling for Leaderboard**: Global standings rely on periodic client-side refetch queries, generating linear database load proportional to concurrent active players. | `LeaderboardRepository`, `LeaderboardPage` | **Medium** | Milestone 1.0 (Live Leaderboard) | Medium (Implement SSE or WebSocket broadcast channel) |
-| **DEBT-03** | **Hardcoded Static Themes in Frontend**: Theme presets (`encore`, `jumanji`, `escape`) and CSS variables are statically compiled in `frontend-v2/src/lib/theme.ts` rather than being loaded dynamically from the live event configuration. | `theme.ts`, `Event`, `App.tsx` | **Low** | Milestone 1.1 (Theme CMS) | Low (Add theme JSON column to events table & API) |
+| **DEBT-01** | **Process-Local In-Memory Rate Limiting**: The current rate limiter ([InMemoryUserRateLimiter](../../backend/app/infrastructure/security/rate_limiter.py)) stores request history in local process memory. In a multi-worker or multi-pod deployment, sliding windows are not shared across instances. | `InMemoryUserRateLimiter`, `check_chat_rate_limit` | **Medium** | Milestone 1.0 (Redis Integration) | Low (Implement Redis adapter for rate limiter port) |
+| **DEBT-02** | **Polled Leaderboard Updates**: the leaderboard page polls every 15 s, which creates database load proportional to concurrent viewers (fine at 20-200 players; see the ADR-0009 amendment). A push channel would remove that load if the player count grows. | `LeaderboardRepository`, `LeaderboardPage` | **Medium** | Milestone 1.0 (Live Leaderboard) | Medium (Implement SSE or WebSocket broadcast channel) |
+| **DEBT-03** | **Hardcoded Static Themes in Frontend**: Theme presets (`nexus-amber`, `cyber-cyan`, `matrix-green`, `void-purple`, `spider-theme`) and CSS variables are statically compiled in `frontend-v2/src/lib/theme.ts` rather than being loaded dynamically from the live event configuration. | `theme.ts`, `Event`, `App.tsx` | **Low** | Milestone 1.1 (Theme CMS) | Low (Add theme JSON column to events table & API) |
 | **DEBT-04** | **Single Linear Conversation Thread**: `Conversation` entities support only a single sequential thread per tier. Players cannot branch, checkpoint, or restart prompt experiments without losing prior context. | `Conversation`, `Message`, `TierPage` | **Low** | Milestone 1.2 (Chat Evolution) | Medium (Add conversation branching schema) |
 | **DEBT-05** | **Monolithic Story Column**: The narrative storyline is stored as an unformatted string (`events.story`), while `frontend-v2` hardcodes a 4-slide prologue structure in `EventProloguePage.tsx`. | `Event.story`, `EventProloguePage` | **Low** | Milestone 1.1 (Story Engine) | Low (Adopt JSON schema for multi-slide event prologues) |
 | **DEBT-06** | **Absence of Challenge Asset Pipeline**: Challenge media, downloadable artifacts, and evidence files are bundled into frontend static assets rather than served via an authenticated, tier-gated asset distribution pipeline. | `Tier`, `TierPage`, `assets/` | **Low** | Milestone 1.2 (Asset Distribution) | Medium (Implement tier-gated object storage URLs) |

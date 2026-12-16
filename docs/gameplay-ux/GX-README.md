@@ -23,14 +23,14 @@ While the **Gameplay Engineering (`docs/gameplay-engineering/`)** specifications
 
 | Document | Title | Scope / Topics Covered | Status |
 | :--- | :--- | :--- | :--- |
-| [`GX-001`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-ux/GX-001-tier-workspace.md) | **Tier Workspace Architecture** | Page layout, interaction zones, information hierarchy, workspace philosophy, and layout balance. | `Draft / Foundation` |
-| [`GX-002`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-ux/GX-002-design-system.md) | **Design System & Design Tokens** | Spacing scales, typography, HSL theme colors, glass elevation tokens, animations, and iconography. | `Draft / Foundation` |
-| [`GX-003`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-ux/GX-003-component-library.md) | **Component Library Specification** | Reusable presentational components (Conversation Panel, Message Bubble, Intel Card, Flag Panel, Toast, Badges, Skeletons). | `Draft / Foundation` |
-| [`GX-004`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-ux/GX-004-interaction-patterns.md) | **Interaction Patterns & Philosophy** | Interaction lifecycles for Chat, Assistance/Hints, Flag Submission, Navigation, Cooldowns, Errors, and Toasts. | `Draft / Foundation` |
-| [`GX-005`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-ux/GX-005-responsive-guidelines.md) | **Responsive & Adaptive Layout Guidelines** | Breakpoints, grid adaptations, tablet/mobile viewports, and mobile chat/flag layout ergonomics. | `Draft / Foundation` |
-| [`GX-006`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-ux/GX-006-animation-guidelines.md) | **Animation & Motion Guidelines** | Motion timing, spring physics, hover states, loading pulses, toast animations, and reduced-motion modes. | `Draft / Foundation` |
-| [`GX-007`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-ux/GX-007-accessibility.md) | **Accessibility & Inclusivity (A11y)** | Keyboard navigation, focus management, ARIA live regions, contrast standards, and screen reader readiness. | `Draft / Foundation` |
-| [`GX-008`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-ux/GX-008-tier-workspace-v2-command-center.md) | **Tier Workspace v2 (Command Center)** | Authoritative design contract for Command Center layout: Wireframe B++, zero-layout-shift Tactical Intel Workspace, interaction lifecycles, and component inventory. | `Authoritative Specification` |
+| [`GX-001`](../../docs/gameplay-ux/GX-001-tier-workspace.md) | **Tier Workspace Architecture** | Page layout, interaction zones, information hierarchy, workspace philosophy, and layout balance. | `Draft / Foundation` |
+| [`GX-002`](../../docs/gameplay-ux/GX-002-design-system.md) | **Design System & Design Tokens** | Spacing scales, typography, HSL theme colors, glass elevation tokens, animations, and iconography. | `Draft / Foundation` |
+| [`GX-003`](../../docs/gameplay-ux/GX-003-component-library.md) | **Component Library Specification** | Reusable presentational components (Conversation Panel, Message Bubble, Intel Card, Flag Panel, Toast, Badges, Skeletons). | `Draft / Foundation` |
+| [`GX-004`](../../docs/gameplay-ux/GX-004-interaction-patterns.md) | **Interaction Patterns & Philosophy** | Interaction lifecycles for Chat, Assistance/Hints, Flag Submission, Navigation, Cooldowns, Errors, and Toasts. | `Draft / Foundation` |
+| [`GX-005`](../../docs/gameplay-ux/GX-005-responsive-guidelines.md) | **Responsive & Adaptive Layout Guidelines** | Breakpoints, grid adaptations, tablet/mobile viewports, and mobile chat/flag layout ergonomics. | `Draft / Foundation` |
+| [`GX-006`](../../docs/gameplay-ux/GX-006-animation-guidelines.md) | **Animation & Motion Guidelines** | Motion timing, spring physics, hover states, loading pulses, toast animations, and reduced-motion modes. | `Draft / Foundation` |
+| [`GX-007`](../../docs/gameplay-ux/GX-007-accessibility.md) | **Accessibility & Inclusivity (A11y)** | Keyboard navigation, focus management, ARIA live regions, contrast standards, and screen reader readiness. | `Draft / Foundation` |
+| [`GX-008`](../../docs/gameplay-ux/GX-008-tier-workspace-v2-command-center.md) | **Tier Workspace v2 (Command Center)** | Authoritative design contract for Command Center layout: Wireframe B++, zero-layout-shift Tactical Intel Workspace, interaction lifecycles, and component inventory. | `Authoritative Specification` |
 
 ---
 
@@ -72,21 +72,21 @@ While the **Gameplay Engineering (`docs/gameplay-engineering/`)** specifications
 ```
 
 ### Core Architecture References
-- **Master Index**: [`docs/architecture-index.md`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/architecture-index.md)
-- **Current System Architecture**: [`docs/break-the-bot-architecture.md`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/break-the-bot-architecture.md)
+- **Master Index**: [`docs/architecture-index.md`](../../docs/architecture-index.md)
+- **Current System Architecture**: [`docs/break-the-bot-architecture.md`](../../docs/break-the-bot-architecture.md)
 
 ### Relevant Architecture Decision Records (ADRs)
-- [`ADR-0001`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0001-tier-is-first-class-entity.md): Tier is the First-Class Entity
-- [`ADR-0002`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0002-multi-turn-conversation-model.md): Multi-turn Conversation Model
-- [`ADR-0004`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0004-hints-only-scoring-with-time-tiebreak.md): Hints-only Scoring with Earliest Completion Tie-break
-- [`ADR-0008`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0008-freeze-scores-as-snapshots-on-tier-completion.md): Freeze Scores as Snapshots on Tier Completion
-- [`ADR-0010`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0010-frontend-architecture.md): Frontend Architecture (Participant UI)
-- [`ADR-0011`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0011-flag-submission-ownership.md): Flag Submission Ownership & Validation
+- [`ADR-0001`](../../docs/adr/0001-tier-is-first-class-entity.md): Tier is the First-Class Entity
+- [`ADR-0002`](../../docs/adr/0002-multi-turn-conversation-model.md): Multi-turn Conversation Model
+- [`ADR-0004`](../../docs/adr/0004-hints-only-scoring-with-time-tiebreak.md): Hints-only Scoring with Earliest Completion Tie-break
+- [`ADR-0008`](../../docs/adr/0008-freeze-scores-as-snapshots-on-tier-completion.md): Freeze Scores as Snapshots on Tier Completion
+- [`ADR-0010`](../../docs/adr/0010-frontend-architecture.md): Frontend Architecture (Participant UI)
+- [`ADR-0011`](../../docs/adr/0011-flag-submission-ownership.md): Flag Submission Ownership & Validation
 
 ### Relevant Gameplay Engineering (GE) Documents
-- [`GE-001`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Current Gameplay Architecture & Runtime State Flow
-- [`GE-002`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-002-gameplay-foundation-model.md): Gameplay Foundation Model & Single-Roundtrip Hydration
-- [`GE-003`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Gameplay Assistance Engine Specification
+- [`GE-001`](../../docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Current Gameplay Architecture & Runtime State Flow
+- [`GE-002`](../../docs/gameplay-engineering/GE-002-gameplay-foundation-model.md): Gameplay Foundation Model & Single-Roundtrip Hydration
+- [`GE-003`](../../docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Gameplay Assistance Engine Specification
 
 ---
 
@@ -94,8 +94,8 @@ While the **Gameplay Engineering (`docs/gameplay-engineering/`)** specifications
 
 | Area | Key Files in `frontend-v2/src/` |
 | :--- | :--- |
-| **Pages** | [`pages/TierPage.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx), [`pages/DashboardPage.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/DashboardPage.tsx), [`pages/LeaderboardPage.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/LeaderboardPage.tsx), [`pages/ProfilePage.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/ProfilePage.tsx) |
-| **Design Tokens & Theme** | [`index.css`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/index.css), [`lib/glass.ts`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/glass.ts), [`lib/theme.ts`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/theme.ts), [`lib/event-config.ts`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/event-config.ts) |
-| **Motion & Celebration** | [`lib/animations.ts`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/animations.ts), [`lib/celebration.ts`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/celebration.ts) |
-| **Components** | [`components/ToastProvider.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/ToastProvider.tsx), [`components/Layout.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/Layout.tsx), [`components/ui/`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/ui) |
-| **State & Hooks** | [`hooks/useChatCooldown.ts`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/hooks/useChatCooldown.ts), [`lib/api.ts`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/api.ts), [`lib/auth.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/lib/auth.tsx) |
+| **Pages** | [`pages/TierPage.tsx`](../../frontend-v2/src/pages/TierPage.tsx), [`pages/DashboardPage.tsx`](../../frontend-v2/src/pages/DashboardPage.tsx), [`pages/LeaderboardPage.tsx`](../../frontend-v2/src/pages/LeaderboardPage.tsx), [`pages/ProfilePage.tsx`](../../frontend-v2/src/pages/ProfilePage.tsx) |
+| **Design Tokens & Theme** | [`index.css`](../../frontend-v2/src/index.css), [`lib/glass.ts`](../../frontend-v2/src/lib/glass.ts), [`lib/theme.ts`](../../frontend-v2/src/lib/theme.ts), [`lib/event-config.ts`](../../frontend-v2/src/lib/event-config.ts) |
+| **Motion & Celebration** | [`lib/animations.ts`](../../frontend-v2/src/lib/animations.ts), [`lib/celebration.ts`](../../frontend-v2/src/lib/celebration.ts) |
+| **Components** | [`components/ToastProvider.tsx`](../../frontend-v2/src/components/ToastProvider.tsx), [`components/Layout.tsx`](../../frontend-v2/src/components/Layout.tsx), [`components/toast-context.ts`](../../frontend-v2/src/components/toast-context.ts) |
+| **State & Hooks** | [`hooks/useChatCooldown.ts`](../../frontend-v2/src/hooks/useChatCooldown.ts), [`lib/api.ts`](../../frontend-v2/src/lib/api.ts), [`lib/auth.ts`](../../frontend-v2/src/lib/auth.ts), [`lib/AuthProvider.tsx`](../../frontend-v2/src/lib/AuthProvider.tsx) |

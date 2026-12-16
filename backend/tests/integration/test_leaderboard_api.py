@@ -194,7 +194,7 @@ async def test_live_event_with_no_participants_has_an_empty_board(
 
 
 async def test_leaderboard_requires_authentication(client: AsyncClient) -> None:
-    assert (await client.get(BOARD)).status_code == 403
+    assert (await client.get(BOARD)).status_code == 401
 
 
 # --- Admin leaderboard -----------------------------------------------------------------------
@@ -229,4 +229,4 @@ async def test_admin_board_is_forbidden_to_participants(
 
 
 async def test_admin_board_requires_authentication(client: AsyncClient) -> None:
-    assert (await client.get(ADMIN_BOARD)).status_code == 403
+    assert (await client.get(ADMIN_BOARD)).status_code == 401

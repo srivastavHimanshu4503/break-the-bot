@@ -134,7 +134,8 @@ We now have:
 
 - a **monorepo** (one repository holding both backend and frontend),
 - a **FastAPI backend** that starts and answers two "health" requests,
-- a **Next.js frontend** that loads and talks to the backend,
+- a **Next.js frontend** that loads and talks to the backend (later replaced by the Vite +
+  React `frontend-v2/`, and the Next.js `frontend/` was deleted; see ADR-0013),
 - **Docker** + **Docker Compose** so the whole thing starts with one command,
 - typed **configuration** and structured **logging**,
 - empty, clearly-named folders reserving space for future layers.
@@ -2207,8 +2208,10 @@ Regression is not a separate kind of test; it is running **all** of them, every 
   test), so tests can run in any order and a failure never poisons the next test.
 - **Deterministic:** the same input always gives the same result. Real LLMs are not
   deterministic, so tests use a fake (in-process) or the `scripted` adapter (in containers).
-- **Lint baseline (bulk suppressions):** the frontend had 49 existing lint errors. They are
-  recorded in `eslint-suppressions.json`, so lint passes today but any **new** error fails.
+- **Lint baseline (bulk suppressions):** the frontend had 49 existing lint errors. They were
+  first recorded in `eslint-suppressions.json`, so lint could gate **new** errors at once;
+  a later phase fixed all 49 and deleted the file. The technique lets you turn a check on
+  today without fixing the whole backlog first.
 - **CI (continuous integration):** GitHub Actions runs the suites on every push, so nobody
   has to remember to.
 

@@ -5,9 +5,9 @@
 - **Scope**: WCAG 2.1 AA Compliance, Keyboard Traversal, Focus Management, ARIA Semantics, Contrast Ratios, and Screen Reader Standards for `frontend-v2`
 - **Ownership**: Frontend Engineering & Accessibility Architecture
 - **Primary Source Code**:
-  - [`frontend-v2/src/pages/TierPage.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx)
-  - [`frontend-v2/src/components/ui/`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/ui)
-  - [`frontend-v2/src/components/ToastProvider.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/components/ToastProvider.tsx)
+  - [`frontend-v2/src/pages/TierPage.tsx`](../../frontend-v2/src/pages/TierPage.tsx)
+  - [`frontend-v2/src/components/`](../../frontend-v2/src/components) (the unused shadcn/ui primitives in `components/ui/` were removed in the lint-debt phase)
+  - [`frontend-v2/src/components/ToastProvider.tsx`](../../frontend-v2/src/components/ToastProvider.tsx)
 
 ---
 
@@ -20,15 +20,17 @@ This document establishes the accessibility standards, WCAG 2.1 AA compliance ch
 ## 2. Dependencies & Context
 
 ### Dependencies
-- **Radix UI Primitives**: Built-in WAI-ARIA accessible primitives (`components/ui/`).
+- **Hand-built components**: no Radix primitives remain, so keyboard and ARIA behavior must
+  be implemented in each component. Dialogs and menus close on Escape through the shared
+  `useEscapeKey` hook ([`frontend-v2/src/hooks/useEscapeKey.ts`](../../frontend-v2/src/hooks/useEscapeKey.ts)).
 - **Web Content Accessibility Guidelines (WCAG 2.1 AA)**: International standard for web accessibility.
 
 ### Related ADRs
-- [`ADR-0010`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0010-frontend-architecture.md): Frontend Architecture
+- [`ADR-0010`](../../docs/adr/0010-frontend-architecture.md): Frontend Architecture
 
 ### Related GE Docs
-- [`GE-001`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Gameplay Architecture
-- [`GE-003`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Gameplay Assistance Engine
+- [`GE-001`](../../docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Gameplay Architecture
+- [`GE-003`](../../docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Gameplay Assistance Engine
 
 ---
 
@@ -46,11 +48,15 @@ This document establishes the accessibility standards, WCAG 2.1 AA compliance ch
 ### 4.1 Keyboard Navigation & Focus Order Checklist
 - [ ] Logical `Tab` order: Navigation -> Briefing -> Chat Input -> Send -> Flag Input -> Submit -> Intel Decrypt buttons.
 - [ ] Form submission via `Enter` key without submitting empty payloads.
-- [ ] Modal / Dialog focus trapping and `Escape` key dismissal.
+- [ ] Modal / Dialog focus trapping. (Not implemented: Tab can leave an open dialog.)
+- [x] `Escape` key dismissal: `ConfirmDialog`, the admin Events, Tiers, Hints and Users dialogs,
+      the mobile menu and the user menu all close on Escape (`useEscapeKey`; tested in
+      `useEscapeKey.test.ts`, `ConfirmDialog.test.tsx`, `Layout.test.tsx` and the
+      `admin-authoring` E2E spec).
 <!-- TODO: Document full tab stop sequence and roving tabindex patterns -->
 
 ### 4.2 ARIA Semantics & Live Regions Checklist
-- [ ] Pacing cooldown announcements: `<div aria-live="polite">` in [`TierPage.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx#L335).
+- [ ] Pacing cooldown announcements: `<div aria-live="polite">` in [`TierPage.tsx`](../../frontend-v2/src/pages/TierPage.tsx#L335).
 - [ ] Message feed labeled with `role="log"` or `role="region"` and `aria-label="Conversation Feed"`.
 - [ ] Toast notification container labeled with `role="status"` and `aria-live="polite"`.
 - [ ] Unlabeled icon-only buttons include explicit `aria-label` attributes.

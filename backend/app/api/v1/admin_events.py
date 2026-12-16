@@ -17,7 +17,8 @@ from app.api.dependencies import (
 )
 from app.api.schemas.events import CreateEventRequest, EventResponse, UpdateEventRequest
 from app.application.events.create_event import CreateEvent
-from app.application.events.delete_event import DeleteEvent
+from app.application.events.experience import UnknownAssetError
+from app.application.events.delete_event import CannotDeleteLiveEventError, DeleteEvent
 from app.application.events.restart_event import CannotRestartDraftEventError, RestartEvent
 from app.application.events.set_event_status import (
     AnotherEventAlreadyLiveError,
@@ -41,19 +42,26 @@ async def create_event(
     payload: CreateEventRequest,
     use_case: CreateEvent = Depends(get_create_event_use_case),
 ) -> EventResponse:
-    event = await use_case.execute(
-        name=payload.name,
-        starts_at=payload.starts_at,
-        ends_at=payload.ends_at,
-        story=payload.story,
-    )
+    try:
+        event = await use_case.execute(
+            name=payload.name,
+            starts_at=payload.starts_at,
+            ends_at=payload.ends_at,
+            story=payload.story,
+            experience=payload.stored_experience(),
+        )
+    except UnknownAssetError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"The experience refers to images that are not uploaded: {', '.join(exc.missing)}",
+        ) from exc
     return EventResponse.from_entity(event)
 
 
 @router.put(
     "/events/{event_id}",
     response_model=EventResponse,
-    summary="Edit an event's name / start / end / story (status is not editable)",
+    summary="Edit an event's name / start / end / story / experience (status is not editable)",
 )
 async def update_event(
     event_id: UUID,
@@ -67,9 +75,15 @@ async def update_event(
             starts_at=payload.starts_at,
             ends_at=payload.ends_at,
             story=payload.story,
+            experience=payload.stored_experience(),
         )
     except EventNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.") from exc
+    except UnknownAssetError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"The experience refers to images that are not uploaded: {', '.join(exc.missing)}",
+        ) from exc
     return EventResponse.from_entity(event)
 
 
@@ -154,3 +168,8 @@ async def delete_event(
         return {"success": True}
     except EventNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.") from exc
+    except CannotDeleteLiveEventError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A live event cannot be deleted; end it first.",
+        ) from exc

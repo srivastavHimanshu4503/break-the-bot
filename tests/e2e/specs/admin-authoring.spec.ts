@@ -41,7 +41,9 @@ test('admin authors and launches an event that a participant can then see', asyn
   const created = page.getByText(new RegExp(`Created ${participant}\\. One Time\\s+Password: (\\S+)`));
   await expect(created).toBeVisible();
   const otp = (await created.textContent())!.match(/Password:\s*(\S+)/)![1];
-  await page.getByRole('button', { name: 'Cancel' }).click();
+  // Escape closes the dialog (keyboard users have no other way out).
+  await page.keyboard.press('Escape');
+  await expect(page.getByPlaceholder('e.g. player5')).toHaveCount(0);
   // Username and display name columns both show it (display name defaults to the username).
   await expect(page.getByText(participant, { exact: true }).first()).toBeVisible();
 
@@ -84,10 +86,11 @@ test('admin authors and launches an event that a participant can then see', asyn
   await expect(page.getByRole('textbox', { name: 'Hint Text' })).toHaveCount(0);
   await expect(page.getByRole('paragraph').filter({ hasText: hintText })).toBeVisible();
 
-  // 5. Activate the event.
+  // 5. Activate the event. A live event offers no Delete action (end it first).
   await openAdminSection(page, 'Events', /\/admin\/events$/);
   await eventCard.getByRole('button', { name: 'Activate' }).click();
   await expect(eventCard.getByText('live')).toBeVisible();
+  await expect(eventCard.getByRole('button', { name: 'Delete' })).toHaveCount(0);
 
   // The backend now holds exactly what the admin entered.
   const event = (await backend.events()).find((e) => e.name === eventName)!;
@@ -104,4 +107,17 @@ test('admin authors and launches an event that a participant can then see', asyn
   await signIn(page, participant, otp);
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole('heading', { name: eventName })).toBeVisible();
+  await expect(page.getByText('Stop the rogue AI.')).toBeVisible();
+
+  // An admin edits the briefing mid-event; the open dashboard shows it on its next 15 s poll.
+  await backend.updateEvent(event.id, { name: eventName, story: 'New orders: the vault has moved.' });
+  await expect(page.getByText('New orders: the vault has moved.')).toBeVisible({ timeout: 25_000 });
+
+  // 7. Back as admin: the one-time password is no longer stored or shown.
+  await signOut(page, participant);
+  await signIn(page, ADMIN_USERNAME, ADMIN_PASSWORD);
+  await openAdminSection(page, 'Users', /\/admin\/users$/);
+  await page.getByPlaceholder('Search users...').fill(participant);
+  await expect(page.getByText('Used (signed in)')).toBeVisible();
+  await expect(page.getByText(otp)).toHaveCount(0);
 });

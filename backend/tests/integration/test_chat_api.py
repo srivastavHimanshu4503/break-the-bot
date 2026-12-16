@@ -258,7 +258,7 @@ async def test_message_at_the_length_limit_is_accepted(
 
 
 async def test_chat_requires_authentication(client: AsyncClient) -> None:
-    assert (await client.post(chat_url(), json={"message": "x"})).status_code == 403
+    assert (await client.post(chat_url(), json={"message": "x"})).status_code == 401
 
 
 # --- Rate limiting ---------------------------------------------------------------------------

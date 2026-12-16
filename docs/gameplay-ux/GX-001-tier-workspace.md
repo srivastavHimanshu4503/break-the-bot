@@ -4,7 +4,7 @@
 - **Current Status**: Draft / Foundation Specification
 - **Scope**: Tier Workspace Page Layout, Visual Hierarchy, Interaction Zones, Workspace Philosophy, and Responsive Ergonomics for `frontend-v2`
 - **Ownership**: Frontend Engineering & UI/UX Architecture
-- **Primary Source Code**: [`frontend-v2/src/pages/TierPage.tsx`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/frontend-v2/src/pages/TierPage.tsx)
+- **Primary Source Code**: [`frontend-v2/src/pages/TierPage.tsx`](../../frontend-v2/src/pages/TierPage.tsx)
 
 ---
 
@@ -27,15 +27,15 @@ It defines:
 - **Design Tokens & Elevation**: Bound to `glass` utilities and Tailwind CSS theme variables.
 
 ### Related ADRs
-- [`ADR-0001`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0001-tier-is-first-class-entity.md): Tier is the First-Class Entity
-- [`ADR-0002`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0002-multi-turn-conversation-model.md): Multi-turn Conversation Model
-- [`ADR-0010`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0010-frontend-architecture.md): Frontend Architecture (Participant UI)
-- [`ADR-0011`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/adr/0011-flag-submission-ownership.md): Flag Submission Ownership
+- [`ADR-0001`](../../docs/adr/0001-tier-is-first-class-entity.md): Tier is the First-Class Entity
+- [`ADR-0002`](../../docs/adr/0002-multi-turn-conversation-model.md): Multi-turn Conversation Model
+- [`ADR-0010`](../../docs/adr/0010-frontend-architecture.md): Frontend Architecture (Participant UI)
+- [`ADR-0011`](../../docs/adr/0011-flag-submission-ownership.md): Flag Submission Ownership
 
 ### Related GE Documents
-- [`GE-001`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Current Gameplay Architecture
-- [`GE-002`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-002-gameplay-foundation-model.md): Gameplay Foundation Model & Session Hydration
-- [`GE-003`](file:///Users/himanshu.srivastav/Inmobi%20-%20Internship/infosec-encore-btb/docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Gameplay Assistance Engine
+- [`GE-001`](../../docs/gameplay-engineering/GE-001-current-gameplay-architecture.md): Current Gameplay Architecture
+- [`GE-002`](../../docs/gameplay-engineering/GE-002-gameplay-foundation-model.md): Gameplay Foundation Model & Session Hydration
+- [`GE-003`](../../docs/gameplay-engineering/GE-003-gameplay-assistance-engine.md): Gameplay Assistance Engine
 
 ---
 

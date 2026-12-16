@@ -4,10 +4,11 @@ import { Link, useLocation } from 'wouter';
 import { glass } from '@/lib/glass';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, LogOut, ChevronDown } from 'lucide-react';
-import * as LucideIcons from 'lucide-react';
-import inmobiLogo from "@assets/InMobi_Glance_Color_1784574486365.png";
+import { themeIcon } from '@/lib/theme-icon';
+import { BrandMark } from '@/components/BrandMark';
 import { eventConfig } from '@/lib/event-config';
 import { getTheme } from '@/lib/theme';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -16,6 +17,7 @@ interface LayoutProps {
 function UserDropdown({ displayName, role, onLogout }: { displayName: string; role: string; onLogout: () => void }) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  useEscapeKey(open, () => setOpen(false));
 
   // Close on outside click
   useEffect(() => {
@@ -69,19 +71,25 @@ function UserDropdown({ displayName, role, onLogout }: { displayName: string; ro
   );
 }
 
+// The theme is fixed at build time (experience pack), so its icon is resolved once here.
+const EventIcon = themeIcon(getTheme(eventConfig.themeId));
+
 export function Layout({ children }: LayoutProps) {
   const { user, logout } = useAuth();
   const [location] = useLocation();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  useEffect(() => { setIsMobileMenuOpen(false); }, [location]);
+  // The menu belongs to the page it was opened on, so navigating away closes it (no effect).
+  const [menuOpenAt, setMenuOpenAt] = useState<string | null>(null);
+  const isMobileMenuOpen = menuOpenAt === location;
+  const setIsMobileMenuOpen = (next: boolean | ((open: boolean) => boolean)) => {
+    const open = typeof next === 'function' ? next(isMobileMenuOpen) : next;
+    setMenuOpenAt(open ? location : null);
+  };
+  useEscapeKey(isMobileMenuOpen, () => setMenuOpenAt(null));
 
   // No header when unauthenticated — handled separately in LoginPage
   if (!user) return <>{children}</>;
 
   const isAdmin = user.role === 'admin';
-  const activeTheme = getTheme(eventConfig.themeId);
-  const EventIcon = (LucideIcons as any)[activeTheme.icon || ''] || LucideIcons.Zap;
 
   const navLinks = isAdmin
     ? [
@@ -111,13 +119,9 @@ export function Layout({ children }: LayoutProps) {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-[68px] flex items-center">
 
-          {/* LEFT — Organization logo */}
+          {/* LEFT — Platform wordmark */}
           <Link href={isAdmin ? '/admin' : '/dashboard'} className="shrink-0 flex items-center group">
-            <img
-              src={inmobiLogo}
-              alt={eventConfig.branding.organizationName}
-              className="h-7 md:h-8 object-contain transition-opacity group-hover:opacity-75"
-            />
+            <BrandMark className="text-sm md:text-base transition-opacity group-hover:opacity-75" />
           </Link>
 
           {/* CENTRE — nav links (desktop) */}
@@ -183,7 +187,7 @@ export function Layout({ children }: LayoutProps) {
             >
               {/* panel header */}
               <div className="flex items-center justify-between p-5 border-b border-theme/[0.15]">
-                <img src={inmobiLogo} alt={eventConfig.branding.organizationName} className="h-6 object-contain" />
+                <BrandMark className="text-sm" />
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2 text-theme font-bold">
                     <EventIcon size={20} />

@@ -4,14 +4,15 @@ import { useLocation } from 'wouter';
 import { motion } from 'framer-motion';
 import { glass } from '@/lib/glass';
 import { scaleIn } from '@/lib/animations';
-import inmobiLogo from "@assets/InMobi_Glance_Color_1784574486365.png";
+import { BrandMark } from '@/components/BrandMark';
 import { eventConfig } from '@/lib/event-config';
 import { getTheme } from '@/lib/theme';
-import * as LucideIcons from 'lucide-react';
+import { themeIcon } from '@/lib/theme-icon';
+
+// The theme is fixed at build time (experience pack), so its icon is resolved once here.
+const EventIcon = themeIcon(getTheme(eventConfig.themeId));
 
 export function LoginPage() {
-  const activeTheme = getTheme(eventConfig.themeId);
-  const EventIcon = (LucideIcons as any)[activeTheme.icon || ''] || LucideIcons.Zap;
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,7 +40,7 @@ export function LoginPage() {
     <div className="min-h-screen flex flex-col">
       {/* ── Logo-only header ── */}
       <header className="w-full flex items-center justify-between px-6 sm:px-10 py-4 border-b border-theme/[0.15]">
-        <img src={inmobiLogo} alt={eventConfig.branding.organizationName} className="h-7 object-contain" />
+        <BrandMark className="text-sm sm:text-base" />
         <div className="flex items-center gap-2 text-theme font-bold bg-theme/10 px-3 py-1.5 rounded-lg border border-theme/20">
           <EventIcon size={20} />
           <span className="text-sm sm:text-base hidden sm:inline">{eventConfig.story.title}</span>

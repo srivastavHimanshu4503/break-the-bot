@@ -6,10 +6,16 @@ import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { LIVE_REFRESH_INTERVAL_MS } from '@/lib/constants';
 import { eventConfig } from '@/lib/event-config';
 
 export function LeaderboardPage() {
-  const leaderboardQuery = useQuery({ queryKey: ['leaderboard'], queryFn: api.leaderboard });
+  // Standings change whenever anyone solves a tier, so refresh while the page is open.
+  const leaderboardQuery = useQuery({
+    queryKey: ['leaderboard'],
+    queryFn: api.leaderboard,
+    refetchInterval: LIVE_REFRESH_INTERVAL_MS,
+  });
   const leaderboard = leaderboardQuery.data;
   const myData = leaderboard?.me;
 

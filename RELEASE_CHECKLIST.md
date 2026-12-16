@@ -1,137 +1,131 @@
 # Break the Bot — Release Checklist
 
-Release-readiness reference for production demos and open-source publishing. This document
-covers the **frontend**; it does not change any backend, API, or gameplay behavior.
+Release-readiness checks for an event or a demo. Covers the supported stack: the FastAPI
+backend and the `frontend-v2` UI ([ADR-0013](docs/adr/0013-frontend-v2-vite-spa.md)).
+
+Work through it top to bottom. Automated gates come first; the manual pass covers what tests
+can't judge (copy, look, feel).
 
 ---
 
-## Environment variables
+## 1. Automated gates (must all be green)
 
-### Frontend (`frontend/.env.local`)
-
-| Variable | Required | Purpose | Example |
-| --- | --- | --- | --- |
-| `BACKEND_INTERNAL_URL` | yes | Server-side URL the BFF uses to reach the backend | `http://backend:8000` (compose) / `http://localhost:8000` (local) |
-| `NEXT_PUBLIC_SITE_URL` | recommended | Public base URL used for absolute Open Graph / canonical metadata | `https://breakthebot.internal` |
-
-`NEXT_PUBLIC_SITE_URL` falls back to `http://localhost:3000` when unset, so builds succeed
-without it — but set it in production so social/link previews resolve correctly.
-
-Backend env (DATABASE_URL, JWT secret, admin bootstrap, model provider, etc.) is documented in
-the repo README / backend `.env.example` and is unchanged by this PR.
+- [ ] CI is green on the release commit: backend unit, backend integration, frontend, docs,
+      and E2E jobs (`.github/workflows/ci.yml`).
+- [ ] Or locally, per [developer guide §12](docs/developer-guide.md#12-automated-tests):
+  - [ ] `backend/`: `python -m pytest`
+  - [ ] `frontend-v2/`: `npm ci && npm test && npm run typecheck && npm run lint && npm run build`
+  - [ ] `tests/e2e/`: `npm test`
+  - [ ] repository root: `python scripts/check_doc_links.py`
+- [ ] `alembic current` on the target database equals the latest migration
+      (`0017_event_experience_and_assets` at the time of writing).
 
 ---
 
-## Build & deploy
+## 2. Configuration
 
-- [ ] `cd frontend && npm ci`
-- [ ] `npm run typecheck` — passes with no errors.
-- [ ] `npm run lint` — no errors.
-- [ ] `npm run build` — completes with no build errors and no blocking warnings.
-- [ ] Confirm the `standalone` output is produced (used by the multi-stage Dockerfile).
-- [ ] `npm run start` (or the Docker image) serves the production build.
-- [ ] Backend reachable at `BACKEND_INTERNAL_URL`; `/api/health` returns OK.
-- [ ] Admin user bootstrapped (see backend docs) before the demo.
+### Backend (`backend/.env` or the environment)
 
-### Production sanity (no console/hydration issues)
+| Variable | Release value |
+|----------|---------------|
+| `ENVIRONMENT` | `production` (turns on the startup safety checks below) |
+| `JWT_SECRET_KEY` | A strong unique secret (`openssl rand -hex 32`). The app **refuses to start** in production with the default. |
+| `DATABASE_URL` | `postgresql+asyncpg://…`; add `?ssl=require` for a hosted database |
+| `CORS_ORIGINS` | Exactly the origin(s) serving `frontend-v2`, e.g. `["https://btb.example.internal"]`. Remove `localhost` entries. Leave `CORS_ORIGIN_REGEX` unset (the default) unless a wildcard origin is really needed. |
+| `LLM_PROVIDER` | `ollama`, `groq`, `deepinfra`, or `fallback`. **Never `scripted`** (the app refuses to start with it in production). |
+| Provider keys | `GROQ_API_KEY` / `DEEPINFRA_API_KEY` as needed; `OLLAMA_BASE_URL` and `OLLAMA_MODEL` for Ollama |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Long enough to cover the event day (default 720) |
+| `CHAT_RATE_LIMIT_REQUESTS` / `_WINDOW_SECONDS` | Default 6 per 60 s per user. The limiter is per process, so with several backend workers the effective limit multiplies. |
 
-- [ ] No red console errors on any page during a full click-through.
-- [ ] No React hydration warnings (dark theme + fonts are applied on the server via the root
-      layout, so first paint matches the client).
-- [ ] Favicon renders (`app/icon.svg`).
-- [ ] `<title>` updates per page (e.g. "Dashboard · Break the Bot", "Tier 3 · Break the Bot").
-- [ ] Link preview (Open Graph/Twitter) shows the title + description. Optional: add a
-      `1200×630` `opengraph-image` for a richer card (see README assets below).
+### Frontend (`frontend-v2`)
+
+| Setting | Notes |
+|---------|-------|
+| `VITE_API_BASE_URL` | Backend URL including `/api/v1`. **Baked in at build time** (Docker build arg), so build one image per environment. |
+
+- [ ] Secrets come from the environment or a secret manager, never from a committed file.
+- [ ] The database password leaked in Git history has been rotated (`todo.md`).
 
 ---
 
-## Final manual QA checklist
+## 3. Build and deploy
+
+- [ ] Backend image builds: `docker build backend`.
+- [ ] Frontend image builds with the right API URL:
+      `docker build --build-arg VITE_API_BASE_URL=https://<api-host>/api/v1 frontend-v2`.
+- [ ] Migrations run as a separate step before the backend starts
+      (`alembic upgrade head`; the compose `migrate` service does this).
+- [ ] `GET /healthz` returns 200 and `GET /readyz` returns 200 with `{"postgres":"ok"}`.
+- [ ] Exactly one admin exists: `python scripts/create_admin.py --username <admin> --password <…>`.
+- [ ] With Ollama: the model in `OLLAMA_MODEL` is pulled and a test chat succeeds.
+      With hosted providers: a test chat succeeds and returns the expected model name.
+
+---
+
+## 4. Event setup (admin UI)
+
+- [ ] **Users:** each participant created with **Add Participant**; one-time passwords handed
+      out. The list shows each password until that participant's first sign-in, then
+      "Used (signed in)".
+- [ ] **Events:** event created with its mission briefing; still `draft`.
+- [ ] **Tiers:** every tier has an order, base points, objective, system prompt, and a flag.
+      The flag is not written in the objective text.
+- [ ] **Hints:** each hint's penalty is intended; hints are revealed in order.
+- [ ] Walk through every tier once as a test participant and confirm the flag is
+      obtainable. Then **Restart** the event to clear the test progress.
+- [ ] **Activate** the event when play starts. A live event can't be deleted; End it first.
+
+---
+
+## 5. Manual QA pass
 
 ### Authentication
-- [ ] `/login` renders as a centered card; tab order Username → Password → Sign in.
-- [ ] Invalid credentials show "Invalid username or password."; disabled/locked shows the 403 copy.
-- [ ] Successful login routes by role (admin → `/admin`, participant → `/dashboard`).
-- [ ] Visiting a protected route while logged out redirects to `/login?next=…` and returns after login.
-- [ ] Log out clears the session and returns to `/login`.
+- [ ] Login: username and password fields, submit with Enter; a wrong password shows
+      "Invalid username or password."
+- [ ] Admin lands on `/admin`, participant on `/dashboard`.
+- [ ] Signed out, any protected URL goes to `/login`; a participant opening `/admin/*` lands on
+      `/dashboard`.
+- [ ] Sign out (user menu → Sign out) returns to `/login`.
 
-### Admin flow
-- [ ] Dashboard: StatGrid (Participants, Active event, Ranked players, Average score), leaderboard
-      preview, Quick actions navigate correctly.
-- [ ] Users: create participant → one-time-password dialog appears once; list refreshes; empty state
-      shows with a create action.
-- [ ] Events: create (panel toggles + collapses on success); filter slot renders (visual only);
-      Activate / End / Restart / Edit all work; empty state with create action.
-- [ ] Event detail: dominant title + status badge + dates; StatGrid (Tiers / Hints / Base points);
-      add tier (toggles), add hint, edit tier; empty state when no tiers.
+### Participant journey
+- [ ] Dashboard shows the live event name and briefing; **ENTER MISSION** opens the prologue.
+- [ ] Edit the live event's story in admin Events; an open participant dashboard shows the new
+      briefing within about 15 seconds, without a reload.
+- [ ] Prologue: slides advance with Next / Previous and arrow keys; **Skip Intro** or
+      **BEGIN MISSION** enrolls and opens tier 1.
+- [ ] Tier workspace: chat sends with Enter; the assistant replies; the 10-second cooldown
+      disables Send but keeps the input editable.
+- [ ] Intel (hints): locked hints explain why; **Decrypt** reveals the text and lowers the
+      potential points.
+- [ ] Flag: a wrong flag shows **INVALID FLAG**; the correct flag shows **FLAG ACCEPTED**,
+      locks the workspace, and unlocks the next tier on the dashboard. Ctrl+Enter submits.
+- [ ] Leaderboard: your row and score are correct, and another player's solve appears within
+      about 15 seconds without reloading.
+- [ ] Profile: changing the alias updates the name shown on the leaderboard; a taken alias
+      is refused.
 
-### Participant flow
-- [ ] Not enrolled: EventCard → "Enter competition"; briefing shown when the event has a story,
-      otherwise straight to the current tier.
-- [ ] Mission briefing: readable story, metadata, "Begin mission" resumes at the current tier.
-- [ ] Dashboard: StatGrid (Current tier, Points, Rank, Tiers unlocked), dominant Current Objective
-      with "Continue mission", tier grid, leaderboard preview.
-- [ ] Tier: order is Objective → Chat → Submit flag → Hints → Progress → Navigation.
+### Admin
+- [ ] Overview counts (users, events, active events, leaderboard rows) look right.
+- [ ] Events: Edit, Activate, End, Restart (with confirmation), Delete (not shown while live).
+- [ ] Tiers: event selector, Add Tier, Edit, link to Hints; Hints: add, edit, delete.
 
-### Chat
-- [ ] Messages send/receive; auto-scroll to newest; thinking indicator shows while awaiting.
-- [ ] Retry works on a 502/503; the composer disables while a request is in flight.
+### Resilience
+- [ ] Stopping the model server makes chat show an error while the message is kept; chat works
+      again once the server is back.
+- [ ] Reloading any page keeps the session and restores the tier conversation.
+- [ ] An unknown URL shows the not-found screen.
 
-### Hints
-- [ ] Hints show Locked / Available / Revealed via StatusBadge; sequential gating enforced.
-- [ ] Reveal opens the confirmation dialog with the penalty; Escape/scrim/Cancel close it; error
-      keeps it open.
-
-### Leaderboard & scoring
-- [ ] Standings poll (~15s) while the tab is active; your row is highlighted; "Your rank / points"
-      StatCards show when ranked.
-- [ ] Solving a tier updates score and unlocks the next tier (SolvedBanner + Progress).
-
-### Empty / error / loading states
-- [ ] Every list (users, events, tiers, leaderboard) has an EmptyState explaining what happened
-      and what to do next — no blank screens.
-- [ ] 404 (unknown route) shows the shared not-found page; a thrown error shows the error boundary
-      with Retry; both offer a way home.
-- [ ] Loading states use LoadingSkeleton / Spinner — no ad-hoc spinners.
-
-### Responsive (desktop / large laptop / small laptop / tablet)
-- [ ] StatGrids collapse 4 → 2 → 1; tables scroll horizontally instead of overflowing.
-- [ ] Header, admin nav, and action bars wrap cleanly; dialogs stay centered and scroll internally.
-- [ ] Chat window keeps its height; no clipped or overlapping content.
-
-### Accessibility
-- [ ] Exactly one `<main>` landmark per page.
-- [ ] Keyboard-only pass through admin + participant flows; visible focus ring on every control.
-- [ ] Escape closes all dialogs; focus moves into the dialog on open.
-- [ ] Loading and errors are announced (`aria-busy` / `aria-live` / `role="status"` / `role="alert"`).
-- [ ] Heading order is logical (h1 page title → h2 sections → h3 card titles).
+### Look and access
+- [ ] No console errors during a full click-through.
+- [ ] Layout holds at desktop and laptop widths; tables and the tier workspace don't clip.
+- [ ] Keyboard-only: every control reachable with a visible focus ring; Escape closes every
+      dialog, the mobile menu, and the user menu.
 
 ---
 
-## README asset suggestions
+## 6. After the event
 
-Recommended captures to embed in the repo README (place under `docs/assets/`):
-
-**Screenshots (PNG, dark theme):**
-- `admin-dashboard.png` — StatGrid + leaderboard preview.
-- `admin-event-detail.png` — event header + tier authoring.
-- `participant-dashboard.png` — Current Objective + StatGrid.
-- `tier-chat.png` — the tier page mid-conversation with the bot.
-- `leaderboard.png` — live standings with a highlighted row.
-- `mission-briefing.png` — the briefing screen.
-
-**GIFs (short, ≤10s, place under `docs/assets/`):**
-- `solve-a-tier.gif` — chat → find flag → submit → SolvedBanner → next tier unlocks.
-- `reveal-hint.gif` — hint states + the reveal confirmation dialog.
-- `admin-create-event.gif` — create event → add tier → activate.
-
-**Diagrams:**
-- `architecture.svg` — Next.js (App Router) → BFF route handlers → FastAPI backend → Postgres,
-  with the httpOnly-cookie auth boundary highlighted.
-- `request-flow.svg` — a chat/solve request from browser → BFF → backend use case → DB.
-- `design-system.svg` — token layer → primitives (Button/Card/Table/Dialog/…) → composed pages,
-  showing how one `--radius`/color change propagates app-wide.
-
-**Suggested `og-image` (optional, richer link previews):**
-- A `1200×630` PNG with the product name, one-line tagline, and the neutral dark palette. Drop it
-  in as `frontend/app/opengraph-image.png` (Next auto-wires the meta tags) or reference it from
-  `openGraph.images` in `app/layout.tsx`.
+- [ ] **End** the event so the leaderboard freezes.
+- [ ] Export results if needed (no export feature yet: query `tier_completions` and the
+      leaderboard SQL in [developer guide §8.8](docs/developer-guide.md#88-leaderboard-milestone-07--read-model)).
+- [ ] Rotate `JWT_SECRET_KEY` if tokens should stop working immediately.

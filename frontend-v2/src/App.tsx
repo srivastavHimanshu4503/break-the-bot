@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react';
 import { Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
-import { AuthProvider, useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth';
+import { AuthProvider } from '@/lib/AuthProvider';
 import { Layout } from '@/components/Layout';
-import { InteractiveBackground } from '@/components/InteractiveBackground';
 import { ToastProvider } from '@/components/ToastProvider';
 
 import { LoginPage } from '@/pages/LoginPage';
@@ -19,7 +19,7 @@ import { AdminHintsPage } from '@/pages/admin/AdminHintsPage';
 import { BuriedPage } from '@/pages/BuriedPage';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 
-function Router() {
+export function Router() {
   const { user, isLoading } = useAuth();
   const [location, setLocation] = useLocation();
 
@@ -34,7 +34,13 @@ function Router() {
 
   return (
     <Layout>
-      <Switch>
+      {/*
+        Pass the location explicitly. Layout animates page changes with AnimatePresence keyed by
+        location, which keeps the exiting wrapper (and this element) on screen during its fade-out.
+        With an explicit location, that wrapper keeps rendering the page it was showing. Without
+        it, Switch would read the new location there and mount the destination page twice.
+      */}
+      <Switch location={location}>
         <Route path="/login" component={LoginPage} />
         <Route path="/buried" component={BuriedPage} />
         

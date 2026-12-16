@@ -124,6 +124,23 @@ describe('useChatCooldown', () => {
     expect(sessionStorage.getItem(COOLDOWN_STORAGE_KEY)).toBeNull();
   });
 
+  it('keeps counting down when sessionStorage is unavailable', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('storage disabled');
+    });
+    const { result } = renderHook(() => useChatCooldown(3));
+
+    act(() => result.current.handleSuccess());
+
+    expect(result.current.state).toBe('COOLDOWN');
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(result.current.state).toBe('COOLDOWN');
+    expect(result.current.secondsLeft).toBe(2);
+    act(() => vi.advanceTimersByTime(2_000));
+    expect(result.current.state).toBe('READY');
+    setItem.mockRestore();
+  });
+
   it('honors a custom duration', () => {
     const { result } = renderHook(() => useChatCooldown(3));
     act(() => result.current.handleSuccess());

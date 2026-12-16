@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Lightbulb, Plus, Pencil, X, Trash2, ArrowLeft } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useToast } from '@/components/ToastProvider';
+import { useToast } from '@/components/toast-context';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useRoute, useLocation } from 'wouter';
 import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
@@ -114,6 +115,7 @@ export function AdminHintsPage() {
     setHintPenalty('15');
     setError('');
   };
+  useEscapeKey(formOpen, closeForm);
 
   if (tierQuery.isLoading) {
     return <div className="text-white/40 font-mono p-8 text-center">LOADING_TIER...</div>;
@@ -240,7 +242,8 @@ export function AdminHintsPage() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  editingHint ? updateHint.mutate() : addHint.mutate();
+                  if (editingHint) updateHint.mutate();
+                  else addHint.mutate();
                 }}
                 className="space-y-6"
               >

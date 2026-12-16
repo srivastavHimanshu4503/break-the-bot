@@ -6,12 +6,11 @@ import { ui } from './copy';
 /**
  * Wait until a client-side navigation has fully settled.
  *
- * Known app behavior (reported in T.5): Layout's page transition
- * (`AnimatePresence mode="wait"` keyed by location) first renders the new page inside the
- * exiting wrapper, then mounts it again in a fresh wrapper once the exit animation ends,
- * about 0.5 s after the URL changes. Anything typed during that window is lost and the page
- * refetches. `waitForLoadState` can't detect this, because a single-page app never fires a
- * new load event.
+ * Layout fades pages in and out on navigation. Interacting with a page while it is still
+ * animating in can hit moving or overlapping elements. (Until the fix in `App.tsx`, the page
+ * was also mounted twice during this window, which discarded typed input; a regression test
+ * in `participant-journey.spec.ts` now types without settling.) `waitForLoadState` can't
+ * detect this, because a single-page app never fires a new load event.
  *
  * The check: the page wrapper (`main > div`) is fully opaque and has been the same DOM node,
  * for the same URL, for 300 ms. The exiting wrapper is fading out, so it never qualifies.

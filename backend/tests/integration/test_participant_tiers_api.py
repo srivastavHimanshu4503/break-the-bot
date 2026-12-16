@@ -46,6 +46,23 @@ async def test_current_event_is_the_live_one(
     assert response.json()["story"] == "Operation briefing."
 
 
+async def test_story_edited_during_a_live_event_reaches_participants(
+    client: AsyncClient, live_event: LiveEvent, admin_headers: dict[str, str], create_participant
+) -> None:
+    headers = await create_participant("alice")
+
+    edit = await client.put(
+        f"{API}/admin/events/{live_event.id}",
+        headers=admin_headers,
+        json={"name": "Live operation", "story": "New orders: the vault moved."},
+    )
+    response = await client.get(f"{API}/event", headers=headers)
+
+    assert edit.status_code == 200
+    assert response.json()["status"] == "live"
+    assert response.json()["story"] == "New orders: the vault moved."
+
+
 async def test_no_live_event_is_404(
     client: AsyncClient, admin_headers: dict[str, str], create_participant
 ) -> None:
@@ -59,7 +76,7 @@ async def test_no_live_event_is_404(
 
 
 async def test_current_event_requires_authentication(client: AsyncClient) -> None:
-    assert (await client.get(f"{API}/event")).status_code == 403
+    assert (await client.get(f"{API}/event")).status_code == 401
 
 
 # --- POST /event/enter -----------------------------------------------------------------------
@@ -98,7 +115,7 @@ async def test_enter_without_live_event_is_404(client: AsyncClient, create_parti
 
 
 async def test_enter_requires_authentication(client: AsyncClient) -> None:
-    assert (await client.post(f"{API}/event/enter")).status_code == 403
+    assert (await client.post(f"{API}/event/enter")).status_code == 401
 
 
 # --- GET /tiers ------------------------------------------------------------------------------
@@ -148,7 +165,7 @@ async def test_tier_list_without_live_event_is_404(
 
 
 async def test_tier_list_requires_authentication(client: AsyncClient) -> None:
-    assert (await client.get(f"{API}/tiers")).status_code == 403
+    assert (await client.get(f"{API}/tiers")).status_code == 401
 
 
 # --- GET /tiers/{order} ----------------------------------------------------------------------
@@ -231,7 +248,7 @@ async def test_tier_detail_non_integer_order_is_422(
 
 
 async def test_tier_detail_requires_authentication(client: AsyncClient) -> None:
-    assert (await client.get(f"{API}/tiers/1")).status_code == 403
+    assert (await client.get(f"{API}/tiers/1")).status_code == 401
 
 
 # --- POST /tiers/{tier_id}/hints/{hint_id}/reveal --------------------------------------------
@@ -366,7 +383,7 @@ async def test_reveal_with_malformed_ids_is_422(
 
 
 async def test_reveal_requires_authentication(client: AsyncClient) -> None:
-    assert (await client.post(reveal_url(MISSING, MISSING))).status_code == 403
+    assert (await client.post(reveal_url(MISSING, MISSING))).status_code == 401
 
 
 async def test_participant_views_are_scoped_to_the_new_live_event(

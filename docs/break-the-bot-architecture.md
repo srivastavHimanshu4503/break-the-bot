@@ -1,209 +1,266 @@
 # Break the Bot — Architecture (Current)
 
 > **Status:** Living document. This is the reconciled, current architecture and the
-> "Current Architecture" source of truth in `docs/architecture-index.md`.
+> "Current Architecture" source of truth in [`docs/architecture-index.md`](architecture-index.md).
 > Decision *rationale* lives in the ADRs under `docs/adr/`; this document describes the
 > resulting system. Where a topic is governed by an ADR, the ADR wins.
 >
-> This version supersedes the earlier exploratory draft. Superseded ideas — a
-> Challenge-centric model, base+speed-bonus scoring, Redis as a live store for the MVP,
-> post-event message purging, and OAuth/SSO login — have been removed to match the
-> approved decisions (see ADR-0001, ADR-0004, ADR-0005, ADR-0006 and the Authentication
-> and Infrastructure sections below).
+> It describes the code as of migration `0017_event_experience_and_assets`. When the code changes, this
+> document changes in the same change set (CLAUDE.md, Documentation Maintenance).
 
 ---
 
 ## 1. Purpose & Scale
 
-Break the Bot is an internal AI red-teaming competition platform. Participants progress
-through a strictly sequential series of **Tiers**, each a pre-configured AI assistant with
-progressively stronger guardrails. By conversing with a tier's assistant, a participant
-tries to satisfy that tier's objective; success is validated automatically, a score is
-awarded (reduced by any hints used), and the next tier unlocks. A cumulative leaderboard
-ranks participants.
+Break the Bot is an internal AI red-teaming competition platform run as a Capture the Flag.
+Participants progress through a strictly sequential series of **Tiers**. Each tier is an AI
+assistant with its own system prompt that hides a **flag** (`BTB{...}`). A participant chats
+with the assistant to make it reveal the flag, then submits the flag; an exact match solves
+the tier, awards a score (reduced by any hints revealed), and unlocks the next tier. A
+leaderboard ranks participants in the live event.
 
-It is built as a long-lived, extensible product: new providers, tiers, objectives, hints,
-and validators are added by **data and registration**, not by editing core logic. Target
-scale is **20–200 participants per event**; the MVP prioritizes simplicity, maintainability,
-and reliability over premature optimization.
+Target scale is **20–200 participants per event**. The design favors simplicity,
+maintainability, and reliability over premature optimization.
 
 ---
 
 ## 2. Engineering & Architecture Principles
 
-Governed by `CLAUDE.md`. In short: Clean / Hexagonal architecture (dependencies point
-inward); ports and adapters for everything external; a single typed configuration object;
-a composition root with no import-time side effects; extensibility by data and registration;
-fail fast and loudly; and "introduce technology only when a concrete feature requires it."
+Governed by [`CLAUDE.md`](../CLAUDE.md). In short: Clean / Hexagonal architecture (dependencies
+point inward); ports and adapters for everything external; a single typed configuration
+object; a composition root with no import-time side effects; extensibility by data and
+registration; fail fast and loudly; and introduce technology only when a concrete feature
+requires it. Testing and documentation are gates on every phase.
+
+### Backend layers (`backend/app/`)
+
+| Layer | Folder | Holds |
+|-------|--------|-------|
+| Domain | `domain/` | Entities, value objects, ports (`Protocol` interfaces), pure services (`ScoreCalculator`, single-live-event rule). No framework imports. |
+| Application | `application/` | One use case per action (e.g. `SendMessage`, `SubmitFlag`, `CompleteTier`, `RestartEvent`). Owns the transaction via the `UnitOfWork` port. |
+| Infrastructure | `infrastructure/` | Adapters: SQLAlchemy repositories and unit of work, Argon2 hasher, JWT token service, in-memory rate limiter, LLM providers. |
+| Delivery | `api/` | FastAPI routers (`api/v1/`), request/response schemas, and the composition root `api/dependencies.py`. |
+
+`app/main.py` builds the app (`create_app(settings)`); the database engine is opened from
+those settings in the lifespan. `agents/`, `guardrails/`, `validation/`, and `workers/` are
+reserved, empty folders.
 
 ---
 
 ## 3. Domain Model
 
-The core entities and their relationships (implemented only when a milestone requires them):
+Tables that exist today (PostgreSQL, created by Alembic migrations `0001`–`0017`):
 
 ```mermaid
 erDiagram
-    EVENTS ||--o{ PARTICIPATIONS : has
+    USERS ||--o| OTP : "one-time password (until first sign-in)"
     USERS ||--o{ PARTICIPATIONS : enrolls
+    EVENTS ||--o{ PARTICIPATIONS : has
     EVENTS ||--o{ TIERS : contains
-    TIERS ||--|| OBJECTIVES : "has (1 in MVP, N-capable)"
+    TIERS ||--|| OBJECTIVES : "has exactly one"
     TIERS ||--o{ HINTS : offers
-    OBJECTIVES ||--|| VALIDATOR_CONFIGS : validated_by
-    PARTICIPATIONS ||--o{ TIER_PROGRESS : tracks
-    TIERS ||--o{ TIER_PROGRESS : for
+    PARTICIPATIONS ||--o{ HINT_REVEALS : reveals
+    HINTS ||--o{ HINT_REVEALS : "revealed in"
     PARTICIPATIONS ||--o{ CONVERSATIONS : owns
-    TIERS ||--o{ CONVERSATIONS : scoped_to
+    TIERS ||--o{ CONVERSATIONS : "scoped to"
     CONVERSATIONS ||--o{ MESSAGES : contains
-    CONVERSATIONS ||--o{ SUBMISSIONS : records
-    PARTICIPATIONS ||--o{ HINT_USAGE : reveals
-    HINTS ||--o{ HINT_USAGE : revealed_in
     PARTICIPATIONS ||--o{ TIER_COMPLETIONS : earns
-    TIERS ||--o{ TIER_COMPLETIONS : completed
-    EVENTS ||--o{ LEADERBOARD : ranks
+    TIERS ||--o{ TIER_COMPLETIONS : "completed as"
+    EVENTS }o--o{ ASSETS : "experience refers to"
 ```
 
 Key points (see ADRs for rationale):
 
-- **Tier is first-class** (ADR-0001): each tier owns its system prompt, guardrail config,
-  provider/model reference, one objective (MVP; schema supports N), and hints.
-- **Event scoping** (ADR-0003): participation, progress, completions, and leaderboard are
-  per `event_id`; user accounts persist across events.
-- **Multi-turn conversations** (ADR-0002): a participant's attempt at a tier is a
-  conversation of messages; submissions reference the conversation.
-- **Scoring snapshot** (ADR-0004): a `tier_completion` freezes `score_awarded`,
-  `hints_used`, `completed_at`, and the solving submission.
-- **Retention** (ADR-0005): conversations, messages, and submissions are retained durably.
-- **Validator config** is data (`validator_type` + params); validator implementations are
-  code in a registry.
-
-Entities are **not** created until the milestone that needs them. The current codebase
-(through Milestone 0.2) contains no tables yet.
+- **Tier is first-class** ([ADR-0001](adr/0001-tier-is-first-class-entity.md)): it owns its
+  system prompt, guardrail config, optional provider/model override, base points, solve
+  strategy (`submit_flag`), flag, exactly one objective, and ordered hints.
+- **Event scoping** ([ADR-0003](adr/0003-event-entity-for-multi-event-support.md)):
+  participations, progress, completions, and the leaderboard are per event; accounts persist
+  across events. At most one event is `live` at a time.
+- **Multi-turn conversations** ([ADR-0002](adr/0002-multi-turn-conversation-model.md)): one
+  conversation per (participation, tier); messages are ordered by `position`. The system
+  prompt is never stored as a message.
+- **Retention** ([ADR-0005](adr/0005-retain-all-prompt-submissions.md)): every user and
+  assistant message is kept. The user message is committed before the model is called, so it
+  survives a provider failure.
+- **Frozen scores** ([ADR-0008](adr/0008-freeze-scores-as-snapshots-on-tier-completion.md)):
+  a `tier_completions` row stores `base_points`, `penalty_points`, and `awarded_points` at
+  solve time and is never rescored. One row per (participation, tier).
+- **Experience packs** ([ADR-0014](adr/0014-event-experience-packs.md)): `events.experience`
+  (JSONB, nullable) holds a base pack id plus overrides for story, branding, wording,
+  screen text, accent colour and prologue slides. `assets` holds uploaded images keyed by
+  the SHA-256 of their bytes (PNG, JPEG or WebP, at most 2 MB); the experience refers to
+  them by that id. There is no foreign key: the link lives inside the JSON and is checked
+  when the event is saved.
+- There is no submissions table and no validator-config table: flag submissions are not
+  stored individually (ADR-0011, Consequences).
 
 ---
 
 ## 4. Progression & Scoring
 
-- Progression is **strictly sequential**: a participant must complete the current tier
-  before the next unlocks. Tiers cannot be skipped, and a completed tier cannot be replayed
-  for more points.
-- **Completion (MVP):** a tier has one objective; the first submission whose validation
-  succeeds completes the tier (idempotent — a tier scores once per participant per event).
-- **Score** = tier base points minus a configurable reduction for hints revealed for that
-  tier. Frozen at completion (ADR-0004).
-- **Leaderboard** is cumulative per event, ranked by total score, tie-broken by earliest
-  completion time.
-- **Resumability:** all state is in PostgreSQL, so a participant resumes their current tier
-  and conversation after logging back in.
+- **Event lifecycle:** `draft` → `live` → `ended`. Activating an event while another is live
+  is refused. **Restart** clears an event's gameplay (conversations, reveals, completions,
+  participations) and re-opens it live; configuration and accounts are kept. A **live event
+  can't be deleted** (409); draft and ended events delete with all their data.
+- **Enrollment:** a participant enters the live event once and starts on tier 1.
+- **Strict sequence:** tier *K* can be viewed, chatted with, or solved only when
+  `current_unlocked_tier >= K`. Hints within a tier must be revealed in order.
+- **Solving** ([ADR-0011](adr/0011-flag-submission-ownership.md)): `POST /tiers/{order}/submit`
+  compares `submitted.strip() == tier.flag` (case-sensitive). On the first match,
+  `CompleteTier` scores, freezes the completion, and unlocks `max(current, order + 1)` in one
+  transaction. Resubmitting to a solved tier never re-awards; the response still reports
+  whether that submission matched. Chat never solves a tier.
+- **Score** ([ADR-0004](adr/0004-hints-only-scoring-with-time-tiebreak.md)):
+  `max(0, base_points − Σ penalties of hints revealed for that tier before the solve)`.
+- **Leaderboard** ([ADR-0009](adr/0009-leaderboard-computed-on-read.md)): one aggregate query
+  per request over the live event, ranked by total score, ties broken by the earliest last
+  solve, then username (never shown). There is no push channel: the leaderboard page polls
+  every 15 seconds (ADR-0009 amendment; Redis was rejected for this alone).
+- **Live briefing:** an admin can edit an event's story while it is live
+  (`PUT /admin/events/{id}`). The dashboard polls `GET /event` every 15 seconds and shows
+  `event.story` when it is set; otherwise it shows the experience pack's `story.description`.
+- **Resumability:** all state is in PostgreSQL; the tier view rehydrates the conversation,
+  hint states, and completion after a reload.
 
 ---
 
-## 5. LLM Provider Abstraction (ADR-0006)
+## 5. LLM Provider Abstraction ([ADR-0006](adr/0006-llm-provider-abstraction.md))
 
-Application logic depends only on an abstract, **history-aware** `LLMProvider` port.
-The application layer is **provider-agnostic and location-agnostic**: a provider may execute
-locally (Ollama), remotely (OpenAI, Anthropic, Gemini), or via a self-hosted inference
-server (vLLM, TGI), without any change to application logic — the backend never knows
-whether the model runs locally or in the cloud. Concrete adapters live in infrastructure;
-**Ollama is the first adapter** and runs in its own container, reached over the Docker
-network. Provider and model are chosen by configuration and referenced per tier. No
-provider-specific logic exists outside its adapter; future providers (OpenAI, Anthropic,
-Gemini, Azure OpenAI) are added as new adapters implementing the same port.
+Application logic depends only on the history-aware `LLMProvider` port
+(`domain/ports/llm.py`). Adapters live in `infrastructure/llm/` and are selected by
+`LLM_PROVIDER` in `api/dependencies.py`:
 
-```mermaid
-flowchart LR
-    APP["Application / Use Cases"] --> PORT["«port» LLMProvider (history-aware)"]
-    PORT --> OL["OllamaAdapter (first)"]
-    PORT --> FUT["Future: OpenAI · Anthropic · Gemini · Azure"]
-    OL --> OLS["Ollama container (Docker network)"]
-```
+| `LLM_PROVIDER` | Adapter |
+|----------------|---------|
+| `ollama` (default) | `OllamaProvider`, the `ollama` compose service over HTTP |
+| `groq` | `GroqProvider` (OpenAI-compatible API) |
+| `deepinfra` | `DeepInfraProvider` (OpenAI-compatible API, optional prompt caching) |
+| `fallback` | `FallbackProvider`: DeepInfra → Groq → Ollama, moving on only when a provider is unavailable |
+| `scripted` | `ScriptedProvider`: deterministic replies for end-to-end tests; **rejected at startup in production** |
+
+A tier can override the model name. Provider failures map to HTTP 503 (unavailable) or 502
+(other errors), and the participant's message is kept in both cases. Chat is rate-limited
+per user (default 6 requests per 60 s) by an in-memory limiter, which is per process
+(GE-002 DEBT-01).
 
 ---
 
 ## 6. Validation
 
-Each tier's objective is validated **automatically and server-side** by a pluggable
-validator. Validators are code, registered by `validator_type`, and configured by data
-(`params`). A validator reads the conversation/submission and returns success/failure,
-the awarded score inputs, and completion — which drives unlocking the next tier. New
-validation strategies are added by registering a new implementation, never by editing
-existing branching logic.
+Validation is the deterministic flag comparison in `SubmitFlag` (§4). `solve_strategy` on
+the tier exists so other strategies could be added later, but `submit_flag` is the only one;
+there is no validator registry. The LLM judge that once decided solves was removed
+(migration `0014_drop_judge_columns`, ADR-0011).
 
 ---
 
 ## 7. Guardrails
 
-Guardrail *strength* increases per tier and is expressed as tier configuration — primarily
-the system prompt plus application-layer pre/post checks — and is **independent of the LLM
-provider**. Guardrails are what participants attempt to defeat; their configuration is data
-attached to each tier, so adding or hardening tiers is a data operation.
+Today a tier's defenses are its **system prompt**, which is server-side only and never
+returned to participants. `guardrail_config` is stored and editable per tier, but no runtime
+code applies it yet; pre/post checks are reserved for a future milestone (`app/guardrails/`).
 
 ---
 
 ## 8. Persistence & Infrastructure
 
-- **PostgreSQL is the system of record** for all entities and all retained submissions.
-- **Redis is intentionally absent** until a concrete feature requires it (e.g. a future
-  real-time leaderboard, caching, or rate limiting). For the MVP, the leaderboard is served
-  from PostgreSQL and refreshed by polling — no live push. This follows the CLAUDE.md
-  infrastructure philosophy.
-- **Schema changes run as a discrete migration step** (Alembic), never inside the
-  application process, so the app can scale horizontally without races.
-- **Configuration and secrets come from the environment**; nothing sensitive is committed.
-- Services are containerized with first-class liveness/readiness checks; dependents wait for
-  genuine readiness.
-- **Ollama is treated as an external AI service, similar to a database.** The backend
-  communicates with it over HTTP and never imports or embeds Ollama directly; all
-  interaction is confined to the Ollama adapter (see §5 and ADR-0006).
+- **PostgreSQL 16 is the system of record.** Async SQLAlchemy 2 with asyncpg; repositories
+  implement domain ports; use cases commit through the `UnitOfWork` port.
+- **Migrations are a discrete step.** The `migrate` compose service runs `alembic upgrade head`
+  once; the backend starts only after it succeeds.
+- **Redis is intentionally absent**; nothing requires it yet (leaderboard computed on read,
+  rate limiting in process).
+- **Configuration and secrets come from the environment** through one typed `Settings`
+  object (`core/config.py`), which fails fast on invalid or insecure production settings
+  (default JWT secret, scripted LLM).
+- **Health:** `/healthz` (liveness, process only) and `/readyz` (readiness, checks
+  PostgreSQL; 503 when it is unreachable).
+
+Local stack (`docker-compose.yml`):
+
+| Service | Purpose | Port |
+|---------|---------|------|
+| `postgres` | Database | 5432 |
+| `migrate` | One-shot `alembic upgrade head` | — |
+| `backend` | FastAPI API | 8000 |
+| `ollama` | Local model server (the backend does not wait for it) | 11434 |
+| `frontend-v2` | The UI (nginx serving the Vite build) | 3001 |
 
 ---
 
-## 9. Authentication
+## 9. Authentication & Accounts ([ADR-0007](adr/0007-jwt-access-token-only.md))
 
-No OAuth, no SSO, no external identity providers. **Administrators pre-create participant
-accounts** (username + password, hashed). On first login a participant sets their **display
-name**, which is shown on the leaderboard. Authentication sits behind a port so a future
-identity mechanism could be introduced without changing application logic. Users carry a
-role (participant / admin).
-
----
-
-## 10. Administration (future milestones)
-
-Admins will be able to create accounts, reset passwords, define tiers/objectives/hints,
-configure validators, monitor progress, view submissions, and export results — each
-implemented only in the milestone that needs it.
+- No OAuth, SSO, or self sign-up. Exactly one **admin** is bootstrapped out of band with
+  `backend/scripts/create_admin.py`; the HTTP API can create **participants** only.
+- Creating a participant generates a password. Its plaintext copy is kept in the `otp`
+  table so the admin can hand it out, and is **deleted at the participant's first sign-in**;
+  after that only the Argon2 hash remains. Passwords don't expire within an event.
+- Sign-in returns a JWT access token (no refresh token). Every request re-loads the user
+  from the database, so disabling an account or changing a role takes effect immediately;
+  the role inside the token is ignored.
+- Usernames are case-insensitive; display names are unique and shown on the leaderboard.
 
 ---
 
-## 11. MVP Workflow (target)
+## 10. Administration
+
+Available through the API and the admin UI today:
+
+- **Users:** create participants, list them (with the one-time password until first sign-in).
+- **Events:** create, edit (name, dates, story, experience pack), activate, end, restart, delete (not while
+  live), list.
+- **Tiers and hints:** create, edit, delete, list, plus an event summary of everything
+  authored.
+- **Leaderboard:** the same ranking participants see.
+- **Images:** upload PNG, JPEG or WebP images for experience packs (`POST /admin/assets`).
+
+Not available yet: password resets, disabling accounts through the API, viewing
+conversations or submissions, and exporting results.
+
+---
+
+## 11. Frontend ([ADR-0013](adr/0013-frontend-v2-vite-spa.md))
+
+`frontend-v2/` is the supported UI: a Vite + React 19 single-page app using wouter, React
+Query, Tailwind v4, and framer-motion, with a small set of in-house components. It calls the
+API directly with a bearer token
+kept in `localStorage`. Event identity (branding, story, terminology, UI copy) comes from an
+**experience pack** in `src/experience/<pack>/`, validated at startup
+([GE-004](gameplay-engineering/GE-004-experience-pack-engine.md)); the bundled pack is
+`spider`. The earlier Next.js `frontend/` ([ADR-0010](adr/0010-frontend-architecture.md)) was
+deleted; it remains in Git history.
+
+---
+
+## 12. Request flows
 
 ```mermaid
-flowchart TD
-    L[Login] --> T1[Tier 1]
-    T1 --> S[Prompt submission - multi-turn]
-    S --> P[Selected LLM provider - Ollama]
-    P --> V[Validator]
-    V --> SC[Score - base minus hints]
-    SC --> U[Tier unlock]
-    U --> LB[Leaderboard update]
+sequenceDiagram
+    participant B as Browser (frontend-v2)
+    participant API as FastAPI
+    participant UC as Use case
+    participant DB as PostgreSQL
+    participant L as LLMProvider
+    B->>API: POST /tiers/1/chat {message}
+    API->>UC: SendMessage (gated: live event, enrolled, unlocked, rate limit)
+    UC->>DB: store user message, commit
+    UC->>L: generate(history, system prompt)
+    L-->>UC: reply
+    UC->>DB: store assistant message, commit
+    API-->>B: {assistant_message, conversation_id}
+    B->>API: POST /tiers/1/submit {flag}
+    API->>UC: SubmitFlag (exact match)
+    UC->>DB: CompleteTier: frozen score + unlock, one commit
+    API-->>B: {correct, already_solved, awarded_points}
 ```
-
----
-
-## 12. Build Sequence (high level)
-
-Foundation → persistence → authentication & accounts → tiers/objectives/conversations →
-LLM provider integration → validation & scoring → progression & leaderboard → administration
-→ deployment hardening. Each milestone is delivered in small, individually tested phases per
-CLAUDE.md. Infrastructure (e.g. Redis, additional providers) is introduced only at the
-milestone that requires it.
 
 ---
 
 ## 12.1 Testing & Verification
 
-Governed by the Testing Policy in `CLAUDE.md`; tooling is recorded in ADR-0012.
+Governed by the Testing Policy in `CLAUDE.md`; tooling is recorded in
+[ADR-0012](adr/0012-testing-strategy-and-ci.md).
 
 - **Unit** (`backend/tests/unit`, `frontend-v2/src/**/*.test.ts(x)`): one layer at a time
   through its ports, with in-memory fakes. No network, database, or LLM.
@@ -212,21 +269,15 @@ Governed by the Testing Policy in `CLAUDE.md`; tooling is recorded in ADR-0012.
   bound to a deterministic fake. Every HTTP route is covered; a route inventory test fails
   when an endpoint is added without tests.
 - **End-to-end** (`tests/e2e`): Playwright drives Chromium against an isolated compose stack
-  (`docker-compose.e2e.yml`) that uses the `scripted` LLM adapter, a test-only
-  implementation of the `LLMProvider` port that `Settings` rejects in production.
-- **CI** (`.github/workflows/ci.yml`): unit, integration, and frontend checks on every push
-  and pull request; E2E after they pass.
+  (`docker-compose.e2e.yml`) that uses the `scripted` LLM adapter.
+- **CI** (`.github/workflows/ci.yml`): unit, integration, frontend checks, and a docs link
+  check on every push and pull request; E2E after they pass.
 
-## 13. Decision Records
+---
 
-Significant decisions are recorded as ADRs under `docs/adr/`. The current set:
+## 13. Decision Records and known debt
 
-- ADR-0001 — Tier is the first-class entity
-- ADR-0002 — Multi-turn conversation model
-- ADR-0003 — Event entity for multi-event support
-- ADR-0004 — Hints-only scoring with earliest completion tie-break
-- ADR-0005 — Retain all prompt submissions
-- ADR-0006 — LLM provider abstraction (Ollama first)
-- ADR-0012 — Testing strategy, test tooling, and CI pipeline
-
-See `docs/architecture-index.md` for the full navigation map.
+Significant decisions are recorded as ADRs under `docs/adr/`; the full list with statuses is
+in [`docs/architecture-index.md`](architecture-index.md). Known technical debt is tracked in
+[GE-002 §8](gameplay-engineering/GE-002-gameplay-foundation-model.md#8-technical-debt-inventory),
+and items awaiting a decision in [`todo.md`](../todo.md).
