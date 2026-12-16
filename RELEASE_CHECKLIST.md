@@ -118,8 +118,8 @@ can't judge (copy, look, feel).
 ### Look and access
 - [ ] No console errors during a full click-through.
 - [ ] Layout holds at desktop and laptop widths; tables and the tier workspace don't clip.
-- [ ] Keyboard-only: every control reachable with a visible focus ring. Known gap: dialogs
-      don't close with Escape yet (tracked in `todo.md`).
+- [ ] Keyboard-only: every control reachable with a visible focus ring; Escape closes every
+      dialog, the mobile menu, and the user menu.
 
 ---
 

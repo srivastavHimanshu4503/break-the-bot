@@ -5,6 +5,7 @@ import { useLocation } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/toast-context';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
 import { api, type AdminTierSummary, type CreateTierPayload, type EventInfo } from '@/lib/api';
@@ -160,6 +161,7 @@ export function AdminTiersPage() {
     setForm(emptyForm);
     setError('');
   };
+  useEscapeKey(tierFormOpen, closeTierForm);
 
 
 

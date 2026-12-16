@@ -21,8 +21,8 @@ This document establishes the accessibility standards, WCAG 2.1 AA compliance ch
 
 ### Dependencies
 - **Hand-built components**: no Radix primitives remain, so keyboard and ARIA behavior must
-  be implemented in each component (for example, dialogs don't close on Escape yet; see
-  `todo.md`).
+  be implemented in each component. Dialogs and menus close on Escape through the shared
+  `useEscapeKey` hook ([`frontend-v2/src/hooks/useEscapeKey.ts`](../../frontend-v2/src/hooks/useEscapeKey.ts)).
 - **Web Content Accessibility Guidelines (WCAG 2.1 AA)**: International standard for web accessibility.
 
 ### Related ADRs
@@ -48,7 +48,11 @@ This document establishes the accessibility standards, WCAG 2.1 AA compliance ch
 ### 4.1 Keyboard Navigation & Focus Order Checklist
 - [ ] Logical `Tab` order: Navigation -> Briefing -> Chat Input -> Send -> Flag Input -> Submit -> Intel Decrypt buttons.
 - [ ] Form submission via `Enter` key without submitting empty payloads.
-- [ ] Modal / Dialog focus trapping and `Escape` key dismissal.
+- [ ] Modal / Dialog focus trapping. (Not implemented: Tab can leave an open dialog.)
+- [x] `Escape` key dismissal: `ConfirmDialog`, the admin Events, Tiers, Hints and Users dialogs,
+      the mobile menu and the user menu all close on Escape (`useEscapeKey`; tested in
+      `useEscapeKey.test.ts`, `ConfirmDialog.test.tsx`, `Layout.test.tsx` and the
+      `admin-authoring` E2E spec).
 <!-- TODO: Document full tab stop sequence and roving tabindex patterns -->
 
 ### 4.2 ARIA Semantics & Live Regions Checklist

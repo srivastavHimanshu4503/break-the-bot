@@ -6,6 +6,7 @@ import { fadeUp, staggerContainer } from '@/lib/animations';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type CreatedParticipant } from '@/lib/api';
 import { useToast } from '@/components/toast-context';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 function formatOtp(value: string) {
   return value.match(/.{1,4}/g)?.join(" ") ?? value;
@@ -34,6 +35,12 @@ export function AdminUsersPage() {
       setNewDisplayName('');
     },
   });
+
+  const closeAddModal = () => {
+    setIsAdding(false);
+    setCreatedParticipant(null);
+  };
+  useEscapeKey(isAdding, closeAddModal);
 
   const handleAddUser = (e: React.FormEvent) => {
     e.preventDefault();
@@ -325,7 +332,7 @@ export function AdminUsersPage() {
                   Add Participant
                 </h2>
                 <button
-                  onClick={() => setIsAdding(false)}
+                  onClick={closeAddModal}
                   className="text-white/40 hover:text-white transition-colors"
                 >
                   <X size={24} />
@@ -383,10 +390,7 @@ export function AdminUsersPage() {
                 <div className="pt-4 flex justify-end gap-3">
                   <button
                     type="button"
-                    onClick={() => {
-                      setIsAdding(false);
-                      setCreatedParticipant(null);
-                    }}
+                    onClick={closeAddModal}
                     className="px-4 py-2 text-white/60 hover:text-white transition-colors"
                   >
                     Cancel

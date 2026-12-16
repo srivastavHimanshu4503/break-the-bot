@@ -41,7 +41,9 @@ test('admin authors and launches an event that a participant can then see', asyn
   const created = page.getByText(new RegExp(`Created ${participant}\\. One Time\\s+Password: (\\S+)`));
   await expect(created).toBeVisible();
   const otp = (await created.textContent())!.match(/Password:\s*(\S+)/)![1];
-  await page.getByRole('button', { name: 'Cancel' }).click();
+  // Escape closes the dialog (keyboard users have no other way out).
+  await page.keyboard.press('Escape');
+  await expect(page.getByPlaceholder('e.g. player5')).toHaveCount(0);
   // Username and display name columns both show it (display name defaults to the username).
   await expect(page.getByText(participant, { exact: true }).first()).toBeVisible();
 
