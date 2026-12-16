@@ -134,7 +134,8 @@ We now have:
 
 - a **monorepo** (one repository holding both backend and frontend),
 - a **FastAPI backend** that starts and answers two "health" requests,
-- a **Next.js frontend** that loads and talks to the backend,
+- a **Next.js frontend** that loads and talks to the backend (later replaced by the Vite +
+  React `frontend-v2/`, and the Next.js `frontend/` was deleted; see ADR-0013),
 - **Docker** + **Docker Compose** so the whole thing starts with one command,
 - typed **configuration** and structured **logging**,
 - empty, clearly-named folders reserving space for future layers.

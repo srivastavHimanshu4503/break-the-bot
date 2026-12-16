@@ -1,6 +1,7 @@
 # Docker Compose.
-# Services that exist today: postgres (DB), backend (FastAPI), frontend (Next.js).
-# Redis, Ollama, and Langfuse are added in the milestones that use them, so that
+# Services: postgres (DB), migrate (Alembic, runs once), ollama (local model server),
+# backend (FastAPI), frontend-v2 (Vite + React UI on :3001).
+# Redis and Langfuse are added in the milestones that use them, so that
 # every running container has a current purpose.
 
 services:
@@ -83,7 +84,7 @@ services:
       # root .env, which silently pins it to whatever the shell has — the bug this replaces.)
       # For a one-off against another DB: docker compose run --rm -e DATABASE_URL=<url> backend
       DATABASE_URL: postgresql+asyncpg://btb:btb@postgres:5432/btb
-      CORS_ORIGINS: '["http://localhost:3000", "http://localhost:3001"]'
+      CORS_ORIGINS: '["http://localhost:3001"]'
       # Reach the Ollama service by its compose name (chat is used from Phase 3 onward).
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
     ports:
@@ -99,19 +100,6 @@ services:
       timeout: 3s
       retries: 3
       start_period: 10s
-    restart: unless-stopped
-
-  frontend:
-    build: ./frontend
-    container_name: btb-frontend
-    environment:
-      # Inside the compose network the backend is reachable by service name.
-      BACKEND_INTERNAL_URL: http://backend:8000
-    ports:
-      - "3000:3000"
-    depends_on:
-      backend:
-        condition: service_healthy
     restart: unless-stopped
 
   frontend-v2:

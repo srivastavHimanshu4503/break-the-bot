@@ -38,19 +38,18 @@ chat with your decision, and the item moves to "Done".
 - [x] **Dialogs close on Escape** (done; focus trapping is still not implemented, see GX-007).
 - [x] **Live event story:** the dashboard shows the admin-edited `event.story` (falls back to
       the pack's description) and picks up edits during a live event within 15 s.
-- [ ] **GE-005 open questions:**
-      - Delete `frontend/` (Next.js): decided, delete it (in progress).
-      - Is one experience pack per event needed for the next real event, or is one per build
-        enough for now?
+- [x] **`frontend/` deleted** (with its compose service and the `localhost:3000` CORS entry).
+- [ ] **GE-005 open question:** is one experience pack per event needed for the next real
+      event, or is one per build enough for now?
 - [x] **Dev tunnel origin:** removed from CORS (compose, `.env.example`, the default origin
       regex) and from `frontend-v2/src/lib/api.ts`. Your local `backend/.env` still lists it;
       delete that entry yourself (Claude doesn't edit your `.env`).
 
 ## In progress (Claude)
 
-- Carrying out your decisions on branch `feat/live-updates-and-cleanup`: leaderboard polling
-  and Escape-to-close are done, and so are the live event story and the dev-tunnel removal;
-  next deleting `frontend/`.
+- Branch `feat/live-updates-and-cleanup` is complete locally (leaderboard polling,
+  Escape-to-close, live event story, dev-tunnel removal, `frontend/` deleted) and waits for
+  your push approval.
 
 ## Done
 

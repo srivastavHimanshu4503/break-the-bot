@@ -14,8 +14,8 @@ That frontend lives in `frontend/`.
 Development then moved to `frontend-v2/`, a separate Vite + React single-page app with a
 heavier gameplay presentation (themed experience packs, cinematic prologue, a 3D lanyard,
 animated transitions). All current gameplay and admin work happens there, CI tests it, and
-the E2E suite drives it. `frontend/` still builds in `docker-compose.yml` but is no longer
-developed. ADR-0010 therefore no longer describes the system.
+the E2E suite drives it. `frontend/` was no longer developed and has since been deleted
+(GE-005 Phase 5.0). ADR-0010 therefore no longer describes the system.
 
 ## Decision
 
@@ -61,5 +61,6 @@ developed. ADR-0010 therefore no longer describes the system.
 - **No UI kit.** The 55 shadcn/ui files that once sat in `src/components/ui` were never used
   by the pages and were removed in the lint-debt phase, together with 44 dependencies they
   (or nothing) used. Add a primitive back only when a page needs it.
-- **`frontend/` is legacy.** Retiring it (compose service, CORS entry, README) is GE-005
-  Phase 5.0 and needs the developer's decision on deletion vs. a compose profile.
+- **`frontend/` is deleted.** Its compose service, the `localhost:3000` CORS entry and its
+  README entries were removed with it (GE-005 Phase 5.0). It can be recovered from Git
+  history if ever needed.

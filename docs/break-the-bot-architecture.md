@@ -178,8 +178,7 @@ Local stack (`docker-compose.yml`):
 | `migrate` | One-shot `alembic upgrade head` | — |
 | `backend` | FastAPI API | 8000 |
 | `ollama` | Local model server (the backend does not wait for it) | 11434 |
-| `frontend-v2` | Supported UI (nginx serving the Vite build) | 3001 |
-| `frontend` | Legacy Next.js UI, not developed (GE-005 Phase 5.0) | 3000 |
+| `frontend-v2` | The UI (nginx serving the Vite build) | 3001 |
 
 ---
 
@@ -221,7 +220,8 @@ API directly with a bearer token
 kept in `localStorage`. Event identity (branding, story, terminology, UI copy) comes from an
 **experience pack** in `src/experience/<pack>/`, validated at startup
 ([GE-004](gameplay-engineering/GE-004-experience-pack-engine.md)); the bundled pack is
-`spider`. `frontend/` (Next.js, [ADR-0010](adr/0010-frontend-architecture.md)) is legacy.
+`spider`. The earlier Next.js `frontend/` ([ADR-0010](adr/0010-frontend-architecture.md)) was
+deleted; it remains in Git history.
 
 ---
 

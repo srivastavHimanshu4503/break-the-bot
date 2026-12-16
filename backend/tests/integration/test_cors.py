@@ -54,6 +54,7 @@ async def test_configured_frontend_origin_is_allowed(default_cors_client: AsyncC
     [
         "https://j9gx0tsg-3001.inc1.devtunnels.ms",
         "https://someone-3001.app.github.dev",
+        "http://localhost:3000",  # the deleted Next.js frontend
         "https://evil.example.com",
     ],
 )

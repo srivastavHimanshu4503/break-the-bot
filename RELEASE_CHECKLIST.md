@@ -1,8 +1,7 @@
 # Break the Bot — Release Checklist
 
 Release-readiness checks for an event or a demo. Covers the supported stack: the FastAPI
-backend and the `frontend-v2` UI ([ADR-0013](docs/adr/0013-frontend-v2-vite-spa.md)). The
-legacy Next.js `frontend/` is not released.
+backend and the `frontend-v2` UI ([ADR-0013](docs/adr/0013-frontend-v2-vite-spa.md)).
 
 Work through it top to bottom. Automated gates come first; the manual pass covers what tests
 can't judge (copy, look, feel).
