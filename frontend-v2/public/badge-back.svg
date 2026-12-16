@@ -5,7 +5,6 @@
   <text x="50%" y="80" font-family="sans-serif" font-size="24" fill="#f43f5e" text-anchor="middle" font-weight="bold">EMERGENCY CONTACT</text>
   <text x="50%" y="130" font-family="monospace" font-size="18" fill="#a1a1aa" text-anchor="middle">If found return to</text>
   <text x="50%" y="160" font-family="monospace" font-size="20" fill="#ffffff" text-anchor="middle" font-weight="bold">Web Command</text>
-  <text x="50%" y="190" font-family="monospace" font-size="16" fill="#ef4444" text-anchor="middle">https://spider.inmobi.com</text>
   
   <circle cx="200" cy="280" r="40" fill="#1e1e2e" stroke="#ef4444" stroke-width="2"/>
   <text x="50%" y="286" font-family="sans-serif" font-size="20" fill="#ffffff" text-anchor="middle" font-weight="bold">SM</text>

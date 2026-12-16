@@ -5,7 +5,7 @@ import { glass } from '@/lib/glass';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, LogOut, ChevronDown } from 'lucide-react';
 import { themeIcon } from '@/lib/theme-icon';
-import inmobiLogo from "@assets/InMobi_Glance_Color_1784574486365.png";
+import { BrandMark } from '@/components/BrandMark';
 import { eventConfig } from '@/lib/event-config';
 import { getTheme } from '@/lib/theme';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
@@ -119,13 +119,9 @@ export function Layout({ children }: LayoutProps) {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-[68px] flex items-center">
 
-          {/* LEFT — Organization logo */}
+          {/* LEFT — Platform wordmark */}
           <Link href={isAdmin ? '/admin' : '/dashboard'} className="shrink-0 flex items-center group">
-            <img
-              src={inmobiLogo}
-              alt={eventConfig.branding.organizationName}
-              className="h-7 md:h-8 object-contain transition-opacity group-hover:opacity-75"
-            />
+            <BrandMark className="text-sm md:text-base transition-opacity group-hover:opacity-75" />
           </Link>
 
           {/* CENTRE — nav links (desktop) */}
@@ -191,7 +187,7 @@ export function Layout({ children }: LayoutProps) {
             >
               {/* panel header */}
               <div className="flex items-center justify-between p-5 border-b border-theme/[0.15]">
-                <img src={inmobiLogo} alt={eventConfig.branding.organizationName} className="h-6 object-contain" />
+                <BrandMark className="text-sm" />
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2 text-theme font-bold">
                     <EventIcon size={20} />

@@ -7,10 +7,10 @@ import { api } from '@/lib/api';
 import { glass } from '@/lib/glass';
 import { eventConfig } from '@/lib/event-config';
 
-import intro1 from '@/assets/spider-event-encore/event-intro-1.png';
-import intro2 from '@/assets/spider-event-encore/event-intro-2.png';
-import intro3 from '@/assets/spider-event-encore/event-intro-3.png';
-import intro4 from '@/assets/spider-event-encore/event-intro-4.png';
+import intro1 from '@/assets/spider/event-intro-1.png';
+import intro2 from '@/assets/spider/event-intro-2.png';
+import intro3 from '@/assets/spider/event-intro-3.png';
+import intro4 from '@/assets/spider/event-intro-4.png';
 
 const slides = [
   {
