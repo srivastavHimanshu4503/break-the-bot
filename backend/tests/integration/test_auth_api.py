@@ -134,10 +134,13 @@ async def test_inactive_account_with_wrong_password_is_401_not_403(
 # --- Bearer token handling (exercised through GET /me) --------------------------------------
 
 
-async def test_missing_bearer_token_is_403(client: AsyncClient) -> None:
+async def test_missing_bearer_token_is_401_with_bearer_challenge(client: AsyncClient) -> None:
+    # FastAPI >= 0.12x answers a missing bearer token with 401 + WWW-Authenticate (it used to
+    # be 403). Wrong *role* is still 403; see the admin "participants are forbidden" tests.
     response = await client.get(f"{API}/me")
 
-    assert response.status_code == 403
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
 
 
 @pytest.mark.parametrize(
@@ -145,10 +148,10 @@ async def test_missing_bearer_token_is_403(client: AsyncClient) -> None:
     ["Bearer not-a-jwt", "Bearer ", "Basic dXNlcjpwYXNz"],
     ids=["garbage-token", "empty-token", "wrong-scheme"],
 )
-async def test_malformed_authorization_is_rejected(client: AsyncClient, header: str) -> None:
+async def test_malformed_authorization_is_401(client: AsyncClient, header: str) -> None:
     response = await client.get(f"{API}/me", headers={"Authorization": header})
 
-    assert response.status_code in (401, 403)
+    assert response.status_code == 401
 
 
 async def test_token_signed_with_another_key_is_401(

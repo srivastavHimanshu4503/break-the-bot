@@ -248,7 +248,7 @@ Each phase must pass all three levels before the next phase begins:
      wiring, and a real, disposable PostgreSQL database brought to head with Alembic.
    - The LLM provider is replaced at the port with a deterministic fake, so results are
      reproducible and no external service is called.
-   - Every endpoint has coverage for its success response, auth (unauthenticated → 403,
+   - Every endpoint has coverage for its success response, auth (unauthenticated → 401,
      wrong role → 403), validation (422), and each domain error it maps (404, 409, etc.).
    - Assert on response shape, including that confidential fields (flags, system prompts,
      guardrail config, password hashes) never appear in participant responses.

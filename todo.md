@@ -27,9 +27,8 @@ chat with your decision, and the item moves to "Done".
 - Resolved in Phase 2 with the recommended options (see Done).
 
 ### Dependencies
-- [ ] **Vulnerable packages in the shipped frontend:** `zod` (<4.6.6, critical) and
-      `cross-spawn` (high); 18 total including dev-only. Approve an upgrade phase? `zod` 3→4
-      is a major version.
+- Resolved in Phase 4 (see Done).
+- [x] **Scheduled dependency audit** added: `.github/workflows/audit.yml` (weekly + manual).
 
 ### Scope of upcoming phases
 - [ ] **Lint debt:** 49 suppressed errors in `frontend-v2` (`eslint-suppressions.json`).
@@ -51,10 +50,14 @@ chat with your decision, and the item moves to "Done".
 
 ## In progress (Claude)
 
-- Nothing. Next phase in order: dependency upgrades (needs your approval, listed above).
+- Nothing. Next in order: lint debt (needs your approval, listed above).
 
 ## Done
 
+- Phase 4 (dependency security): backend FastAPI 0.115→0.168 (Starlette 1.10), PyJWT
+  2.10→2.15, pytest 9 + pytest-asyncio 1.5, `pip-audit` added; frontend `npm audit fix`,
+  `zod` 3→4, unused `@tailwindcss/typography` removed. All audits at 0 known vulnerabilities.
+  Behavior change: a missing bearer token now returns 401 (was 403).
 - Phase 3 (docs cleanup): README rewritten for the current system; architecture document
   reconciled with the code (tables, providers, auth, admin, frontend, flows); developer guide
   migration head `0016`; 300 absolute `file:///` links in GE/GX docs made relative and wrong

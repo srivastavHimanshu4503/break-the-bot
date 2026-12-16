@@ -2,7 +2,8 @@
 # Pinned to known-good versions. New deps are added in the milestone that needs them.
 
 # --- Milestone 0.1: foundation ---
-fastapi==0.115.5
+# 0.168.1 (Starlette 1.x) fixes the Starlette advisories found by pip-audit in Phase 4.
+fastapi==0.168.1
 uvicorn[standard]==0.32.1
 pydantic==2.10.3
 pydantic-settings==2.6.1
@@ -19,7 +20,8 @@ alembic==1.14.0
 # Argon2 password hashing (behind the PasswordHasher port).
 argon2-cffi==23.1.0
 # JWT access tokens (behind the TokenService port).
-PyJWT==2.10.1
+# 2.15.1 fixes the PyJWT advisories found by pip-audit in Phase 4.
+PyJWT==2.15.1
 
 # --- Milestone 0.5: LLM provider ---
 # Async HTTP client used by the Ollama adapter to call the model server.
