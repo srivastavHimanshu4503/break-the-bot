@@ -116,6 +116,7 @@ graph TB
   - Renders the sequential tier list displaying `locked`, `active`, and `completed` states.
   - Houses the single-click event enrollment action.
 - **[TierPage](../../frontend-v2/src/pages/TierPage.tsx)** (`/tier/:id`):
+  - Composed from `src/components/tier/` (header, status strip, conversation, composer, flag and intel panels) and `src/hooks/tier/` (data and actions); see [GX-008 section 8](../gameplay-ux/GX-008-tier-workspace-v2-command-center.md).
   - Core challenge interface: objective brief, target AI terminal with chat history, flag submission card, and sequential hint reveal accordions with real-time potential point deduction previews.
   - Integrates the [useChatCooldown](../../frontend-v2/src/hooks/useChatCooldown.ts) hook to manage sending state and post-response pacing.
   - Fires full-screen confetti animations via [celebration.ts](../../frontend-v2/src/lib/celebration.ts) on successful flag validation.

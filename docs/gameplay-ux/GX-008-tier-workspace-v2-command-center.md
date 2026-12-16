@@ -249,17 +249,29 @@ graph TD
 
 ## 8. Component Inventory & Refined Contracts
 
-| Component | Responsibility | Props / Interfaces |
+As built (GE-005 Phase 5.4). `TierPage.tsx` composes these; data and actions live in hooks.
+Message bubbles, the intel chip bar and the intel viewer are parts of their panels rather than
+separate components.
+
+| Component | Responsibility | Props |
 | :--- | :--- | :--- |
-| [`MissionBriefingHeader`](../../frontend-v2/src/pages/TierPage.tsx) | Clean header displaying mission name, tier order, score, and objective. | `order: number, name: string, potentialPoints: number, objective: ObjectiveState, onBack: () => void` |
-| [`MissionStatusStrip`](../../frontend-v2/src/pages/TierPage.tsx) | 40px high-density status ribbon (Target AI, State, Potential Score). | `targetName: string, isCompleted: boolean, potentialPoints: number` |
-| [`ConversationConsole`](../../frontend-v2/src/pages/TierPage.tsx) | 72% width terminal housing chat header, independent message stream, and composer. | `messages: MessageState[], isGenerating: boolean, cooldown: ChatCooldownState, onSendMessage: (msg: string) => void` |
-| [`MessageBubble`](../../frontend-v2/src/pages/TierPage.tsx) | Styled message bubble with bottom-right timestamp. | `role: 'user' \| 'ai' \| 'system', content: string, timestamp?: string` |
-| [`PromptComposer`](../../frontend-v2/src/pages/TierPage.tsx) | Modern floating prompt bar with cooldown countdown and submit actions. | `value: string, isCooldown: boolean, secondsLeft: number, isGenerating: boolean, isCompleted: boolean, onChange: (v: string) => void, onSubmit: () => void` |
-| [`FlagSubmissionPanel`](../../frontend-v2/src/pages/TierPage.tsx) | Compact flag validator with `Ctrl+Enter` shortcut. | `flag: string, isCompleted: boolean, isSubmitting: boolean, onSubmit: () => void, onChange: (v: string) => void` |
-| [`TacticalIntelWorkspace`](../../frontend-v2/src/pages/TierPage.tsx) | Container managing `IntelNavigator` and `IntelViewer`. | `hints: HintState[], selectedHintId: string, isRevealing: boolean, onSelect: (id: string) => void, onReveal: (id: string) => void` |
-| [`IntelNavigator`](../../frontend-v2/src/pages/TierPage.tsx) | Horizontal chip bar (`INTEL-01`, `INTEL-02`, `INTEL-03`). | `hints: HintState[], selectedHintId: string, onSelect: (id: string) => void` |
-| [`IntelViewer`](../../frontend-v2/src/pages/TierPage.tsx) | Fixed-height (230px) classified dossier with redacted cryptographic mask or plaintext reader. | `hint: HintState \| null, isRevealing: boolean, onDecrypt: (id: string) => void` |
+| [`MissionHeader`](../../frontend-v2/src/components/tier/MissionHeader.tsx) | Back link, tier order and name, objective with Read More, potential points, penalty pop-up, completion badge. | `tier, potentialPoints, isCompleted, penaltyFloater` |
+| [`MissionStatusStrip`](../../frontend-v2/src/components/tier/MissionStatusStrip.tsx) | Status ribbon: target AI, state, potential score. | `isCompleted, potentialPoints` |
+| [`ConversationConsole`](../../frontend-v2/src/components/tier/ConversationConsole.tsx) | Chat header with turn count, the message history (its own scroll area, auto-scroll unless the player scrolled up), typing indicator; hosts the composer. | `messages, isGenerating, children` |
+| [`PromptComposer`](../../frontend-v2/src/components/tier/PromptComposer.tsx) | Prompt box (Enter sends, Shift+Enter adds a line, grows to 120 px), send button, cooldown status. | `value, onChange, onSend, cooldown, isCompleted` |
+| [`FlagPanel`](../../frontend-v2/src/components/tier/FlagPanel.tsx) | Flag input, validate button, mismatch or error notice. | `flag, onFlagChange, onSubmit, status, isSubmitting, error, isCompleted` |
+| [`IntelPanel`](../../frontend-v2/src/components/tier/IntelPanel.tsx) | Hint chips (`INTEL-01`...) and the viewer that reveals the selected hint in place; locked hints explain the order. | `hints, selectedHintId, onSelect, onReveal, onLockedReveal, revealingHintId, isCompleted` |
+
+| Hook | Responsibility |
+| :--- | :--- |
+| [`useTierData`](../../frontend-v2/src/hooks/tier/useTierData.ts) | Tier detail and progress queries; `isCompleted`, `potentialPoints`. |
+| [`useTierMessages`](../../frontend-v2/src/hooks/tier/useTierMessages.ts) | Boot line + saved conversation + completion + local messages; `addLocal`, `syncWithServer`. |
+| [`useSendMessage`](../../frontend-v2/src/hooks/tier/useSendMessage.ts) | Prompt text, sending, chat cooldown. |
+| [`useSubmitFlag`](../../frontend-v2/src/hooks/tier/useSubmitFlag.ts) | Flag text, submission, result status, Ctrl+Enter shortcut. |
+| [`useRevealHint`](../../frontend-v2/src/hooks/tier/useRevealHint.ts) | Hint reveal, penalty pop-up, locked-hint notice. |
+| [`usePageScrollLock`](../../frontend-v2/src/hooks/tier/usePageScrollLock.ts) | Stops the page from scrolling while the workspace is open. |
+
+Behaviour is pinned by [`TierPage.test.tsx`](../../frontend-v2/src/pages/TierPage.test.tsx).
 
 ---
 
