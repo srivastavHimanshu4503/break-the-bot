@@ -38,3 +38,15 @@ Each participant's attempt at a tier is a **multi-turn conversation**.
 - Resumability is a first-class requirement and is satisfied by Postgres-backed state.
 - Validation context is the conversation, enabling objectives that depend on multi-turn
   behavior.
+
+## Amendment (2026-12-16): fresh conversations
+
+Players can start a fresh conversation with a tier (`POST /tiers/{order}/conversation/reset`,
+the **New conversation** button). The active conversation is archived (`conversations.archived_at`,
+migration `0019`) and the next message starts a new one, so the model receives only the tier's
+system prompt and that message. The rule above becomes **one active conversation per
+(participation, tier)**, enforced by a partial unique index over rows where `archived_at` is
+NULL; archived conversations and their messages stay stored (ADR-0005) and are not shown to
+the player. A solved tier cannot be reset. Hints, score and the per-player chat cooldown are
+unaffected. Badges count prompts across all of a tier's conversations (ADR-0015).
+

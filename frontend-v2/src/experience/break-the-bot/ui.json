@@ -66,7 +66,11 @@
     "flagMismatchError": "WRONG FLAG",
     "flagSubmissionError": "COULD NOT SUBMIT THE FLAG",
     "chatRequestFailedError": "THE ASSISTANT DID NOT ANSWER. TRY AGAIN.",
-    "badgeEarnedToast": "Badge earned: {name}"
+    "badgeEarnedToast": "Badge earned: {name}",
+    "newConversationButton": "NEW CONVERSATION",
+    "newConversationConfirmTitle": "Start a new conversation?",
+    "newConversationConfirmMessage": "The assistant forgets this chat. Your hints, points and cooldown stay as they are.",
+    "newConversationConfirmButton": "Start fresh"
   },
   "leaderboard": {
     "loadingText": "LOADING...",

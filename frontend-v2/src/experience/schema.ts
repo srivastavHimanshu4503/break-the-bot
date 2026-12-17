@@ -88,6 +88,8 @@ export const uiSchema = z.object({
     'hintAlreadyRevealedNotice', 'hintDecryptedSuccessNotice', 'lockedHintToastNotice', 'noHintsMessage',
     'flagAcceptedMessage', 'flagAlreadyAcceptedMessage', 'debriefMessage', 'invalidFlagMessage', 'flagMismatchError',
     'flagSubmissionError', 'chatRequestFailedError', 'badgeEarnedToast',
+    'newConversationButton', 'newConversationConfirmTitle', 'newConversationConfirmMessage',
+    'newConversationConfirmButton',
   ] as const),
   leaderboard: section([
     'loadingText', 'title', 'rankLabel', 'totalPointsLabel', 'rankColumn', 'operativeColumn', 'scoreColumn',

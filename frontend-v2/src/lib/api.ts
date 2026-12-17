@@ -339,6 +339,9 @@ export const api = {
       method: 'POST',
       body: jsonBody({ message }),
     }),
+  /** Start a fresh conversation with the tier; the old one is archived (ADR-0002). */
+  resetConversation: (order: number) =>
+    request<null>(`/tiers/${order}/conversation/reset`, { method: 'POST' }),
   submitFlag: (order: number, flag: string) =>
     request<SubmitFlagResponse>(`/tiers/${order}/submit`, {
       method: 'POST',

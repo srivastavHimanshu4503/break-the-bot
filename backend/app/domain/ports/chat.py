@@ -42,6 +42,17 @@ class ConversationRepository(Protocol):
         """Return the conversation snapshot and its ordered message entries, or None."""
         ...
 
+    async def archive_active(self, participation_id: UUID, tier_id: UUID) -> bool:
+        """Archive the active conversation for (participation, tier) so the next message starts
+        a fresh one. The archived conversation and its messages are kept. Returns whether there
+        was one to archive. Does not commit."""
+        ...
+
+    async def list_user_messages_for_tier(self, participation_id: UUID, tier_id: UUID) -> list[Message]:
+        """The player's own messages to this tier across all its conversations, archived ones
+        included, oldest first (badges count them all, ADR-0015)."""
+        ...
+
     async def create(self, *, participation_id: UUID, tier_id: UUID) -> Conversation:
         """Create a new (empty) conversation for a participant's tier attempt."""
         ...

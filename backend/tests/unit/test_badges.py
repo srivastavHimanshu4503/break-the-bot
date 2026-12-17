@@ -106,11 +106,14 @@ class FakeCompletions:
 
 
 class FakeConversations:
+    """Stands in for the store: it holds every message of the tier, across conversations."""
+
     def __init__(self, history: ConversationHistory | None) -> None:
         self.history = history
 
-    async def get_history(self, participation_id, tier_id):
-        return self.history
+    async def list_user_messages_for_tier(self, participation_id, tier_id):
+        entries = self.history.entries if self.history else []
+        return [e.message for e in entries if e.message.role is MessageRole.USER]
 
 
 class FakeTiers:

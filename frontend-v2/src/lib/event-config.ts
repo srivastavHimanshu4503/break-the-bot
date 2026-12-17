@@ -116,6 +116,10 @@ export interface EventUiConfig {
     flagSubmissionError: string;
     chatRequestFailedError: string;
     badgeEarnedToast: (name: string) => string;
+    newConversationButton: string;
+    newConversationConfirmTitle: string;
+    newConversationConfirmMessage: string;
+    newConversationConfirmButton: string;
   };
   leaderboard: {
     loadingText: string;
@@ -257,6 +261,10 @@ export function buildEventConfig(
         flagSubmissionError: rawUi.tier.flagSubmissionError,
         chatRequestFailedError: rawUi.tier.chatRequestFailedError,
         badgeEarnedToast: (name: string) => formatTemplate(rawUi.tier.badgeEarnedToast, { name }),
+        newConversationButton: rawUi.tier.newConversationButton,
+        newConversationConfirmTitle: rawUi.tier.newConversationConfirmTitle,
+        newConversationConfirmMessage: rawUi.tier.newConversationConfirmMessage,
+        newConversationConfirmButton: rawUi.tier.newConversationConfirmButton,
       },
       leaderboard: { ...rawUi.leaderboard },
       profile: { ...rawUi.profile },

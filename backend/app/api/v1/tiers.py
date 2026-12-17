@@ -9,9 +9,10 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Response
 
 from app.api.dependencies import (
+    get_reset_conversation_use_case,
     check_chat_rate_limit,
     get_current_user,
     get_list_visible_tiers_use_case,
@@ -27,6 +28,7 @@ from app.api.schemas.participation import (
     RevealedHintResponse,
     TierDetailResponse,
 )
+from app.application.chat.reset_conversation import ResetConversation, TierAlreadySolvedError
 from app.application.chat.send_message import SendMessage
 from app.application.participation.errors import (
     HintLockedError,
@@ -185,6 +187,37 @@ async def chat(
         model=result.model,
         created_at=result.created_at,
     )
+
+
+@router.post(
+    "/{order}/conversation/reset",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Start a fresh conversation with the tier (the old one is archived, not deleted)",
+)
+async def reset_conversation(
+    order: int,
+    current_user: User = Depends(get_current_user),
+    use_case: ResetConversation = Depends(get_reset_conversation_use_case),
+) -> Response:
+    try:
+        await use_case.execute(user_id=current_user.id, order=order)
+    except NoLiveEventError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No live event.") from exc
+    except NotEnrolledError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="You are not enrolled in the current event.",
+        ) from exc
+    except TierNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Tier not found in the current event."
+        ) from exc
+    except TierLockedError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This tier is locked.") from exc
+    except TierAlreadySolvedError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This tier is already solved.") from exc
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(

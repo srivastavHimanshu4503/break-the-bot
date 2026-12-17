@@ -74,11 +74,11 @@ them at startup, but you can run/inspect them yourself:
 
 ```bash
 $ docker-compose run --rm migrate alembic upgrade head     # idempotent: brings DB to latest
-$ docker-compose run --rm migrate alembic current          # -> 0018_participant_badges (head)
-$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0018
+$ docker-compose run --rm migrate alembic current          # -> 0019_conversation_archive (head)
+$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0019
 ```
 
-**Expected `current`:** `0018_participant_badges (head)`.
+**Expected `current`:** `0019_conversation_archive (head)`.
 
 **Verify the schema exists** (all tables through Milestone 0.7 — 0.7 adds none, it's a read model):
 ```bash
@@ -562,7 +562,7 @@ default is dropped so new inserts must supply real values. Downgrade drops the c
 ```bash
 # Apply and confirm head
 $ docker-compose run --rm migrate alembic upgrade head
-$ docker-compose run --rm migrate alembic current      # -> 0018_participant_badges (head) today; 0011 was the head when 0.6 shipped
+$ docker-compose run --rm migrate alembic current      # -> 0019_conversation_archive (head) today; 0011 was the head when 0.6 shipped
 ```
 
 ### Participant's total on /me/progress
@@ -824,7 +824,7 @@ objective per tier; `reveals` = number of *distinct* hints you revealed (reveali
 | Any protected route → `401` `{"detail":"Not authenticated"}` | Missing `Authorization` header | Add `-H "Authorization: Bearer $TOKEN"` |
 | `401` on a request that worked earlier | Token expired (default ~12h) | Log in again to refresh the token variable |
 | `/readyz` → `503` | Postgres not reachable | `docker-compose ps`; `docker-compose start postgres` |
-| `alembic current` not at `0018` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
+| `alembic current` not at `0019` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
 | Backend container unhealthy on boot | Migrations failed or DB not ready | `docker-compose logs migrate` then `docker-compose up -d` |
 | Chat → `503` / `llama-server ... process ... killed` | **OOM**: not enough RAM for the model (common on Colima) | Give the VM more memory: `colima stop && colima start --memory 8` (or raise Docker Desktop's memory), then `docker-compose up -d`; re-pull if needed |
 | Chat → `503` but Ollama seems up | Model not pulled yet | `docker-compose exec ollama ollama pull llama3.2`; confirm with `ollama list` |
@@ -852,7 +852,7 @@ Tick each once you've seen the expected result:
 
 **Setup & health**
 - [ ] `docker-compose up --build -d` brings up postgres, backend, frontend-v2, ollama; migrate exits 0
-- [ ] `alembic current` = `0018_participant_badges (head)`
+- [ ] `alembic current` = `0019_conversation_archive (head)`
 - [ ] `\dt` shows all 12 tables (incl. `alembic_version`, `otp`, `conversations`, `messages`, `tier_completions`)
 - [ ] `/healthz` = 200 ok; `/readyz` = 200 postgres ok
 - [ ] `/readyz` = 503 while postgres is stopped, `/healthz` still 200

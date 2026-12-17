@@ -14,6 +14,8 @@ interface Props {
   isGenerating: boolean;
   /** The prompt composer, pinned under the history. */
   children: ReactNode;
+  /** Optional control in the header, e.g. "New conversation". */
+  headerAction?: ReactNode;
 }
 
 /**
@@ -21,7 +23,7 @@ interface Props {
  * page. A new message scrolls it to the bottom unless the player has scrolled up to read;
  * the player's own message always does.
  */
-export function ConversationConsole({ messages, isGenerating, children }: Props) {
+export function ConversationConsole({ messages, isGenerating, children, headerAction }: Props) {
   const eventConfig = useEventConfig();
   const chatScrollContainerRef = useRef<HTMLDivElement>(null);
   const prevMessageCountRef = useRef<number>(1);
@@ -68,8 +70,11 @@ export function ConversationConsole({ messages, isGenerating, children }: Props)
           <span className="text-blue-400/50">|</span>
           <span className="text-blue-400 text-[11px] tracking-wider flex items-center gap-1"><Skull size={12}/> ONLINE</span>
         </div>
-        <div className="text-[11px] font-mono text-white/50 uppercase tracking-wider">
-          {messages.filter(m => m.sender === 'user').length} TURNS
+        <div className="flex items-center gap-3">
+          {headerAction}
+          <div className="text-[11px] font-mono text-white/50 uppercase tracking-wider">
+            {messages.filter(m => m.sender === 'user').length} TURNS
+          </div>
         </div>
       </div>
 
