@@ -1,0 +1,17 @@
+{
+  "id": "break-the-bot",
+  "name": "Break the Bot (default)",
+  "version": "1.0.0",
+  "schemaVersion": "1.0",
+  "minimumFrontendVersion": "1.0.0",
+  "themeId": "cyber-cyan",
+  "description": "Neutral default pack: an AI red-teaming challenge with no third-party characters or artwork.",
+  "author": "Break the Bot",
+  "modules": {
+    "branding": "./branding.json",
+    "story": "./story.json",
+    "terminology": "./terminology.json",
+    "ui": "./ui.json",
+    "assets": "./assets.json"
+  }
+}

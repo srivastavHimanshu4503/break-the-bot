@@ -76,7 +76,7 @@ test('an admin builds a pack in the UI and players see it, with the slide cached
     experience: { prologueSlides: { title: string; image: string }[] };
   };
   expect(stored.experience).toMatchObject({
-    basePack: 'spider',
+    basePack: 'break-the-bot',
     themeId: 'matrix-green',
     story: { title: 'Jungle Run', prologueTitle: 'Base Camp' },
     terminology: { tier: 'Trail' },

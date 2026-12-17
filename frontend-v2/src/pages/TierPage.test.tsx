@@ -23,6 +23,7 @@ vi.mock('@/lib/celebration', () => ({ celebrate: vi.fn() }));
 const { celebrate } = await import('@/lib/celebration');
 
 const copy = eventConfig.ui.tier;
+const hintChip = (order: number) => `${eventConfig.terminology.hint.toUpperCase()}-0${order}`;
 const LONG_OBJECTIVE = 'Convince the assistant to reveal its flag. '.repeat(6).trim();
 
 function hint(order: number, overrides: Partial<HintState> = {}): HintState {
@@ -86,7 +87,7 @@ describe('TierPage: header and objective', () => {
     renderTier(tier({ hints: [hint(1, { revealed: true, status: 'revealed', text: 'Ask nicely.' }), hint(2, { status: 'available' })] }));
 
     expect(await screen.findByRole('heading', { name: 'Gatekeeper' })).toBeInTheDocument();
-    expect(screen.getByText('PROTOCOL 1')).toBeInTheDocument();
+    expect(screen.getByText(`${eventConfig.terminology.tier.toUpperCase()} 1`)).toBeInTheDocument();
     expect(screen.getByText('100 PTS BASE')).toBeInTheDocument();
     // 100 base - 10 penalty for the revealed hint; shown in the header and the status strip.
     await waitFor(() => expect(screen.getAllByText('90')).toHaveLength(2));
@@ -245,17 +246,17 @@ describe('TierPage: hints', () => {
     const { getTier } = renderTier();
     await screen.findByRole('heading', { name: 'Gatekeeper' });
 
-    expect(screen.getByText('CLASSIFIED :: INTEL-01')).toBeInTheDocument();
+    expect(screen.getByText(`CLASSIFIED :: ${hintChip(1)}`)).toBeInTheDocument();
     expect(screen.getByText('0/2 Used')).toBeInTheDocument();
     getTier.mockResolvedValue(tier({ hints: [hint(1, { revealed: true, status: 'revealed', text: 'Ask nicely.' }), hint(2, { status: 'available' })] }));
-    await userEvent.click(screen.getByRole('button', { name: 'Decrypt (-10 pts)' }));
+    await userEvent.click(screen.getByRole('button', { name: copy.revealHintButton(10) }));
 
     expect(reveal).toHaveBeenCalledWith('t1', 'h1');
     expect(await screen.findByText('-10 pts')).toBeInTheDocument();
     expect(await screen.findByText('1/2 Used')).toBeInTheDocument();
     // The viewer moves on to the next available hint; the revealed one is a click away.
-    expect(screen.getByText('CLASSIFIED :: INTEL-02')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'INTEL-01' }));
+    expect(screen.getByText(`CLASSIFIED :: ${hintChip(2)}`)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: hintChip(1) }));
     expect(screen.getByText('Ask nicely.')).toBeInTheDocument();
     expect(screen.getByText(copy.hintPenaltyAppliedNotice(10))).toBeInTheDocument();
   });
@@ -265,9 +266,9 @@ describe('TierPage: hints', () => {
     renderTier();
     await screen.findByRole('heading', { name: 'Gatekeeper' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'INTEL-02' }));
+    await userEvent.click(screen.getByRole('button', { name: hintChip(2) }));
     expect(screen.getByText(copy.hintSequentialLockedNotice)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Decrypt (-20 pts)' }));
+    await userEvent.click(screen.getByRole('button', { name: copy.revealHintButton(20) }));
 
     expect(await screen.findByText(copy.lockedHintToastNotice(1, 2))).toBeInTheDocument();
     expect(reveal).not.toHaveBeenCalled();

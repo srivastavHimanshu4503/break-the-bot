@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { api, assetUrl, type ExperienceDocument } from '@/lib/api';
-import { activeExperiencePack as base } from '@/experience';
+import { basePackFor } from '@/experience';
+
+const base = basePackFor('spider');
 
 import { ExperienceEditor } from './ExperienceEditor';
 

@@ -16,6 +16,45 @@ export interface ThemeDefinition {
   backgroundStyle: 'aurora-cyan' | 'aurora-purple' | 'aurora-green';
   particles: 'neural' | 'stars' | 'matrix';
   icon?: string;
+  /** Tier-workspace HUD colours; themes without them use DEFAULT_HUD. */
+  hud?: HudColors;
+}
+
+/**
+ * The tier workspace's two-tone HUD (GX-008). Set as CSS variables on the app root, named
+ * after their default colours: `--red*` is the primary tone, `--blue*` the secondary.
+ */
+export interface HudColors {
+  primary: string;        // --red
+  primaryGlow: string;    // --red-glow
+  primaryBorder: string;  // --hud-border-red
+  secondary: string;      // --blue
+  secondaryGlow: string;  // --blue-glow
+  secondaryBorder: string; // --hud-border
+}
+
+export const DEFAULT_HUD: HudColors = {
+  primary: '#ef4444',
+  primaryGlow: 'rgba(239, 68, 68, 0.4)',
+  primaryBorder: 'rgba(239, 68, 68, 0.5)',
+  secondary: '#3b82f6',
+  secondaryGlow: 'rgba(59, 130, 246, 0.4)',
+  secondaryBorder: 'rgba(59, 130, 246, 0.4)',
+};
+
+/** CSS custom properties for a theme: accent colour plus HUD tones. */
+export function themeCssVariables(theme: ThemeDefinition): Record<string, string> {
+  const hud = theme.hud ?? DEFAULT_HUD;
+  return {
+    '--theme-accent-hsl': theme.accentHsl,
+    '--theme-accent-color': theme.accentColor,
+    '--red': hud.primary,
+    '--red-glow': hud.primaryGlow,
+    '--hud-border-red': hud.primaryBorder,
+    '--blue': hud.secondary,
+    '--blue-glow': hud.secondaryGlow,
+    '--hud-border': hud.secondaryBorder,
+  };
 }
 
 export const THEME_REGISTRY: Record<string, ThemeDefinition> = {

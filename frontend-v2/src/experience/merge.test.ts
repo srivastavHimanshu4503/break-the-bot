@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { ExperienceDocument } from '@/lib/api';
 import { assetUrl } from '@/lib/api';
 import { buildEventConfig } from '@/lib/event-config';
-import { spiderSlides } from '@/experience/spider/slides';
+import { packSlides } from '@/experience/assets';
 
 import { activeExperiencePack as base } from './loader';
 import { applyExperience } from './merge';
@@ -88,11 +88,22 @@ describe('buildEventConfig with an experience', () => {
   it("falls back to the base pack's slides and no logo", () => {
     const config = buildEventConfig({ story: { title: 'Only a title' } });
 
-    expect(config.prologueSlides).toBe(spiderSlides);
+    expect(config.prologueSlides).toEqual(packSlides(base));
     expect(config.logoUrl).toBeNull();
   });
 
   it('formats overridden templates', () => {
     expect(buildEventConfig(jungle).ui.tier.flagAcceptedMessage(150)).toBe('Trail cleared: +150');
+  });
+});
+
+describe('buildEventConfig base pack choice', () => {
+  it("uses the event's basePack, and the neutral default pack otherwise", async () => {
+    const { basePackFor } = await import('./loader');
+
+    expect(buildEventConfig(null).story.title).toBe('Break the Bot');
+    expect(buildEventConfig({ basePack: 'spider' }).story.title).toBe(basePackFor('spider').story.title);
+    expect(buildEventConfig({ basePack: 'spider' }).terminology.tier).toBe('Protocol');
+    expect(buildEventConfig({ basePack: 'unknown-pack' }).terminology.tier).toBe('Level');
   });
 });

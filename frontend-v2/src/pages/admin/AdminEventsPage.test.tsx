@@ -6,6 +6,7 @@ import { Router } from 'wouter';
 import { memoryLocation } from 'wouter/memory-location';
 
 import { ToastProvider } from '@/components/ToastProvider';
+import { DEFAULT_PACK_ID } from '@/experience';
 import { api, type EventInfo } from '@/lib/api';
 
 import { AdminEventsPage } from './AdminEventsPage';
@@ -49,7 +50,7 @@ describe('AdminEventsPage experience pack', () => {
     expect(create).toHaveBeenCalledWith({
       name: 'Jungle',
       story: null,
-      experience: { basePack: 'spider', story: { title: 'Jungle Run' } },
+      experience: { basePack: DEFAULT_PACK_ID, story: { title: 'Jungle Run' } },
     });
   });
 

@@ -3,12 +3,13 @@
   "name": "Spider-Man Mission Control",
   "version": "1.0.0",
   "schemaVersion": "1.0",
+  "minimumFrontendVersion": "1.0.0",
   "themeId": "spider-theme",
   "modules": {
-    "branding": "spider/branding",
-    "story": "spider/story",
-    "terminology": "spider/terminology",
-    "ui": "spider/ui",
-    "assets": "spider/assets"
+    "branding": "./branding.json",
+    "story": "./story.json",
+    "terminology": "./terminology.json",
+    "ui": "./ui.json",
+    "assets": "./assets.json"
   }
 }

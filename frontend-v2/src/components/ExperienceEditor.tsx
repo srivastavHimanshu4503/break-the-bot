@@ -11,7 +11,7 @@ import { ArrowDown, ArrowUp, ImagePlus, Trash2, TriangleAlert } from 'lucide-rea
 import { api, assetUrl, type ExperienceDocument } from '@/lib/api';
 import { glass } from '@/lib/glass';
 import { THEME_REGISTRY } from '@/lib/theme';
-import { spiderSlides } from '@/experience/spider/slides';
+import { packSlides } from '@/experience/assets';
 import { BUILT_IN_PACKS, MAX_SLIDES, basePackFor, imageFileProblem, uiFields } from '@/experience/editing';
 
 type Section = 'story' | 'branding' | 'terminology';
@@ -120,6 +120,7 @@ function ImagePicker({ label, onUploaded }: { label: string; onUploaded: (id: st
 
 export function ExperienceEditor({ value, onChange }: Props) {
   const base = basePackFor(value.basePack);
+  const baseSlideCount = packSlides(base).length;
   const slides: Slide[] = value.prologueSlides ?? [];
   const themeSelectId = useId();
   const packSelectId = useId();
@@ -185,9 +186,9 @@ export function ExperienceEditor({ value, onChange }: Props) {
         <p className="text-xs text-white/40">The briefing itself is the Mission Briefing field above.</p>
       </Group>
 
-      <Group title={`Prologue slides (${slides.length || `default: ${spiderSlides.length}`})`} open>
+      <Group title={`Prologue slides (${slides.length || `default: ${baseSlideCount}`})`} open>
         {slides.length === 0 && (
-          <p className="text-xs text-white/40">No slides uploaded: players see the base pack's {spiderSlides.length} slides.</p>
+          <p className="text-xs text-white/40">No slides uploaded: players see the base pack's {baseSlideCount} slides.</p>
         )}
         <ol className="space-y-2">
           {slides.map((slide, index) => (

@@ -235,7 +235,8 @@ kept in `localStorage`. Event identity (branding, story, terminology, UI copy, a
 colour, prologue slides) comes from an **experience pack**
 ([GE-004](gameplay-engineering/GE-004-experience-pack-engine.md),
 [ADR-0014](adr/0014-event-experience-packs.md)): a built-in base pack in
-`src/experience/<pack>/` (today `spider`) with the live event's overrides applied.
+`src/experience/<pack>/` with the live event's overrides applied. Two base packs are built
+in: `break-the-bot`, the neutral default (no third-party characters), and `spider`.
 `ExperienceProvider` fetches the public `GET /experience`, keeps the last answer in
 `localStorage` so a returning player sees the right pack at once, refreshes it every 15 s,
 and falls back to the base pack when no event is live. Components read the result with
