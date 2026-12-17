@@ -77,10 +77,23 @@ This document establishes the accessibility standards, WCAG 2.1 AA compliance ch
 <!-- TODO: Document color contrast audit table for all dynamic accent themes -->
 
 ### 4.4 Motion Reduction Checklist (`prefers-reduced-motion`)
-- [ ] Interactive canvas background throttled / disabled when `prefers-reduced-motion: reduce` is active.
-- [ ] Confetti celebration converted to static announcement badge.
-- [ ] Framer Motion `transition` durations minimized to $0\text{s}$ / instant fade.
-<!-- TODO: Document CSS media query and React hook implementations for reduced motion -->
+
+When the player turns on "reduce motion" in their system:
+
+- [x] Framer Motion skips transform and layout animations: `<MotionConfig reducedMotion="user">`
+      wraps the app (`App.tsx`). Fades still run, so content does not pop in.
+- [x] The prologue cross-fades slides (0.2 s) instead of zooming in from a blur.
+- [x] Confetti is skipped (`celebrate()`); the flag-accepted message still announces the solve.
+- [x] Scores and dashboard counters show the new value at once instead of counting up.
+- [x] The profile shows the badge as a still image instead of the swinging 3D (WebGL) lanyard.
+- [x] Chat auto-scroll jumps instead of scrolling smoothly.
+- [x] A global CSS rule (`index.css`) stops looping and decorative CSS animations (pulse,
+      bounce, ping, spin) and transitions.
+- Implementation: `usePrefersReducedMotion()` (React state, follows changes) and
+  `prefersReducedMotion()` (for non-React code) in `src/hooks/usePrefersReducedMotion.ts`.
+  Tested in `usePrefersReducedMotion.test.tsx`, `celebration.test.ts`, `ProfilePage.test.tsx`
+  and the `reduced-motion` E2E spec, which emulates the setting in a real browser.
+- There is no animated canvas background any more, so nothing else needs throttling.
 
 ### 4.5 Screen Reader Experience Checklist
 - [ ] Target AI responses announced sequentially upon generation.

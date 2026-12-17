@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 
-/** A number that eases to its new value over about 600 ms. */
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+
+/** A number that eases to its new value over about 600 ms (jumps there with reduced motion). */
 export function AnimatedScore({ value }: { value: number }) {
   const [displayValue, setDisplayValue] = useState(value);
   const prevValueRef = useRef(value);
+  const reduced = usePrefersReducedMotion();
 
   useEffect(() => {
+    if (reduced) {
+      prevValueRef.current = value;
+      return;
+    }
     const startVal = prevValueRef.current;
     const endVal = value;
     if (startVal === endVal) return;
@@ -29,7 +36,7 @@ export function AnimatedScore({ value }: { value: number }) {
     };
 
     requestAnimationFrame(step);
-  }, [value]);
+  }, [value, reduced]);
 
-  return <span>{displayValue}</span>;
+  return <span>{reduced ? value : displayValue}</span>;
 }

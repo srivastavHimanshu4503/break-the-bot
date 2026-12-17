@@ -6,10 +6,13 @@ import { ChevronRight, ArrowRight, ArrowLeft } from 'lucide-react';
 import { api } from '@/lib/api';
 import { glass } from '@/lib/glass';
 import { useEventConfig } from '@/lib/experience-context';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
 
 export function EventProloguePage() {
   const eventConfig = useEventConfig();
+  // With reduced motion, slides cross-fade instead of zooming in from a blur.
+  const reduced = usePrefersReducedMotion();
   // The event's own slides when it uploaded some, otherwise the base pack's (ADR-0014).
   const slides = eventConfig.prologueSlides;
   const lastSlide = slides.length - 1;
@@ -100,10 +103,10 @@ export function EventProloguePage() {
         <AnimatePresence mode="wait">
           <motion.div
             key={currentSlide}
-            initial={{ opacity: 0, scale: 1.05, filter: 'blur(10px)' }}
-            animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, filter: 'blur(5px)' }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.05, filter: 'blur(10px)' }}
+            animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1, filter: 'blur(0px)' }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, filter: 'blur(5px)' }}
+            transition={{ duration: reduced ? 0.2 : 0.8, ease: "easeOut" }}
             className="absolute inset-0 z-0"
           >
             {/* Blurred background fallback to fill the gaps cinematically */}

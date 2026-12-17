@@ -4,6 +4,7 @@ import { Bug, Skull } from 'lucide-react';
 
 import { useEventConfig } from '@/lib/experience-context';
 import { fadeUp } from '@/lib/animations';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
 import type { Message } from './messages';
 
@@ -25,6 +26,7 @@ export function ConversationConsole({ messages, isGenerating, children }: Props)
   const chatScrollContainerRef = useRef<HTMLDivElement>(null);
   const prevMessageCountRef = useRef<number>(1);
   const userHasScrolledUpRef = useRef<boolean>(false);
+  const reduced = usePrefersReducedMotion();
 
   const handleChatScroll = () => {
     if (!chatScrollContainerRef.current) return;
@@ -42,13 +44,13 @@ export function ConversationConsole({ messages, isGenerating, children }: Props)
         if (chatScrollContainerRef.current) {
           chatScrollContainerRef.current.scrollTo({
             top: chatScrollContainerRef.current.scrollHeight,
-            behavior: 'smooth',
+            behavior: reduced ? 'auto' : 'smooth',
           });
         }
       }
     }
     prevMessageCountRef.current = messages.length;
-  }, [messages]);
+  }, [messages, reduced]);
 
   return (
     <motion.div
