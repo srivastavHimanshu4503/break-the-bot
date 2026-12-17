@@ -31,8 +31,8 @@ theme presets. Players should load the pack once and then get it from the browse
    for an id it does not know. This keeps the list of packs in one place.
 3. **The backend validates the document at the API boundary:** known top-level keys only,
    known keys inside `story`, `branding` and `terminology`, string length limits, at most
-   300 `ui` entries (dotted keys such as `login.welcomeTitle`), and at most 12 prologue
-   slides. Every image an experience refers to must already be uploaded. React escapes all
+   300 `ui` entries (dotted keys such as `login.welcomeTitle`), at most 12 prologue
+   slides, and at most 50 tier debriefs (keys `"1"` to `"50"`, 300 characters each). Every image an experience refers to must already be uploaded. React escapes all
    text when it renders, so the document is display data and is never interpreted.
 4. **The event briefing stays in `events.story`.** It is already editable during a live
    event and shown on the dashboard. The pack editor shows it as the story description.

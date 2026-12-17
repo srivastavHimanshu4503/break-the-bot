@@ -30,6 +30,7 @@ def jungle(slide_image: str, logo: str | None = None) -> dict:
         "terminology": {"tier": "Trail", "tierPlural": "Trails"},
         "ui": {"login.welcomeTitle": "Welcome, explorer"},
         "prologueSlides": [{"title": "The jungle wakes", "image": slide_image}],
+        "debriefs": {"1": "The jungle goes quiet. Trail 2 is open."},
     }
     if logo:
         document["branding"] = {"organizationName": "Expedition Co", "logo": logo}

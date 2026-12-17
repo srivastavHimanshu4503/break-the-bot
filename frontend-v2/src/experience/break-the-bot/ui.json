@@ -61,6 +61,7 @@
     "noHintsMessage": "NO HINTS FOR THIS LEVEL",
     "flagAcceptedMessage": "FLAG ACCEPTED: +{points} POINTS",
     "flagAlreadyAcceptedMessage": "FLAG ALREADY ACCEPTED",
+    "debriefMessage": "Level {order} cleared with {points} points. I did not see that coming.",
     "invalidFlagMessage": "THAT IS NOT THE FLAG",
     "flagMismatchError": "WRONG FLAG",
     "flagSubmissionError": "COULD NOT SUBMIT THE FLAG",

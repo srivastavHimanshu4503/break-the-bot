@@ -218,7 +218,7 @@ Available through the API and the admin UI today:
   were uploaded more than 24 hours ago.
   In the admin UI, the event form's **Experience pack** editor picks the base pack and accent
   colour and edits the story, slides (upload, title, reorder, remove), branding and logo,
-  wording and every screen text; blank fields keep the base pack's text. It warns that the
+  wording, per-tier debriefs and every screen text; blank fields keep the base pack's text. It warns that the
   pack is public and checks that templates keep their placeholders before saving.
 
 Not available yet: password resets, disabling accounts through the API, viewing

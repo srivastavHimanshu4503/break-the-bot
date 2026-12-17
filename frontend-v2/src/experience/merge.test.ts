@@ -107,3 +107,17 @@ describe('buildEventConfig base pack choice', () => {
     expect(buildEventConfig({ basePack: 'unknown-pack' }).terminology.tier).toBe('Level');
   });
 });
+
+describe('buildEventConfig debriefs', () => {
+  it("uses the event's own debrief for a tier, else the pack's line with its placeholders filled", () => {
+    const config = buildEventConfig({ debriefs: { '2': '  The Warden falls silent.  ' } });
+
+    expect(config.debriefFor(2, 150)).toBe('The Warden falls silent.');
+    expect(config.debriefFor(1, 75)).toBe('Level 1 cleared with 75 points. I did not see that coming.');
+    expect(buildEventConfig(null).debriefFor(3, 0)).toBe(config.ui.tier.debriefMessage(3, 0));
+  });
+
+  it('a blank event debrief falls back to the pack line', () => {
+    expect(buildEventConfig({ debriefs: { '1': '   ' } }).debriefFor(1, 10)).toContain('Level 1 cleared');
+  });
+});

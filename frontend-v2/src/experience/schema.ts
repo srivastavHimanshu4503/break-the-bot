@@ -86,7 +86,7 @@ export const uiSchema = z.object({
     'hintAvailableBadge', 'hintRevealedBadge', 'hintSequentialLockedNotice', 'potentialPointsLabel',
     'revealHintButton', 'revealingHintButton', 'hintPenaltyAppliedNotice', 'hintPenaltyNotice',
     'hintAlreadyRevealedNotice', 'hintDecryptedSuccessNotice', 'lockedHintToastNotice', 'noHintsMessage',
-    'flagAcceptedMessage', 'flagAlreadyAcceptedMessage', 'invalidFlagMessage', 'flagMismatchError',
+    'flagAcceptedMessage', 'flagAlreadyAcceptedMessage', 'debriefMessage', 'invalidFlagMessage', 'flagMismatchError',
     'flagSubmissionError', 'chatRequestFailedError',
   ] as const),
   leaderboard: section([
