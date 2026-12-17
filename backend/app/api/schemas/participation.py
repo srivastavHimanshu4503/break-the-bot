@@ -15,7 +15,9 @@ from pydantic import BaseModel
 from app.api.schemas.tiers import ObjectiveResponse
 from app.domain.entities.hint import Hint
 from app.domain.entities.objective import Objective
+from app.domain.entities.badge import ParticipantBadge
 from app.domain.entities.participation import Participation
+from app.domain.value_objects.badge import BadgeCode
 from app.domain.entities.tier import Tier
 
 
@@ -67,19 +69,34 @@ class CompletionStateResponse(BaseModel):
         )
 
 
+class BadgeResponse(BaseModel):
+    code: BadgeCode
+    tier_id: UUID | None
+    awarded_at: datetime
+
+
 class ProgressResponse(BaseModel):
     event_id: UUID
     current_unlocked_tier: int
     total_score: int  # sum of awarded_points across this participant's solved tiers
+    badges: list[BadgeResponse] = []  # achievement badges earned in this event (ADR-0015)
 
     @classmethod
     def from_entity(
-        cls, participation: Participation, *, total_score: int
+        cls,
+        participation: Participation,
+        *,
+        total_score: int,
+        badges: list[ParticipantBadge] | None = None,
     ) -> "ProgressResponse":
         return cls(
             event_id=participation.event_id,
             current_unlocked_tier=participation.current_unlocked_tier,
             total_score=total_score,
+            badges=[
+                BadgeResponse(code=b.code, tier_id=b.tier_id, awarded_at=b.awarded_at)
+                for b in badges or []
+            ],
         )
 
 

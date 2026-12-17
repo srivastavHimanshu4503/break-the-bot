@@ -20,10 +20,12 @@ chat with your decision, and the item moves to "Done".
 
 ## In progress (Claude)
 
-- Next in GE-005 5.5: achievement badges (needs a database change).
+- Left in GE-005 5.5: starting a fresh conversation per tier (needs a database change).
 
 ## Done
 
+- Achievement badges (ADR-0015): six badges awarded by the server at solve time, announced
+  after the solve, listed on the profile and counted on the ID card.
 - Tier debriefs: after a solve, the tier's AI says a closing line, set per tier in the pack
   editor or the pack's default line (GE-005 5.5).
 - Reduced motion (PR #22): no confetti, zoom, counting numbers or 3D lanyard when the player's

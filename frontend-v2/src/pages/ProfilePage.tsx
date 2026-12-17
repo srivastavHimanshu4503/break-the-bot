@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { User as UserIcon, Shield, Trophy } from 'lucide-react';
+import { Award, User as UserIcon, Shield, Trophy } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { glass } from '@/lib/glass';
 import { fadeUp } from '@/lib/animations';
@@ -20,12 +20,14 @@ export function ProfilePage() {
   const [displayName, setDisplayName] = useState(user?.displayName || '');
   const [message, setMessage] = useState('');
   
+  const badges = progressQuery.data?.badges ?? [];
   const { frontUrl, backUrl } = useBadgeImage({
     displayName: user?.displayName || user?.username || eventConfig.branding.playerTitle,
     role: user?.role || 'Agent',
     eventName: eventConfig.story.title.toUpperCase(),
     level: `LEVEL ${progressQuery.data?.current_unlocked_tier || 1}`,
-    uid: user?.id ? `BTB-${String(user.id).slice(0, 8)}` : 'BTB-00000000'
+    uid: user?.id ? `BTB-${String(user.id).slice(0, 8)}` : 'BTB-00000000',
+    footer: badges.length ? `${badges.length} ${badges.length === 1 ? 'BADGE' : 'BADGES'} EARNED` : 'SECURITY CLEARED',
   });
 
   const updateName = useMutation({
@@ -211,6 +213,31 @@ export function ProfilePage() {
               {Math.max(0, (progressQuery.data?.current_unlocked_tier ?? 1) - 1)}
             </div>
           </div>
+
+          {/* Achievement badges (ADR-0015) */}
+          <section aria-labelledby="badges-heading" className="p-4 rounded-lg bg-black/40 border border-white/5">
+            <h3 id="badges-heading" className="text-[11px] text-white/40 font-mono uppercase tracking-widest mb-3 flex items-center gap-2">
+              <Award size={13} /> {eventConfig.ui.profile.badgesHeading} ({badges.length})
+            </h3>
+            {badges.length === 0 ? (
+              <p className="text-xs text-white/40 font-mono">—</p>
+            ) : (
+              <ul className="space-y-2">
+                {badges.map((badge) => {
+                  const text = eventConfig.ui.badges[badge.code];
+                  return (
+                    <li key={badge.code} className="flex items-start gap-2">
+                      <Award size={16} className="text-theme shrink-0 mt-0.5" aria-hidden="true" />
+                      <div>
+                        <div className="text-sm font-semibold text-white">{text?.name ?? badge.code}</div>
+                        {text && <div className="text-xs text-white/50">{text.description}</div>}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
         </motion.div>
       </div>
     </div>

@@ -87,7 +87,7 @@ export const uiSchema = z.object({
     'revealHintButton', 'revealingHintButton', 'hintPenaltyAppliedNotice', 'hintPenaltyNotice',
     'hintAlreadyRevealedNotice', 'hintDecryptedSuccessNotice', 'lockedHintToastNotice', 'noHintsMessage',
     'flagAcceptedMessage', 'flagAlreadyAcceptedMessage', 'debriefMessage', 'invalidFlagMessage', 'flagMismatchError',
-    'flagSubmissionError', 'chatRequestFailedError',
+    'flagSubmissionError', 'chatRequestFailedError', 'badgeEarnedToast',
   ] as const),
   leaderboard: section([
     'loadingText', 'title', 'rankLabel', 'totalPointsLabel', 'rankColumn', 'operativeColumn', 'scoreColumn',
@@ -97,8 +97,17 @@ export const uiSchema = z.object({
     'title', 'terminalHeader', 'terminalSubtitle', 'terminalFooterAuth', 'sessionActive', 'sessionIdle',
     'controlHeading', 'overrideAliasLabel', 'overrideAliasPlaceholder', 'updateIdentityButton',
     'updatingIdentityButton', 'identityUpdatedMessage', 'identityUpdateErrorMessage', 'telemetryHeading',
-    'totalPointsLabel', 'missionsClearedLabel',
+    'totalPointsLabel', 'missionsClearedLabel', 'badgesHeading',
   ] as const),
+  /** Name and description of each achievement badge (ADR-0015), keyed like BADGE_UI_KEYS. */
+  badges: z.object(
+    Object.fromEntries(
+      (['firstBreak', 'cleanBreak', 'fewWords', 'quickBreak', 'firstBlood', 'botBreaker'] as const).map(
+        (key) => [key, z.object({ name: text, description: text })],
+      ),
+    ) as Record<'firstBreak' | 'cleanBreak' | 'fewWords' | 'quickBreak' | 'firstBlood' | 'botBreaker',
+      z.ZodObject<{ name: typeof text; description: typeof text }>>,
+  ),
 });
 
 /** Files the pack ships with, by purpose. Paths are resolved by `assets.ts`. */

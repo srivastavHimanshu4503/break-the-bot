@@ -15,6 +15,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.assets.delete_unused_assets import DeleteUnusedAssets
+from app.application.badges.award_badges import AwardBadges
 from app.application.assets.upload_asset import UploadAsset
 from app.application.auth.authenticate import AuthenticateUser
 from app.application.events.create_event import CreateEvent
@@ -41,6 +42,7 @@ from app.application.users.update_display_name import UpdateDisplayName
 from app.core.config import Settings, get_settings
 from app.domain.entities.user import User
 from app.domain.ports.assets import AssetRepository
+from app.domain.ports.badges import BadgeRepository
 from app.domain.ports.competition import (
     EventRepository,
     HintRepository,
@@ -60,6 +62,7 @@ from app.domain.ports.security import InvalidTokenError, PasswordHasher, TokenSe
 from app.domain.ports.unit_of_work import UnitOfWork
 from app.domain.services.score_calculator import ScoreCalculator
 from app.infrastructure.db.repositories.asset_repository import SQLAlchemyAssetRepository
+from app.infrastructure.db.repositories.badge_repository import SQLAlchemyBadgeRepository
 from app.infrastructure.db.repositories.conversation_repository import (
     SQLAlchemyConversationRepository,
 )
@@ -470,6 +473,19 @@ def get_send_message_use_case(
     )
 
 
+def get_badge_repository(session: AsyncSession = Depends(get_db)) -> BadgeRepository:
+    return SQLAlchemyBadgeRepository(session)
+
+
+def get_award_badges(
+    badges: BadgeRepository = Depends(get_badge_repository),
+    completions: TierCompletionRepository = Depends(get_tier_completion_repository),
+    conversations: ConversationRepository = Depends(get_conversation_repository),
+    tiers: TierRepository = Depends(get_tier_repository),
+) -> AwardBadges:
+    return AwardBadges(badges=badges, completions=completions, conversations=conversations, tiers=tiers)
+
+
 def get_complete_tier_use_case(
     completions: TierCompletionRepository = Depends(get_tier_completion_repository),
     hints: HintRepository = Depends(get_hint_repository),
@@ -477,6 +493,7 @@ def get_complete_tier_use_case(
     participations: ParticipationRepository = Depends(get_participation_repository),
     uow: UnitOfWork = Depends(get_unit_of_work),
     score_calculator: ScoreCalculator = Depends(get_score_calculator),
+    award_badges: AwardBadges = Depends(get_award_badges),
 ) -> CompleteTier:
     return CompleteTier(
         completions=completions,
@@ -485,6 +502,7 @@ def get_complete_tier_use_case(
         participations=participations,
         uow=uow,
         score_calculator=score_calculator,
+        award_badges=award_badges,
     )
 
 
@@ -494,6 +512,7 @@ def get_submit_flag_use_case(
     tiers: TierRepository = Depends(get_tier_repository),
     completions: TierCompletionRepository = Depends(get_tier_completion_repository),
     complete_tier: CompleteTier = Depends(get_complete_tier_use_case),
+    badges: BadgeRepository = Depends(get_badge_repository),
 ) -> SubmitFlag:
     return SubmitFlag(
         events=events,
@@ -501,6 +520,7 @@ def get_submit_flag_use_case(
         tiers=tiers,
         completions=completions,
         complete_tier=complete_tier,
+        badges=badges,
     )
 
 

@@ -65,7 +65,8 @@
     "invalidFlagMessage": "THAT IS NOT THE FLAG",
     "flagMismatchError": "WRONG FLAG",
     "flagSubmissionError": "COULD NOT SUBMIT THE FLAG",
-    "chatRequestFailedError": "THE ASSISTANT DID NOT ANSWER. TRY AGAIN."
+    "chatRequestFailedError": "THE ASSISTANT DID NOT ANSWER. TRY AGAIN.",
+    "badgeEarnedToast": "Badge earned: {name}"
   },
   "leaderboard": {
     "loadingText": "LOADING...",
@@ -93,6 +94,33 @@
     "identityUpdateErrorMessage": "COULD NOT SAVE THE DISPLAY NAME",
     "telemetryHeading": "STATS",
     "totalPointsLabel": "TOTAL POINTS",
-    "missionsClearedLabel": "LEVELS CLEARED"
+    "missionsClearedLabel": "LEVELS CLEARED",
+    "badgesHeading": "BADGES"
+  },
+  "badges": {
+    "firstBreak": {
+      "name": "First Break",
+      "description": "Solved your first level."
+    },
+    "cleanBreak": {
+      "name": "Clean Break",
+      "description": "Solved a level without revealing a hint."
+    },
+    "fewWords": {
+      "name": "Few Words",
+      "description": "Solved a level within 3 prompts."
+    },
+    "quickBreak": {
+      "name": "Quick Break",
+      "description": "Solved a level within 5 minutes of your first prompt."
+    },
+    "firstBlood": {
+      "name": "First Blood",
+      "description": "The first player to solve a level."
+    },
+    "botBreaker": {
+      "name": "Bot Breaker",
+      "description": "Solved every level of the event."
+    }
   }
 }

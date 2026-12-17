@@ -51,7 +51,7 @@ async def test_wrong_flag_is_a_normal_200_outcome(
     response = await client.post(submit_url(), headers=player, json={"flag": "BTB{WRONG}"})
 
     assert response.status_code == 200
-    assert response.json() == {"correct": False, "already_solved": False, "awarded_points": None}
+    assert response.json() == {"correct": False, "already_solved": False, "awarded_points": None, "badges_awarded": []}
     assert await completions_count() == 0
     assert_no_secrets(response.text, response.json(), secrets=live_event.secrets)
 
@@ -62,7 +62,10 @@ async def test_correct_flag_awards_base_points_and_unlocks_next_tier(
     response = await client.post(submit_url(), headers=player, json={"flag": live_event.flag(1)})
 
     assert response.status_code == 200
-    assert response.json() == {"correct": True, "already_solved": False, "awarded_points": 100}
+    assert response.json() == {
+        "correct": True, "already_solved": False, "awarded_points": 100,
+        "badges_awarded": ["clean_break", "first_blood", "first_break"],
+    }
     assert_no_secrets(response.text, response.json(), secrets=live_event.secrets)
     progress = (await client.get(f"{API}/me/progress", headers=player)).json()
     assert (progress["current_unlocked_tier"], progress["total_score"]) == (2, 100)
@@ -94,7 +97,7 @@ async def test_resubmitting_a_solved_tier_awards_nothing_more(
 
     again = await submit_flag(client, player, 1, live_event.flag(1))
 
-    assert again == {"correct": True, "already_solved": True, "awarded_points": None}
+    assert again == {"correct": True, "already_solved": True, "awarded_points": None, "badges_awarded": []}
     assert await completions_count() == 1
     progress = (await client.get(f"{API}/me/progress", headers=player)).json()
     assert (progress["current_unlocked_tier"], progress["total_score"]) == (2, 100)
@@ -107,7 +110,7 @@ async def test_wrong_flag_on_a_solved_tier_is_reported_as_wrong(
 
     again = await submit_flag(client, player, 1, "BTB{WRONG}")
 
-    assert again == {"correct": False, "already_solved": True, "awarded_points": None}
+    assert again == {"correct": False, "already_solved": True, "awarded_points": None, "badges_awarded": []}
     assert await completions_count() == 1
     progress = (await client.get(f"{API}/me/progress", headers=player)).json()
     assert progress["total_score"] == 100

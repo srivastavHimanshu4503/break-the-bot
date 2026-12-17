@@ -222,4 +222,5 @@ async def submit_flag(
         correct=result.correct,
         already_solved=result.already_solved,
         awarded_points=result.awarded_points,
+        badges_awarded=list(result.badges_awarded),
     )

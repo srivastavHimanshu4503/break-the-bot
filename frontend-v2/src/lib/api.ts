@@ -79,10 +79,22 @@ export interface UploadedAsset {
   size: number;
 }
 
+/** Achievement badge codes (ADR-0015). */
+export type BadgeCode = 'first_break' | 'clean_break' | 'few_words' | 'quick_break' | 'first_blood' | 'bot_breaker';
+
+export interface EarnedBadge {
+  code: BadgeCode;
+  /** The tier whose solve earned it; null if that tier was deleted. */
+  tier_id: string | null;
+  awarded_at: string;
+}
+
 export interface Progress {
   event_id: string;
   current_unlocked_tier: number;
   total_score: number;
+  /** Badges earned in this event, in award order. */
+  badges?: EarnedBadge[];
 }
 
 export interface ObjectiveInfo {
@@ -160,6 +172,8 @@ export interface SubmitFlagResponse {
   correct: boolean;
   already_solved: boolean;
   awarded_points: number | null;
+  /** Badges this solve earned. */
+  badges_awarded?: BadgeCode[];
 }
 
 export interface LeaderboardEntry {

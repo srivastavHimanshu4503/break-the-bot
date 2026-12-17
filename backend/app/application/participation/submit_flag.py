@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from app.application.completion.complete_tier import CompleteTier
+from app.domain.ports.badges import BadgeRepository
+from app.domain.value_objects.badge import BadgeCode
 from app.application.participation.errors import (
     NoLiveEventError,
     NotEnrolledError,
@@ -42,6 +44,8 @@ class SubmitFlagResult:
     # Points awarded by THIS submission. None when the flag was wrong or the tier was already
     # solved (no new score is granted on resubmission).
     awarded_points: int | None
+    # Badges THIS solve earned (ADR-0015); empty for wrong flags and resubmissions.
+    badges_awarded: tuple[BadgeCode, ...] = ()
 
 
 class SubmitFlag:
@@ -52,12 +56,14 @@ class SubmitFlag:
         tiers: TierRepository,
         completions: TierCompletionRepository,
         complete_tier: CompleteTier,
+        badges: BadgeRepository,
     ) -> None:
         self._events = events
         self._participations = participations
         self._tiers = tiers
         self._completions = completions
         self._complete_tier = complete_tier
+        self._badges = badges
 
     async def execute(self, *, user_id: UUID, order: int, submitted_flag: str) -> SubmitFlagResult:
         # Resolve live event, participation, tier; enforce gating (same rules as chat).
@@ -88,6 +94,15 @@ class SubmitFlag:
 
         # Correct flag: delegate awarding (score, completion, unlock, commit) to CompleteTier.
         completion = await self._complete_tier.execute(participation=participation, tier=tier)
+        # Badges are earned once each, so those tied to this tier were earned by this solve.
+        earned = tuple(
+            badge.code
+            for badge in await self._badges.list_for_participation(participation.id)
+            if badge.tier_id == tier.id
+        )
         return SubmitFlagResult(
-            correct=True, already_solved=False, awarded_points=completion.awarded_points
+            correct=True,
+            already_solved=False,
+            awarded_points=completion.awarded_points,
+            badges_awarded=earned,
         )

@@ -8,4 +8,6 @@ export interface BadgeData {
   clearance?: string;
   team?: string;
   level?: string;
+  /** Bottom line of the card front, e.g. how many badges were earned. */
+  footer?: string;
 }

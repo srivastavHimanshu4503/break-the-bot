@@ -64,6 +64,13 @@ editor's **Debriefs** section). Tiers without one use the pack's `ui.tier.debrie
 with `{order}` and `{points}` filled in. Debriefs are display text only; scoring and
 unlocking stay on the server, and like the rest of the pack they are public.
 
+### Badge wording
+
+`ui.badges` names and describes the six achievement badges (`firstBreak`, `cleanBreak`,
+`fewWords`, `quickBreak`, `firstBlood`, `botBreaker`; ADR-0015). The server decides who
+earns them; packs only word them. `ui.tier.badgeEarnedToast` (with `{name}`) announces a
+new badge, and `ui.profile.badgesHeading` titles the profile list.
+
 ### Built-in packs
 
 `loader.ts` loads every pack into `BUILT_IN_PACKS`; the first is the default

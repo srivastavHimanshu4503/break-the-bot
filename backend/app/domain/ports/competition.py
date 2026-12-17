@@ -178,6 +178,14 @@ class TierCompletionRepository(Protocol):
         self, participation_id: UUID, tier_id: UUID
     ) -> TierCompletion | None: ...
 
+    async def list_for_participation(self, participation_id: UUID) -> list[TierCompletion]:
+        """The player's completions in this event (a participation is one event)."""
+        ...
+
+    async def count_for_tier(self, tier_id: UUID) -> int:
+        """How many players have solved this tier."""
+        ...
+
     async def total_awarded_points(self, participation_id: UUID) -> int:
         """Sum of frozen awarded_points across this participation's solved tiers (0 if none)."""
         ...

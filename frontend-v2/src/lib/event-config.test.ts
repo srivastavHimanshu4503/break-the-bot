@@ -51,3 +51,18 @@ describe('dynamic tier copy', () => {
     expect(text).not.toMatch(/\{\w+\}/);
   });
 });
+
+describe('badge wording', () => {
+  it('names every badge code from the pack, and each pack words them its own way', async () => {
+    const { buildEventConfig } = await import('./event-config');
+    const codes = ['first_break', 'clean_break', 'few_words', 'quick_break', 'first_blood', 'bot_breaker'] as const;
+
+    for (const code of codes) {
+      expect(eventConfig.ui.badges[code].name).toBeTruthy();
+      expect(eventConfig.ui.badges[code].description).toBeTruthy();
+    }
+    expect(eventConfig.ui.badges.first_break.name).toBe('First Break');
+    expect(buildEventConfig({ basePack: 'spider' }).ui.badges.quick_break.name).toBe('Web Slinger');
+    expect(eventConfig.ui.tier.badgeEarnedToast('Clean Break')).toBe('Badge earned: Clean Break');
+  });
+});

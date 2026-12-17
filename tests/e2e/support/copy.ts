@@ -22,6 +22,7 @@ type Ui = {
   tier: Record<string, string>;
   leaderboard: Record<string, string>;
   profile: Record<string, string>;
+  badges: Record<string, { name: string; description: string }>;
 };
 
 export const ui = load<Ui>('ui');

@@ -10,6 +10,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api.dependencies import (
+    get_badge_repository,
     get_current_user,
     get_event_repository,
     get_participation_repository,
@@ -21,6 +22,7 @@ from app.api.schemas.users import ProfileResponse, UpdateDisplayNameRequest
 from app.application.users.update_display_name import UpdateDisplayName
 from app.domain.entities.user import User
 from app.domain.errors import DisplayNameAlreadyExistsError, InvalidDisplayNameError
+from app.domain.ports.badges import BadgeRepository
 from app.domain.ports.competition import (
     EventRepository,
     ParticipationRepository,
@@ -69,6 +71,7 @@ async def get_my_progress(
     events: EventRepository = Depends(get_event_repository),
     participations: ParticipationRepository = Depends(get_participation_repository),
     completions: TierCompletionRepository = Depends(get_tier_completion_repository),
+    badges: BadgeRepository = Depends(get_badge_repository),
 ) -> ProgressResponse:
     event = await events.get_live()
     if event is None:
@@ -81,4 +84,8 @@ async def get_my_progress(
         )
     # total_score is scoped to THIS participation, so a caller only ever sees their own score.
     total_score = await completions.total_awarded_points(participation.id)
-    return ProgressResponse.from_entity(participation, total_score=total_score)
+    return ProgressResponse.from_entity(
+        participation,
+        total_score=total_score,
+        badges=await badges.list_for_participation(participation.id),
+    )
