@@ -7,6 +7,9 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'wouter';
 
+import { RotateCcw } from 'lucide-react';
+
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ConversationConsole } from '@/components/tier/ConversationConsole';
 import { FlagPanel } from '@/components/tier/FlagPanel';
 import { IntelPanel } from '@/components/tier/IntelPanel';
@@ -15,6 +18,7 @@ import { MissionStatusStrip } from '@/components/tier/MissionStatusStrip';
 import { PromptComposer } from '@/components/tier/PromptComposer';
 import { defaultHintId } from '@/components/tier/messages';
 import { usePageScrollLock } from '@/hooks/tier/usePageScrollLock';
+import { useResetConversation } from '@/hooks/tier/useResetConversation';
 import { useRevealHint } from '@/hooks/tier/useRevealHint';
 import { useSendMessage } from '@/hooks/tier/useSendMessage';
 import { useSubmitFlag } from '@/hooks/tier/useSubmitFlag';
@@ -37,10 +41,11 @@ function TierWorkspace({ order }: { order: number }) {
   usePageScrollLock();
 
   const { tierQuery, tier, isCompleted, potentialPoints } = useTierData(order);
-  const { messages, addLocal, syncWithServer } = useTierMessages(order, tier);
+  const { messages, addLocal, syncWithServer, clearLocal } = useTierMessages(order, tier);
   const chat = useSendMessage({ order, isCompleted, addLocal, syncWithServer });
   const flag = useSubmitFlag({ order, isCompleted, addLocal, syncWithServer });
   const hints = useRevealHint(order, tier);
+  const reset = useResetConversation(order, clearLocal);
   const [chosenHintId, setChosenHintId] = useState<string | null>(null);
 
   // Tier 9 extraction mechanic: the puzzle hides its clue in localStorage.
@@ -88,7 +93,20 @@ function TierWorkspace({ order }: { order: number }) {
 
       <div className="flex flex-col lg:flex-row gap-4 items-start flex-1 min-h-0 overflow-hidden">
         <div className="w-full lg:w-[68%] xl:w-[70%] flex flex-col h-full min-h-0 overflow-hidden">
-          <ConversationConsole messages={messages} isGenerating={chat.cooldown.isGenerating}>
+          <ConversationConsole
+            messages={messages}
+            isGenerating={chat.cooldown.isGenerating}
+            headerAction={
+              <button
+                type="button"
+                onClick={reset.ask}
+                disabled={isCompleted || chat.cooldown.isGenerating || reset.isResetting}
+                className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-white/60 hover:text-white hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <RotateCcw size={11} aria-hidden="true" /> {eventConfig.ui.tier.newConversationButton}
+              </button>
+            }
+          >
             <PromptComposer
               value={chat.input}
               onChange={chat.setInput}
@@ -122,6 +140,14 @@ function TierWorkspace({ order }: { order: number }) {
           )}
         </div>
       </div>
+      <ConfirmDialog
+        isOpen={reset.isConfirming}
+        title={eventConfig.ui.tier.newConversationConfirmTitle}
+        message={eventConfig.ui.tier.newConversationConfirmMessage}
+        confirmLabel={eventConfig.ui.tier.newConversationConfirmButton}
+        onConfirm={reset.confirm}
+        onCancel={reset.cancel}
+      />
     </div>
   );
 }

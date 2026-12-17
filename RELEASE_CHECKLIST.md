@@ -18,7 +18,7 @@ can't judge (copy, look, feel).
   - [ ] `tests/e2e/`: `npm test`
   - [ ] repository root: `python scripts/check_doc_links.py`
 - [ ] `alembic current` on the target database equals the latest migration
-      (`0018_participant_badges` at the time of writing).
+      (`0019_conversation_archive` at the time of writing).
 
 ---
 
@@ -99,6 +99,8 @@ can't judge (copy, look, feel).
 - [ ] If the event has its own pack: the login page (before sign-in) already shows its title,
       login text and accent colour; the prologue shows its uploaded slides. With no live
       event, the default pack appears.
+- [ ] **New conversation** on a tier asks first, then clears the chat; the AI's next reply
+      starts again from turn 1, and the cooldown still applies.
 - [ ] Solving a tier announces any badges it earned; the profile lists them and the ID card
       shows the count.
 - [ ] Prologue: slides advance with Next / Previous and arrow keys; **Skip Intro** or

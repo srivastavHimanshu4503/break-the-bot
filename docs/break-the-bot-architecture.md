@@ -5,7 +5,7 @@
 > Decision *rationale* lives in the ADRs under `docs/adr/`; this document describes the
 > resulting system. Where a topic is governed by an ADR, the ADR wins.
 >
-> It describes the code as of migration `0018_participant_badges`. When the code changes, this
+> It describes the code as of migration `0019_conversation_archive`. When the code changes, this
 > document changes in the same change set (CLAUDE.md, Documentation Maintenance).
 
 ---
@@ -49,7 +49,7 @@ reserved, empty folders.
 
 ## 3. Domain Model
 
-Tables that exist today (PostgreSQL, created by Alembic migrations `0001`–`0018`):
+Tables that exist today (PostgreSQL, created by Alembic migrations `0001`–`0019`):
 
 ```mermaid
 erDiagram
@@ -79,7 +79,9 @@ Key points (see ADRs for rationale):
   participations, progress, completions, and the leaderboard are per event; accounts persist
   across events. At most one event is `live` at a time.
 - **Multi-turn conversations** ([ADR-0002](adr/0002-multi-turn-conversation-model.md)): one
-  conversation per (participation, tier); messages are ordered by `position`. The system
+  active conversation per (participation, tier); messages are ordered by `position`. A
+  player can start a fresh conversation: the active one is archived (kept, not shown) and
+  the next message starts a new one (ADR-0002 amendment). The system
   prompt is never stored as a message.
 - **Retention** ([ADR-0005](adr/0005-retain-all-prompt-submissions.md)): every user and
   assistant message is kept. The user message is committed before the model is called, so it

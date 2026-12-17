@@ -24,6 +24,7 @@ from app.application.events.restart_event import RestartEvent
 from app.application.events.update_event import UpdateEvent
 from app.application.leaderboard.get_leaderboard import GetLeaderboard
 from app.application.events.set_event_status import SetEventStatus
+from app.application.chat.reset_conversation import ResetConversation
 from app.application.chat.send_message import SendMessage
 from app.application.completion.complete_tier import CompleteTier
 from app.application.participation.enroll import EnrollInEvent
@@ -484,6 +485,20 @@ def get_award_badges(
     tiers: TierRepository = Depends(get_tier_repository),
 ) -> AwardBadges:
     return AwardBadges(badges=badges, completions=completions, conversations=conversations, tiers=tiers)
+
+
+def get_reset_conversation_use_case(
+    events: EventRepository = Depends(get_event_repository),
+    participations: ParticipationRepository = Depends(get_participation_repository),
+    tiers: TierRepository = Depends(get_tier_repository),
+    completions: TierCompletionRepository = Depends(get_tier_completion_repository),
+    conversations: ConversationRepository = Depends(get_conversation_repository),
+    uow: UnitOfWork = Depends(get_unit_of_work),
+) -> ResetConversation:
+    return ResetConversation(
+        events=events, participations=participations, tiers=tiers,
+        completions=completions, conversations=conversations, uow=uow,
+    )
 
 
 def get_complete_tier_use_case(

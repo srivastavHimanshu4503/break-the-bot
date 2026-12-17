@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities.conversation import Conversation
@@ -46,9 +46,11 @@ class SQLAlchemyConversationRepository:
     async def get_by_participation_and_tier(
         self, participation_id: UUID, tier_id: UUID
     ) -> Conversation | None:
+        # Only the active conversation; archived ones are kept for audit but never resumed.
         stmt = select(ConversationModel).where(
             ConversationModel.participation_id == participation_id,
             ConversationModel.tier_id == tier_id,
+            ConversationModel.archived_at.is_(None),
         )
         model = (await self._session.execute(stmt)).scalar_one_or_none()
         return self._to_conversation(model) if model is not None else None
@@ -71,6 +73,31 @@ class SQLAlchemyConversationRepository:
             for m in message_models
         ]
         return ConversationHistory(conversation=conv, entries=entries)
+
+    async def archive_active(self, participation_id: UUID, tier_id: UUID) -> bool:
+        result = await self._session.execute(
+            update(ConversationModel)
+            .where(
+                ConversationModel.participation_id == participation_id,
+                ConversationModel.tier_id == tier_id,
+                ConversationModel.archived_at.is_(None),
+            )
+            .values(archived_at=func.now())
+        )
+        return bool(result.rowcount)
+
+    async def list_user_messages_for_tier(self, participation_id: UUID, tier_id: UUID) -> list[Message]:
+        stmt = (
+            select(MessageModel)
+            .join(ConversationModel, MessageModel.conversation_id == ConversationModel.id)
+            .where(
+                ConversationModel.participation_id == participation_id,
+                ConversationModel.tier_id == tier_id,
+                MessageModel.role == MessageRole.USER,
+            )
+            .order_by(MessageModel.created_at, MessageModel.position)
+        )
+        return [self._to_message(m) for m in (await self._session.execute(stmt)).scalars().all()]
 
     async def create(self, *, participation_id: UUID, tier_id: UUID) -> Conversation:
         model = ConversationModel(participation_id=participation_id, tier_id=tier_id)

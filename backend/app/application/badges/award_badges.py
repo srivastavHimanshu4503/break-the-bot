@@ -16,7 +16,6 @@ from app.domain.ports.chat import ConversationRepository
 from app.domain.ports.competition import TierCompletionRepository, TierRepository
 from app.domain.services.badge_rules import SolveFacts, earned_badges
 from app.domain.value_objects.badge import BadgeCode
-from app.domain.value_objects.message_role import MessageRole
 
 
 class AwardBadges:
@@ -35,11 +34,9 @@ class AwardBadges:
     async def execute(
         self, *, participation: Participation, tier: Tier, completion: TierCompletion
     ) -> list[BadgeCode]:
-        history = await self._conversations.get_history(participation.id, tier.id)
-        prompts = [
-            entry.message for entry in (history.entries if history else [])
-            if entry.message.role is MessageRole.USER
-        ]
+        # Every prompt to this tier, archived conversations included, so starting a fresh
+        # conversation cannot win Few Words or Quick Break.
+        prompts = await self._conversations.list_user_messages_for_tier(participation.id, tier.id)
         prompt_times = [m.created_at for m in prompts if m.created_at is not None]
 
         facts = SolveFacts(

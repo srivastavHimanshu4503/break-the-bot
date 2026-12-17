@@ -62,5 +62,8 @@ export function useTierMessages(order: number, tier: TierDetail | undefined) {
     setLocalMessages((prev) => prev.filter((m) => !localIds.includes(m.id)));
   };
 
-  return { messages, addLocal, syncWithServer };
+  /** Forget this session's local messages (after starting a fresh conversation). */
+  const clearLocal = () => setLocalMessages([]);
+
+  return { messages, addLocal, syncWithServer, clearLocal };
 }

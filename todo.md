@@ -20,10 +20,13 @@ chat with your decision, and the item moves to "Done".
 
 ## In progress (Claude)
 
-- Left in GE-005 5.5: starting a fresh conversation per tier (needs a database change).
+- Nothing. GE-005 phases 5.0 to 5.5 are done; the backlog (shared rate limiter,
+  tier-gated challenge files) is open for when it is needed.
 
 ## Done
 
+- Fresh conversations: players can start a tier's conversation over; the old one is kept
+  for audit and badges count every prompt (ADR-0002 amendment, migration 0019).
 - Achievement badges (ADR-0015): six badges awarded by the server at solve time, announced
   after the solve, listed on the profile and counted on the ID card.
 - Tier debriefs: after a solve, the tier's AI says a closing line, set per tier in the pack

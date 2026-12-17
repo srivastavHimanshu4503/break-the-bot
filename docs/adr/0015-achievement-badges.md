@@ -52,3 +52,7 @@ change the leaderboard, and must be cheap to compute.
   both see themselves as first and both get `first_blood`. Rare and harmless.
 - Adding a badge later is a new code in the enum, a rule, a CHECK constraint migration and
   pack wording.
+- **Fresh conversations** (ADR-0002 amendment): `few_words` and `quick_break` count the player's
+  prompts across all of a tier's conversations, archived ones included, and time from the very
+  first prompt, so starting over cannot earn them.
+

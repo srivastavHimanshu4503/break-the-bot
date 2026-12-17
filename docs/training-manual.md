@@ -2369,6 +2369,7 @@ that a reload serves the slide from the browser cache.
 | `GET /api/v1/tiers/{order}` | Bearer | any user | `200` tier detail | `401`, `403`, `404`, `409` |
 | `POST /api/v1/tiers/{id}/hints/{id}/reveal` | Bearer | any user | `200` hint | `401`, `403`, `404`, `409` |
 | `POST /api/v1/tiers/{order}/chat` | Bearer | any user | `200` assistant reply + `solved` | `401`, `403`, `404`, `409`, `422`, `502`, `503` |
+| `POST /api/v1/tiers/{order}/conversation/reset` | Bearer | any user | `204` fresh conversation (old one archived) | `401`, `403`, `404`, `409` |
 
 ---
 

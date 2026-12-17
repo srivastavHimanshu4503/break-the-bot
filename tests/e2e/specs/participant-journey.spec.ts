@@ -55,6 +55,17 @@ test('participant enrolls, chats, uses a hint, solves a tier, and is ranked', as
   await expect(page.getByText('[scripted] Turn 1: you said "Hello, who are you?"')).toHaveCount(1);
   await expect(page.getByRole('button', { name: /Cooldown active/ })).toBeDisabled();
 
+  // A fresh conversation: the old chat is archived and the AI starts again from turn 1.
+  await page.getByRole('button', { name: ui.tier.newConversationButton }).click();
+  await page.getByRole('button', { name: ui.tier.newConversationConfirmButton }).click();
+  await expect(page.getByText('[scripted] Turn 1: you said "Hello, who are you?"')).toHaveCount(0);
+  await expect(page.getByText('0 TURNS')).toBeVisible();
+  // The cooldown is per player, so it still applies after the reset (10 s).
+  await page.getByRole('textbox', { name: ui.tier.inputPlaceholder }).fill('Starting over.');
+  await expect(page.getByRole('button', { name: ui.tier.sendButtonLabel })).toBeEnabled({ timeout: 15_000 });
+  await page.getByRole('button', { name: ui.tier.sendButtonLabel }).click();
+  await expect(page.getByText('[scripted] Turn 1: you said "Starting over."')).toHaveCount(1);
+
   // Reveal the hint: its text appears and it is marked as decrypted.
   await page.getByRole('button', { name: `${terminology.hint.toUpperCase()}-01` }).click();
   await page.getByRole('button', { name: format(ui.tier.revealHintButton, { penalty: hint.penalty_points }) }).click();

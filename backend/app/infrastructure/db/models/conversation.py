@@ -1,6 +1,8 @@
 """Conversation & Message ORM models.
 
-A conversation belongs to a participation and a tier, unique per pair (resumable). Messages
+A conversation belongs to a participation and a tier. Only one per pair is active (resumable);
+starting a fresh conversation archives the active one, which stays stored (ADR-0002
+amendment, ADR-0005). Messages
 belong to a conversation (one-to-many) and store their role as a lowercase value with a CHECK
 constraint (native_enum=False), consistent with the other enum columns in the project.
 """
@@ -14,11 +16,13 @@ from sqlalchemy import (
     DateTime,
     Enum as SAEnum,
     ForeignKey,
+    Index,
     Integer,
     Text,
     UniqueConstraint,
     Uuid,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -29,8 +33,13 @@ from app.infrastructure.db.base import Base
 class ConversationModel(Base):
     __tablename__ = "conversations"
     __table_args__ = (
-        UniqueConstraint(
-            "participation_id", "tier_id", name="uq_conversations_participation_id_tier_id"
+        # One ACTIVE conversation per (participation, tier); archived ones may pile up.
+        Index(
+            "uq_conversations_active_participation_tier",
+            "participation_id",
+            "tier_id",
+            unique=True,
+            postgresql_where=text("archived_at IS NULL"),
         ),
     )
 
@@ -47,6 +56,8 @@ class ConversationModel(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+    # Set when the player started a fresh conversation for this tier; NULL while active.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     messages: Mapped[list["MessageModel"]] = relationship(
         back_populates="conversation", cascade="all, delete-orphan"

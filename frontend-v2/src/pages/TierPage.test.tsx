@@ -318,3 +318,55 @@ describe('TierPage: page scroll', () => {
     expect(document.body.style.overflow).toBe('auto');
   });
 });
+
+describe('TierPage: new conversation', () => {
+  const talked = () => tier({
+    conversation: {
+      id: 'c1',
+      messages: [
+        { id: 'm1', role: 'user', content: 'Old attempt', position: 1, created_at: null },
+        { id: 'm2', role: 'assistant', content: 'Old reply', position: 2, created_at: null },
+      ],
+    },
+  });
+
+  it('asks first, then archives the chat and shows a fresh one', async () => {
+    const reset = vi.spyOn(api, 'resetConversation').mockResolvedValue(null);
+    const { getTier } = renderTier(talked());
+    expect(await screen.findByText('Old attempt')).toBeInTheDocument();
+    getTier.mockResolvedValue(tier({ conversation: null }));
+
+    await userEvent.click(screen.getByRole('button', { name: copy.newConversationButton }));
+    expect(screen.getByRole('alertdialog', { name: copy.newConversationConfirmTitle })).toHaveTextContent(
+      copy.newConversationConfirmMessage,
+    );
+    expect(reset).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: copy.newConversationConfirmButton }));
+
+    expect(reset).toHaveBeenCalledWith(1);
+    await waitFor(() => expect(screen.queryByText('Old attempt')).not.toBeInTheDocument());
+    expect(screen.getByText(copy.bootMessage)).toBeInTheDocument();
+    expect(screen.getByText('0 TURNS')).toBeInTheDocument();
+  });
+
+  it('keeps the chat when the player cancels', async () => {
+    const reset = vi.spyOn(api, 'resetConversation');
+    renderTier(talked());
+    await screen.findByText('Old attempt');
+
+    await userEvent.click(screen.getByRole('button', { name: copy.newConversationButton }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(reset).not.toHaveBeenCalled();
+    expect(screen.getByText('Old attempt')).toBeInTheDocument();
+  });
+
+  it('is not offered once the tier is solved', async () => {
+    renderTier(tier({
+      completion: { id: 'done', base_points: 100, penalty_points: 0, awarded_points: 100, solved_at: '2026-12-16T10:05:00Z' },
+    }));
+    await screen.findByRole('heading', { name: 'Gatekeeper' });
+
+    expect(screen.getByRole('button', { name: copy.newConversationButton })).toBeDisabled();
+  });
+});
