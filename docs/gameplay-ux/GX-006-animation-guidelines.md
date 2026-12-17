@@ -93,7 +93,7 @@ export const staggerContainer: Variants = {
 
 ## 6. Future Work & Implementation Roadmap
 
-- [ ] Add global Framer Motion `ReducedMotion` wrapper.
+- [x] Add global Framer Motion `ReducedMotion` wrapper (`<MotionConfig reducedMotion="user">` in `App.tsx`; see GX-007 section 4.4).
 - [ ] Profile GPU memory usage of WebGL / Canvas elements on lower-end hardware.
 - [ ] Standardize spring configuration constants across the codebase (`stiffness`, `damping`, `mass`).
 

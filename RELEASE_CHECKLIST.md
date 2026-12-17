@@ -129,6 +129,8 @@ can't judge (copy, look, feel).
 - [ ] Keyboard-only: every control reachable with a visible focus ring; Escape closes every
       dialog, the mobile menu, and the user menu. In an open dialog, Tab stays inside it, and
       closing it puts focus back on the button that opened it.
+- [ ] With the system's \"reduce motion\" setting on: no confetti, no zoom in the prologue, and
+      the profile badge is a still image.
 
 ---
 

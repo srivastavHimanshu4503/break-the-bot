@@ -7,11 +7,13 @@ import { fadeUp } from '@/lib/animations';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import Lanyard from '@/components/Lanyard';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useBadgeImage } from '@/components/badge/useBadgeImage';
 import { useEventConfig } from '@/lib/experience-context';
 
 export function ProfilePage() {
   const eventConfig = useEventConfig();
+  const reducedMotion = usePrefersReducedMotion();
   const { user, setAuthenticatedUser } = useAuth();
   const queryClient = useQueryClient();
   const progressQuery = useQuery({ queryKey: ['progress'], queryFn: api.progress, retry: false });
@@ -98,14 +100,23 @@ export function ProfilePage() {
             {/* Spotlight that follows cursor (simulated with CSS hover for now) */}
             <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.05)_0%,transparent_50%)] pointer-events-none z-20"></div>
             
-            <Lanyard 
-              position={[0, -0.5, 23]} 
-              gravity={[0, -15, 0]} // slightly heavier gravity
-              frontImage={frontUrl || "/badge-front.svg"} 
-              backImage={backUrl || "/badge-back.svg"} 
-              imageFit="cover"
-              lanyardWidth={1}
-            />
+            {reducedMotion ? (
+              // Reduced motion: the badge as a still image instead of the swinging 3D lanyard.
+              <img
+                src={frontUrl || "/badge-front.svg"}
+                alt="Your badge"
+                className="h-[380px] w-auto rounded-xl border border-white/10 shadow-2xl"
+              />
+            ) : (
+              <Lanyard 
+                position={[0, -0.5, 23]} 
+                gravity={[0, -15, 0]} // slightly heavier gravity
+                frontImage={frontUrl || "/badge-front.svg"} 
+                backImage={backUrl || "/badge-back.svg"} 
+                imageFit="cover"
+                lanyardWidth={1}
+              />
+            )}
           </div>
 
           {/* Minimal Terminal Footer */}

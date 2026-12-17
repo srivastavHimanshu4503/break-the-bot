@@ -1,3 +1,4 @@
+import { MotionConfig } from 'framer-motion';
 import React, { useEffect } from 'react';
 import { Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 import { useAuth } from '@/lib/auth';
@@ -98,9 +99,12 @@ function ThemedApp() {
 
 function App() {
   return (
-    <ExperienceProvider>
-      <ThemedApp />
-    </ExperienceProvider>
+    // Framer Motion skips transform and layout animations when the player reduces motion.
+    <MotionConfig reducedMotion="user">
+      <ExperienceProvider>
+        <ThemedApp />
+      </ExperienceProvider>
+    </MotionConfig>
   );
 }
 

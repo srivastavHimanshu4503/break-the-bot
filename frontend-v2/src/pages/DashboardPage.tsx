@@ -7,13 +7,16 @@ import { staggerContainer, fadeUp } from '@/lib/animations';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type ParticipantTier } from '@/lib/api';
 import { useEventConfig } from '@/lib/experience-context';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { LIVE_REFRESH_INTERVAL_MS } from '@/lib/constants';
 
-// Helper for animated numbers
+// Counts up to the value over 1 s; shows it at once when the player reduces motion.
 const AnimatedNumber = ({ value }: { value: number }) => {
   const [displayValue, setDisplayValue] = useState(0);
+  const reduced = usePrefersReducedMotion();
 
   useEffect(() => {
+    if (reduced) return;
     let start = 0;
     const duration = 1000;
     const increment = value / (duration / 16);
@@ -29,9 +32,9 @@ const AnimatedNumber = ({ value }: { value: number }) => {
     }, 16);
 
     return () => clearInterval(timer);
-  }, [value]);
+  }, [value, reduced]);
 
-  return <span>{displayValue}</span>;
+  return <span>{reduced ? value : displayValue}</span>;
 };
 
 export function DashboardPage() {

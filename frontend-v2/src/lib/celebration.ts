@@ -1,10 +1,14 @@
 import confetti from 'canvas-confetti';
 
+import { prefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+
 // Some bundles expose the function as the module's `default` export (CommonJS interop).
 const fireConfetti: typeof confetti =
   (confetti as unknown as { default?: typeof confetti }).default ?? confetti;
 
+/** Two streams of confetti for a solved tier; skipped when the player reduces motion. */
 export function celebrate() {
+  if (prefersReducedMotion()) return;
   const duration = 2500;
   const end = Date.now() + duration;
   const colors = ['#00d4ff', '#7c3aed', '#ffffff', '#a855f7', '#22d3ee', '#f59e0b', '#ef4444'];
