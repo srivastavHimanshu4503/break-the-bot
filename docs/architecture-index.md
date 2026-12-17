@@ -49,6 +49,7 @@ Alternatives Considered · Consequences.
 | [0013](adr/0013-frontend-v2-vite-spa.md) | `frontend-v2` (Vite + React SPA) is the supported frontend | Accepted |
 | [0014](adr/0014-event-experience-packs.md) | Each event carries its own experience pack; images in PostgreSQL | Accepted |
 | [0015](adr/0015-achievement-badges.md) | Achievement badges are earned at solve time and kept | Accepted |
+| [0016](adr/0016-tier-guardrails.md) | Per-tier guardrails that push players toward breaking the persona | Accepted |
 
 ## How these documents relate
 

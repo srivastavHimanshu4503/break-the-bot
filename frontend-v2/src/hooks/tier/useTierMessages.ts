@@ -29,6 +29,7 @@ export function useTierMessages(order: number, tier: TierDetail | undefined) {
         sender: m.role === 'user' ? 'user' : 'ai',
         text: m.content,
         timestamp: formatTimestamp(m.created_at),
+        ...(m.blocked ? { blocked: m.blocked } : {}),
       });
     }
     if (tier?.completion) {

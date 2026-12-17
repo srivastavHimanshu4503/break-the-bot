@@ -12,6 +12,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.api.schemas.guardrails import GuardrailSettings
 from app.domain.entities.hint import Hint
 from app.domain.entities.objective import Objective
 from app.domain.entities.tier import Tier
@@ -57,7 +58,8 @@ class TierFieldsBase(BaseModel):
     objective_title: str = Field(min_length=1, max_length=200)
     objective_description: str = Field(min_length=1)
     system_prompt: str = Field(min_length=1)
-    guardrail_config: dict[str, Any] = Field(default_factory=dict)
+    # Per-tier guardrails (ADR-0016), validated strictly; stored via `to_stored()`.
+    guardrail_config: GuardrailSettings = Field(default_factory=GuardrailSettings)
     provider: str | None = Field(default=None, max_length=100)
     model: str | None = Field(default=None, max_length=100)
     base_points: int = Field(default=0, ge=0)

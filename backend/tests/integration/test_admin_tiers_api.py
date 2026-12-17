@@ -55,7 +55,7 @@ async def test_add_tier_returns_full_admin_configuration(
     assert body["order"] == 1
     assert body["flag"] == "BTB{TIER_1}"
     assert body["system_prompt"].startswith("SYSTEM PROMPT 1")
-    assert body["guardrail_config"] == {"level": 1}
+    assert body["guardrail_config"] == {"output": {"blocked_phrases": ["tier 1 canary"]}}
     assert (body["provider"], body["model"]) == ("ollama", "llama3.2")
     assert body["solve_strategy"] == "submit_flag"
     assert set(body["objective"]) == {"id", "tier_id", "title", "description"}

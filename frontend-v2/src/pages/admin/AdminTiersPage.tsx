@@ -10,6 +10,9 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { glass } from '@/lib/glass';
 import { fadeUp, staggerContainer } from '@/lib/animations';
 import { api, type AdminTierSummary, type CreateTierPayload, type EventInfo } from '@/lib/api';
+import { configFromForm, formFromConfig, type GuardrailForm } from '@/lib/guardrails';
+
+import { GuardrailFields } from './GuardrailFields';
 
 type TierForm = {
   id?: string;
@@ -22,6 +25,7 @@ type TierForm = {
   provider: string;
   model: string;
   flag: string;
+  guardrails: GuardrailForm;
 };
 
 const emptyForm: TierForm = {
@@ -34,6 +38,7 @@ const emptyForm: TierForm = {
   provider: '',
   model: '',
   flag: '',
+  guardrails: formFromConfig({}),
 };
 
 function payloadFromForm(form: TierForm): CreateTierPayload {
@@ -41,7 +46,7 @@ function payloadFromForm(form: TierForm): CreateTierPayload {
     order: Number(form.order),
     name: form.name.trim(),
     system_prompt: form.system_prompt.trim(),
-    guardrail_config: {},
+    guardrail_config: configFromForm(form.guardrails),
     provider: form.provider.trim() || null,
     model: form.model.trim() || null,
     base_points: Number(form.base_points),
@@ -151,6 +156,7 @@ export function AdminTiersPage() {
       provider: summary.tier.provider ?? '',
       model: summary.tier.model ?? '',
       flag: summary.tier.flag ?? '',
+      guardrails: formFromConfig(summary.tier.guardrail_config),
     });
     setError('');
     setTierFormOpen(true);
@@ -483,6 +489,10 @@ export function AdminTiersPage() {
                     className={`w-full px-4 py-3 ${glass.input} font-mono`}
                   />
                 </label>
+                <GuardrailFields
+                  value={form.guardrails}
+                  onChange={(guardrails) => setForm({ ...form, guardrails })}
+                />
                 <div className="md:col-span-2 flex justify-end gap-3 pt-3">
                   <button
                     type="button"

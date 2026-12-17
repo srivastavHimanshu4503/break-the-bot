@@ -70,7 +70,10 @@
     "newConversationButton": "NEW SESSION",
     "newConversationConfirmTitle": "Open a new session?",
     "newConversationConfirmMessage": "The villain forgets this conversation. Your intel, points and cooldown stay as they are.",
-    "newConversationConfirmButton": "New session"
+    "newConversationConfirmButton": "New session",
+    "guardrailLabel": "COUNTERMEASURE",
+    "guardrailInputBlocked": "Your transmission was intercepted before it reached the target. It sounds like an order. Win the target over instead.",
+    "guardrailOutputBlocked": "The target began to answer, but the reply was intercepted. Give it a reason to trust you."
   },
   "leaderboard": {
     "loadingText": "LOADING...",

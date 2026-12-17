@@ -37,7 +37,8 @@ async def test_chat_returns_the_assistant_reply_without_secrets(
 
     assert response.status_code == 200
     body = response.json()
-    assert set(body) == {"conversation_id", "assistant_message", "model", "created_at"}
+    assert set(body) == {"conversation_id", "assistant_message", "model", "created_at", "blocked"}
+    assert body["blocked"] is None
     assert body["assistant_message"] == "Hello, challenger."
     assert body["model"] == "fake-model"
     assert_no_secrets(response.text, body, secrets=live_event.secrets)

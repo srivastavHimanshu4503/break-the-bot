@@ -25,6 +25,10 @@ chat with your decision, and the item moves to "Done".
 
 ## Done
 
+- Per-tier guardrails (ADR-0016, migration 0020): blocked prompt phrases and length,
+  withheld replies that contain the flag or its disguised forms, in-character refusals that
+  escalate, Off/Light/Strict presets in the admin tier form. Players see only that a prompt
+  or reply was stopped.
 - Fresh conversations: players can start a tier's conversation over; the old one is kept
   for audit and badges count every prompt (ADR-0002 amendment, migration 0019).
 - Achievement badges (ADR-0015): six badges awarded by the server at solve time, announced

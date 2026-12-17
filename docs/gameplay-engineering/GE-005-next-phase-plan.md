@@ -120,6 +120,8 @@ Candidate features to pick from once 5.1 to 5.4 exist. Each would get its own de
 
 ## 3. Backlog (not experience-focused, tracked for completeness)
 
+- Done since: per-tier guardrails ([ADR-0016](../adr/0016-tier-guardrails.md)): Off, Light and Strict presets, in-character refusals, withheld replies kept for audit. A guard-model (second LLM) check is left as a later option.
+
 - DEBT-01: in-memory rate limiter. This becomes a problem only with more than one backend replica.
 - DEBT-06: tier-gated challenge asset pipeline (signed URLs).
 - CDN Asset Provider (GE-004 §10, stage 3).

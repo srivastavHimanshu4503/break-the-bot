@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
+from app.domain.value_objects.guardrail import GuardrailReason
 from app.domain.value_objects.message_role import MessageRole
 
 
@@ -21,3 +22,7 @@ class Message:
     role: MessageRole
     content: str
     created_at: datetime | None = None
+    # Set on a refusal the guardrails wrote in place of a reply (ADR-0016).
+    guardrail: GuardrailReason | None = None
+    # The model's real reply when the output was withheld. Never shown to players.
+    withheld_content: str | None = None

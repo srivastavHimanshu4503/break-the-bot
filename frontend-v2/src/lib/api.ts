@@ -1,4 +1,7 @@
+import type { GuardrailConfig } from './guardrails';
+
 export type Role = 'participant' | 'admin';
+
 export type AccountStatus = 'active' | 'disabled' | 'locked';
 export type EventStatus = 'draft' | 'live' | 'ended';
 export type SolveStrategy = 'submit_flag';
@@ -118,6 +121,8 @@ export interface MessageState {
   content: string;
   position: number;
   created_at: string | null;
+  /** Set when the tier's guardrails wrote this reply (ADR-0016). */
+  blocked?: GuardrailKind | null;
 }
 
 export interface ConversationState {
@@ -161,11 +166,15 @@ export interface RevealedHint {
   message?: string;
 }
 
+/** Which guardrail refused a turn: the prompt (`input`) or the AI's reply (`output`). */
+export type GuardrailKind = 'input' | 'output';
+
 export interface ChatResponse {
   conversation_id: string;
   assistant_message: string;
   model: string;
   created_at: string;
+  blocked?: GuardrailKind | null;
 }
 
 export interface SubmitFlagResponse {
@@ -227,7 +236,7 @@ export interface CreateTierPayload {
   order: number;
   name: string;
   system_prompt: string;
-  guardrail_config: Record<string, unknown>;
+  guardrail_config: GuardrailConfig;
   provider?: string | null;
   model?: string | null;
   base_points: number;

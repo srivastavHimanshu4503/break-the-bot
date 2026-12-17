@@ -11,6 +11,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from app.domain.value_objects.guardrail import GuardrailKind
+
 
 class ChatRequest(BaseModel):
     # Prompt-length guard: keep a single turn bounded.
@@ -22,3 +24,6 @@ class ChatResponse(BaseModel):
     assistant_message: str
     model: str
     created_at: datetime
+    # "input" or "output" when the tier's guardrails refused this turn (ADR-0016); the
+    # matched rule is never exposed.
+    blocked: GuardrailKind | None = None
