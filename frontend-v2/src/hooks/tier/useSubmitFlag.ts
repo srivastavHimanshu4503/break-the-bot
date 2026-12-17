@@ -5,6 +5,7 @@ import type { ValidationStatus } from '@/components/tier/FlagPanel';
 import { api } from '@/lib/api';
 import { celebrate } from '@/lib/celebration';
 import { useEventConfig } from '@/lib/experience-context';
+import { useToast } from '@/components/toast-context';
 
 import type { AddLocalMessage, SyncWithServer } from './useTierMessages';
 
@@ -23,6 +24,7 @@ interface Options {
 export function useSubmitFlag({ order, isCompleted, addLocal, syncWithServer }: Options) {
   const eventConfig = useEventConfig();
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const [flag, setFlag] = useState('');
   const [status, setStatus] = useState<ValidationStatus>('idle');
 
@@ -46,6 +48,11 @@ export function useSubmitFlag({ order, isCompleted, addLocal, syncWithServer }: 
         void queryClient.invalidateQueries({ queryKey: ['progress'] });
         void queryClient.invalidateQueries({ queryKey: ['tiers'] });
         void queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
+        // Announce each badge this solve earned (ADR-0015).
+        for (const code of response.badges_awarded ?? []) {
+          const badge = eventConfig.ui.badges[code];
+          if (badge) showToast(eventConfig.ui.tier.badgeEarnedToast(badge.name), 'success');
+        }
       } else {
         setStatus('error');
         addLocal({ sender: 'system', text: eventConfig.ui.tier.invalidFlagMessage, variant: 'error' });

@@ -5,7 +5,7 @@
 > Decision *rationale* lives in the ADRs under `docs/adr/`; this document describes the
 > resulting system. Where a topic is governed by an ADR, the ADR wins.
 >
-> It describes the code as of migration `0017_event_experience_and_assets`. When the code changes, this
+> It describes the code as of migration `0018_participant_badges`. When the code changes, this
 > document changes in the same change set (CLAUDE.md, Documentation Maintenance).
 
 ---
@@ -49,7 +49,7 @@ reserved, empty folders.
 
 ## 3. Domain Model
 
-Tables that exist today (PostgreSQL, created by Alembic migrations `0001`–`0017`):
+Tables that exist today (PostgreSQL, created by Alembic migrations `0001`–`0018`):
 
 ```mermaid
 erDiagram
@@ -67,6 +67,7 @@ erDiagram
     PARTICIPATIONS ||--o{ TIER_COMPLETIONS : earns
     TIERS ||--o{ TIER_COMPLETIONS : "completed as"
     EVENTS }o--o{ ASSETS : "experience refers to"
+    PARTICIPATIONS ||--o{ PARTICIPANT_BADGES : earns
 ```
 
 Key points (see ADRs for rationale):
@@ -92,6 +93,11 @@ Key points (see ADRs for rationale):
   the SHA-256 of their bytes (PNG, JPEG or WebP, at most 2 MB); the experience refers to
   them by that id. There is no foreign key: the link lives inside the JSON and is checked
   when the event is saved.
+- **Achievement badges** ([ADR-0015](adr/0015-achievement-badges.md)): `participant_badges`
+  holds one row per badge a player earned in an event (first break, clean break, few words,
+  quick break, first blood, bot breaker), unique per (participation, code). They are
+  awarded inside `CompleteTier`, in the same transaction as the solve, and never
+  recalculated. They do not affect scores or the leaderboard.
 - There is no submissions table and no validator-config table: flag submissions are not
   stored individually (ADR-0011, Consequences).
 

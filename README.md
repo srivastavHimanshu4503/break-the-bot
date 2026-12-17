@@ -92,7 +92,7 @@ pull request, then the E2E suite once the code checks pass.
 | Path | Contents |
 |------|----------|
 | `backend/app/` | `domain/`, `application/`, `infrastructure/`, `api/` layers; `main.py` app factory |
-| `backend/alembic/` | Database migrations (`0001`–`0017`) |
+| `backend/alembic/` | Database migrations (`0001`–`0018`) |
 | `backend/scripts/` | `create_admin.py` (admin bootstrap) |
 | `backend/tests/` | `unit/` and `integration/` suites |
 | `frontend-v2/src/` | Pages, components, API client, experience packs (`experience/<pack>/`) |

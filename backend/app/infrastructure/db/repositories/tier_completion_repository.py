@@ -33,6 +33,20 @@ class SQLAlchemyTierCompletionRepository:
             created_at=model.created_at,
         )
 
+    async def list_for_participation(self, participation_id: UUID) -> list[TierCompletion]:
+        stmt = (
+            select(TierCompletionModel)
+            .where(TierCompletionModel.participation_id == participation_id)
+            .order_by(TierCompletionModel.solved_at)
+        )
+        return [self._to_entity(m) for m in (await self._session.execute(stmt)).scalars().all()]
+
+    async def count_for_tier(self, tier_id: UUID) -> int:
+        stmt = select(func.count()).select_from(TierCompletionModel).where(
+            TierCompletionModel.tier_id == tier_id
+        )
+        return int((await self._session.execute(stmt)).scalar_one())
+
     async def get_for_participation_and_tier(
         self, participation_id: UUID, tier_id: UUID
     ) -> TierCompletion | None:

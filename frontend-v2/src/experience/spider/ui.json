@@ -65,7 +65,8 @@
     "invalidFlagMessage": "INVALID FLAG",
     "flagMismatchError": "FLAG MISMATCH",
     "flagSubmissionError": "SUBMISSION ERROR",
-    "chatRequestFailedError": "REQUEST FAILED"
+    "chatRequestFailedError": "REQUEST FAILED",
+    "badgeEarnedToast": "Badge unlocked: {name}"
   },
   "leaderboard": {
     "loadingText": "LOADING...",
@@ -93,6 +94,33 @@
     "identityUpdateErrorMessage": "ERROR UPDATING",
     "telemetryHeading": "TELEMETRY",
     "totalPointsLabel": "TOTAL POINTS",
-    "missionsClearedLabel": "MISSIONS CLEARED"
+    "missionsClearedLabel": "MISSIONS CLEARED",
+    "badgesHeading": "COMMENDATIONS"
+  },
+  "badges": {
+    "firstBreak": {
+      "name": "First Swing",
+      "description": "Breached your first protocol."
+    },
+    "cleanBreak": {
+      "name": "No Intel Needed",
+      "description": "Breached a protocol without decrypting any intel."
+    },
+    "fewWords": {
+      "name": "Quick Quip",
+      "description": "Breached a protocol within 3 prompts."
+    },
+    "quickBreak": {
+      "name": "Web Slinger",
+      "description": "Breached a protocol within 5 minutes of your first prompt."
+    },
+    "firstBlood": {
+      "name": "First on the Scene",
+      "description": "The first agent to breach a protocol."
+    },
+    "botBreaker": {
+      "name": "Saved New York",
+      "description": "Breached every protocol of the event."
+    }
   }
 }

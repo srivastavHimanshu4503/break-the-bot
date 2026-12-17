@@ -138,6 +138,7 @@ async def test_progress_after_enrolling(
         "event_id": live_event.id,
         "current_unlocked_tier": 1,
         "total_score": 0,
+        "badges": [],
     }
 
 

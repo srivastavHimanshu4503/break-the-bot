@@ -13,7 +13,7 @@
 import { basePackFor, formatTemplate, deepFreeze, type RawExperiencePack } from '@/experience';
 import { applyExperience } from '@/experience/merge';
 import { packSlides, type PrologueSlide } from '@/experience/assets';
-import { assetUrl, type ExperienceDocument } from '@/lib/api';
+import { assetUrl, type BadgeCode, type ExperienceDocument } from '@/lib/api';
 
 export type { PrologueSlide };
 
@@ -115,6 +115,7 @@ export interface EventUiConfig {
     flagMismatchError: string;
     flagSubmissionError: string;
     chatRequestFailedError: string;
+    badgeEarnedToast: (name: string) => string;
   };
   leaderboard: {
     loadingText: string;
@@ -143,7 +144,10 @@ export interface EventUiConfig {
     telemetryHeading: string;
     totalPointsLabel: string;
     missionsClearedLabel: string;
+    badgesHeading: string;
   };
+  /** Name and description of each achievement badge, by API code (ADR-0015). */
+  badges: Record<BadgeCode, { name: string; description: string }>;
 }
 
 export interface EventConfig {
@@ -252,9 +256,18 @@ export function buildEventConfig(
         flagMismatchError: rawUi.tier.flagMismatchError,
         flagSubmissionError: rawUi.tier.flagSubmissionError,
         chatRequestFailedError: rawUi.tier.chatRequestFailedError,
+        badgeEarnedToast: (name: string) => formatTemplate(rawUi.tier.badgeEarnedToast, { name }),
       },
       leaderboard: { ...rawUi.leaderboard },
       profile: { ...rawUi.profile },
+      badges: {
+        first_break: { ...rawUi.badges.firstBreak },
+        clean_break: { ...rawUi.badges.cleanBreak },
+        few_words: { ...rawUi.badges.fewWords },
+        quick_break: { ...rawUi.badges.quickBreak },
+        first_blood: { ...rawUi.badges.firstBlood },
+        bot_breaker: { ...rawUi.badges.botBreaker },
+      },
     },
     prologueSlides: uploadedSlides.length
       ? uploadedSlides.map((slide) => ({ title: slide.title, image: assetUrl(slide.image) }))

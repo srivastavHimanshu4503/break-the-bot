@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from app.domain.value_objects.badge import BadgeCode
+
 
 class SubmitFlagRequest(BaseModel):
     # Bounded single submission; the exact value is compared server-side, never echoed back.
@@ -20,3 +22,5 @@ class SubmitFlagResponse(BaseModel):
     # Points granted by THIS submission; null when the flag was wrong or the tier was already
     # solved (idempotent — no new score is awarded on resubmission).
     awarded_points: int | None = None
+    # Badges this solve earned (ADR-0015), e.g. ["first_break", "clean_break"].
+    badges_awarded: list[BadgeCode] = []

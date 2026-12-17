@@ -207,7 +207,9 @@ describe('TierPage: flag', () => {
   });
 
   it('the right flag celebrates and shows the accepted message', async () => {
-    vi.spyOn(api, 'submitFlag').mockResolvedValue({ correct: true, already_solved: false, awarded_points: 90 });
+    vi.spyOn(api, 'submitFlag').mockResolvedValue({
+      correct: true, already_solved: false, awarded_points: 90, badges_awarded: ['first_break', 'clean_break'],
+    });
     const { getTier } = renderTier();
     await screen.findByRole('heading', { name: 'Gatekeeper' });
     getTier.mockResolvedValue(tier({
@@ -220,6 +222,9 @@ describe('TierPage: flag', () => {
     expect(await screen.findByText(copy.flagAcceptedMessage(90))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: copy.validatedFlagButton })).toBeInTheDocument();
     expect(celebrate).toHaveBeenCalledTimes(1);
+    // Each badge the solve earned is announced.
+    expect(await screen.findByText(copy.badgeEarnedToast(eventConfig.ui.badges.first_break.name))).toBeInTheDocument();
+    expect(screen.getByText(copy.badgeEarnedToast(eventConfig.ui.badges.clean_break.name))).toBeInTheDocument();
     // After the refetch the tier is solved: the notice stays once and input is locked.
     await waitFor(() => expect(flagInput()).toBeDisabled());
     expect(screen.getAllByText(copy.flagAcceptedMessage(90))).toHaveLength(1);

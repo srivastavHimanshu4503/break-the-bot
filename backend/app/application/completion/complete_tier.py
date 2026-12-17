@@ -1,7 +1,8 @@
 """CompleteTier use case — the single, reusable path for awarding a solved tier.
 
 Encapsulates the awarding behavior (ADR-0011): idempotency, hint-penalty scoring (ADR-0004),
-the frozen score snapshot (ADR-0008), unlock progression, and the single atomic commit.
+the frozen score snapshot (ADR-0008), unlock progression, achievement badges (ADR-0015),
+and the single atomic commit.
 
 The caller is responsible for resolving the event/participation/tier, gating, and deciding
 that a solve is legitimate (e.g. a validated flag). CompleteTier assumes a valid solve and
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from app.application.badges.award_badges import AwardBadges
 from app.domain.entities.participation import Participation
 from app.domain.entities.tier import Tier
 from app.domain.entities.tier_completion import TierCompletion
@@ -37,6 +39,7 @@ class CompleteTier:
         participations: ParticipationRepository,
         uow: UnitOfWork,
         score_calculator: ScoreCalculator,
+        award_badges: AwardBadges,
     ) -> None:
         self._completions = completions
         self._hints = hints
@@ -44,6 +47,7 @@ class CompleteTier:
         self._participations = participations
         self._uow = uow
         self._score_calculator = score_calculator
+        self._award_badges = award_badges
 
     async def execute(self, *, participation: Participation, tier: Tier) -> TierCompletion:
         # Already solved? Return the existing record without re-awarding or re-unlocking
@@ -82,5 +86,7 @@ class CompleteTier:
         new_unlocked = max(participation.current_unlocked_tier, tier.order + 1)
         if new_unlocked != participation.current_unlocked_tier:
             await self._participations.update_unlocked_tier(participation.id, new_unlocked)
+        # Badges this solve earns, saved in the same transaction as the solve (ADR-0015).
+        await self._award_badges.execute(participation=participation, tier=tier, completion=completion)
         await self._uow.commit()
         return completion

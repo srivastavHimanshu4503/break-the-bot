@@ -6,13 +6,13 @@ import { BadgeRenderer } from './BadgeRenderer';
 export function useBadgeImage(data: BadgeData) {
   const [urls, setUrls] = useState<{frontUrl: string | null, backUrl: string | null}>({ frontUrl: null, backUrl: null });
   // Only these fields are drawn on the badge, so only they trigger a regeneration.
-  const { displayName, role, eventName, level, uid } = data;
+  const { displayName, role, eventName, level, uid, footer } = data;
 
   useEffect(() => {
     let isActive = true;
     let front: string | null = null;
     let back: string | null = null;
-    const input: BadgeData = { displayName, role, eventName, level, uid };
+    const input: BadgeData = { displayName, role, eventName, level, uid, footer };
 
     const generateBadge = async () => {
       try {
@@ -59,7 +59,7 @@ export function useBadgeImage(data: BadgeData) {
       if (front) URL.revokeObjectURL(front);
       if (back) URL.revokeObjectURL(back);
     };
-  }, [displayName, role, eventName, level, uid]);
+  }, [displayName, role, eventName, level, uid, footer]);
 
   return urls;
 }

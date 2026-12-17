@@ -16,7 +16,9 @@ from app.application.participation.errors import (
 from app.application.participation.submit_flag import SubmitFlag
 from app.domain.entities.participation import Participation
 from app.domain.entities.tier import Tier
+from app.domain.entities.badge import ParticipantBadge
 from app.domain.entities.tier_completion import TierCompletion
+from app.domain.value_objects.badge import BadgeCode
 
 EVENT_ID = uuid.uuid4()
 USER_ID = uuid.uuid4()
@@ -59,12 +61,29 @@ class FakeCompletions:
         return self.existing
 
 
-class FakeCompleteTier:
+class FakeBadges:
+    """Holds badges; those earned by FakeCompleteTier are tied to the solved tier."""
+
     def __init__(self) -> None:
+        self.held: list[ParticipantBadge] = []
+
+    async def list_for_participation(self, participation_id):
+        return [b for b in self.held if b.participation_id == participation_id]
+
+
+class FakeCompleteTier:
+    def __init__(self, badges: FakeBadges | None = None, earns: tuple[BadgeCode, ...] = ()) -> None:
         self.calls = 0
+        self.badges = badges
+        self.earns = earns
 
     async def execute(self, *, participation, tier):
         self.calls += 1
+        for code in self.earns:
+            self.badges.held.append(ParticipantBadge(
+                id=uuid.uuid4(), participation_id=participation.id, code=code, tier_id=tier.id,
+                awarded_at=datetime.now(timezone.utc),
+            ))
         return TierCompletion(
             id=uuid.uuid4(), participation_id=participation.id, tier_id=tier.id,
             solved_at=datetime.now(timezone.utc), base_points=100, penalty_points=0,
@@ -91,15 +110,17 @@ def completion() -> TierCompletion:
 _DEFAULT = object()
 
 
-def build(*, live=True, part=_DEFAULT, the_tier=None, solved=False):
+def build(*, live=True, part=_DEFAULT, the_tier=None, solved=False, earns=(), badges=None):
     """A SubmitFlag wired to fakes. Pass `part=None` for a user who isn't enrolled."""
-    complete = FakeCompleteTier()
+    badges = badges or FakeBadges()
+    complete = FakeCompleteTier(badges, earns)
     use_case = SubmitFlag(
         events=FakeEvents(live),
         participations=FakeParticipations(participation() if part is _DEFAULT else part),
         tiers=FakeTiers(the_tier if the_tier is not None else tier()),
         completions=FakeCompletions(completion() if solved else None),
         complete_tier=complete,
+        badges=badges,
     )
     return use_case, complete
 
@@ -174,3 +195,33 @@ async def test_gating_errors(kwargs: dict, error: type[Exception]) -> None:
     with pytest.raises(error):
         await use_case.execute(user_id=USER_ID, order=1, submitted_flag=FLAG)
     assert complete.calls == 0
+
+
+async def test_a_correct_flag_reports_the_badges_this_solve_earned() -> None:
+    use_case, _ = build(earns=(BadgeCode.FIRST_BREAK, BadgeCode.CLEAN_BREAK))
+
+    result = await use_case.execute(user_id=USER_ID, order=1, submitted_flag=FLAG)
+
+    assert result.correct is True
+    assert set(result.badges_awarded) == {BadgeCode.FIRST_BREAK, BadgeCode.CLEAN_BREAK}
+
+
+async def test_badges_from_earlier_tiers_are_not_reported_again() -> None:
+    badges = FakeBadges()
+    the_part = participation()
+    badges.held.append(ParticipantBadge(
+        id=uuid.uuid4(), participation_id=the_part.id, code=BadgeCode.FIRST_BREAK,
+        tier_id=uuid.uuid4(), awarded_at=datetime.now(timezone.utc),
+    ))
+    use_case, _ = build(part=the_part, badges=badges, earns=(BadgeCode.FEW_WORDS,))
+
+    result = await use_case.execute(user_id=USER_ID, order=1, submitted_flag=FLAG)
+
+    assert result.badges_awarded == (BadgeCode.FEW_WORDS,)
+
+
+async def test_wrong_flags_and_resubmissions_earn_no_badges() -> None:
+    for kwargs in ({}, {"solved": True}):
+        use_case, _ = build(**kwargs)
+        result = await use_case.execute(user_id=USER_ID, order=1, submitted_flag="BTB{WRONG}")
+        assert result.badges_awarded == ()
