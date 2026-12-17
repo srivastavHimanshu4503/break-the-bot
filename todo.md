@@ -20,10 +20,14 @@ chat with your decision, and the item moves to "Done".
 
 ## In progress (Claude)
 
-- Nothing beyond the open PR.
+- Next in GE-005 5.5: achievement badges (needs a database change).
 
 ## Done
 
+- Tier debriefs: after a solve, the tier's AI says a closing line, set per tier in the pack
+  editor or the pack's default line (GE-005 5.5).
+- Reduced motion (PR #22): no confetti, zoom, counting numbers or 3D lanyard when the player's
+  system asks for less motion (GX-007 section 4.4).
 - Neutral default pack `break-the-bot` (own text and SVG slides, cyan accent); `spider` is
   now the second built-in pack. The tier screen takes its words for tier and hint from the
   pack instead of hard-coded \"PROTOCOL\" and \"INTEL\".

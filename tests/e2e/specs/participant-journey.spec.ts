@@ -73,6 +73,8 @@ test('participant enrolls, chats, uses a hint, solves a tier, and is ranked', as
   await page.getByRole('button', { name: ui.tier.validateFlagButton }).click();
   // Tier 1 is worth 100 points; the revealed hint cost 25.
   await expect(page.getByText(format(ui.tier.flagAcceptedMessage, { points: 75 })).first()).toBeVisible();
+  // The tier's AI closes the conversation with the pack's debrief.
+  await expect(page.getByText(format(ui.tier.debriefMessage, { order: 1, points: 75 }))).toBeVisible();
   await expect(flagInput).toBeDisabled();
   await expect(page.getByPlaceholder(ui.tier.completedInputPlaceholder)).toBeDisabled();
 

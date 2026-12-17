@@ -223,6 +223,7 @@ describe('TierPage: flag', () => {
     // After the refetch the tier is solved: the notice stays once and input is locked.
     await waitFor(() => expect(flagInput()).toBeDisabled());
     expect(screen.getAllByText(copy.flagAcceptedMessage(90))).toHaveLength(1);
+    expect(await screen.findByText(copy.debriefMessage(1, 90))).toBeInTheDocument();
   });
 
   it('Ctrl+Enter submits the flag from anywhere on the page', async () => {
@@ -291,6 +292,8 @@ describe('TierPage: solved tier', () => {
 
     expect(screen.getAllByText('COMPLETED').length).toBeGreaterThan(0);
     expect(screen.getByText(copy.flagAcceptedMessage(90))).toBeInTheDocument();
+    // The tier's AI closes with the pack's debrief for this tier.
+    expect(screen.getByText(copy.debriefMessage(1, 90))).toBeInTheDocument();
     expect(prompt()).toBeDisabled();
     expect(prompt()).toHaveAttribute('placeholder', copy.completedInputPlaceholder);
     expect(flagInput()).toBeDisabled();

@@ -21,10 +21,11 @@ describe('eventConfig', () => {
   });
 
   it('buildEventConfig without an experience equals the base snapshot', () => {
-    const { ui, ...rest } = buildEventConfig(null);
-    const { ui: baseUi, ...baseRest } = eventConfig;
+    const { ui, debriefFor, ...rest } = buildEventConfig(null);
+    const { ui: baseUi, debriefFor: baseDebriefFor, ...baseRest } = eventConfig;
 
     expect(rest).toEqual(baseRest);
+    expect(debriefFor(2, 50)).toBe(baseDebriefFor(2, 50));
     expect(ui.login).toEqual(baseUi.login);
     expect(ui.tier.flagAcceptedMessage(5)).toBe(baseUi.tier.flagAcceptedMessage(5));
   });

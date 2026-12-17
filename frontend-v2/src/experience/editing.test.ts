@@ -8,6 +8,7 @@ import {
   cleanExperience,
   experienceProblems,
   imageFileProblem,
+  isDebriefTier,
   uiFields,
 } from './editing';
 import { activeExperiencePack as base } from './loader';
@@ -91,5 +92,22 @@ describe('packs and files', () => {
     expect(imageFileProblem(file('image/webp', MAX_IMAGE_BYTES))).toBeNull();
     expect(imageFileProblem(file('image/svg+xml', 10))).toBe('Choose a PNG, JPEG or WebP image.');
     expect(imageFileProblem(file('image/jpeg', MAX_IMAGE_BYTES + 1))).toBe('Images must be at most 2 MB.');
+  });
+});
+
+describe('debriefs in the editor helpers', () => {
+  it('cleanExperience trims debriefs and drops blank ones', () => {
+    expect(cleanExperience({ debriefs: { '1': ' Done. ', '2': '   ' } })).toEqual({ debriefs: { '1': 'Done.' } });
+    expect(cleanExperience({ debriefs: { '1': '' } })).toBeNull();
+  });
+
+  it('experienceProblems flags tiers outside 1 to 50 and lines over 300 characters', () => {
+    expect(experienceProblems({ debriefs: { '0': 'x', '51': 'y', '3': 'z'.repeat(301) } }, base)).toEqual([
+      'Debrief tier 0 must be a number from 1 to 50.',
+      'The tier 3 debrief is longer than 300 characters.',
+      'Debrief tier 51 must be a number from 1 to 50.',
+    ]);
+    expect(isDebriefTier('50')).toBe(true);
+    expect(isDebriefTier('07')).toBe(false);
   });
 });

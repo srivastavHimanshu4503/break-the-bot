@@ -109,3 +109,22 @@ describe('ExperienceEditor', () => {
     expect(latest.value.ui?.['login.welcomeTitle']).toBe('Welcome, explorer');
   });
 });
+
+describe('ExperienceEditor debriefs', () => {
+  it('adds, writes and removes per-tier debriefs, showing the pack line as the hint', async () => {
+    const latest = renderEditor();
+
+    await userEvent.click(screen.getByText('Debriefs (0)'));
+    expect(screen.getByText(/Tiers without their own line use/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add debrief for tier 1' }));
+    await userEvent.type(screen.getByLabelText('Tier 1 debrief'), 'The Warden falls silent.');
+    await userEvent.click(screen.getByRole('button', { name: 'Add debrief for tier 2' }));
+
+    expect(latest.value.debriefs).toEqual({ '1': 'The Warden falls silent.', '2': '' });
+    expect(screen.getByLabelText('Tier 2 debrief')).toHaveAttribute('placeholder', base.ui.tier.debriefMessage.replace('{order}', '2').replace('{points}', '100'));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove tier 1 debrief' }));
+    expect(latest.value.debriefs).toEqual({ '2': '' });
+    expect(screen.getByRole('button', { name: 'Add debrief for tier 1' })).toBeInTheDocument();
+  });
+});

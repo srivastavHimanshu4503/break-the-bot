@@ -52,6 +52,10 @@ async function buildJunglePack(page: Page, eventName: string): Promise<void> {
   await expect(page.getByAltText('Slide 1 preview')).toBeVisible();
   await page.getByLabel('Slide 1 title').fill('The jungle wakes');
 
+  await page.getByText('Debriefs (0)').click();
+  await page.getByRole('button', { name: 'Add debrief for tier 1' }).click();
+  await page.getByLabel('Tier 1 debrief', { exact: true }).fill('The jungle goes quiet. Trail 2 is open.');
+
   await page.getByText('Wording', { exact: true }).click();
   await page.getByLabel('Tier', { exact: true }).fill('Trail');
   await page.getByText('Advanced: all screen text').click();
@@ -82,6 +86,7 @@ test('an admin builds a pack in the UI and players see it, with the slide cached
     terminology: { tier: 'Trail' },
     ui: { 'login.welcomeTitle': 'Welcome, explorer' },
     prologueSlides: [{ title: 'The jungle wakes' }],
+    debriefs: { '1': 'The jungle goes quiet. Trail 2 is open.' },
   });
   const imageId = stored.experience.prologueSlides[0].image;
   await signOut(page, 'admin');

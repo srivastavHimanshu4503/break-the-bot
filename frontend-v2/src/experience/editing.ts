@@ -70,6 +70,7 @@ export function cleanExperience(draft: ExperienceDocument | null | undefined): E
     prologueSlides: draft.prologueSlides?.length
       ? draft.prologueSlides.map((slide) => ({ title: slide.title.trim(), image: slide.image }))
       : undefined,
+    debriefs: cleanStrings(draft.debriefs),
   };
   const entries = Object.entries(doc).filter(([, value]) => value !== undefined);
   return entries.length ? (Object.fromEntries(entries) as ExperienceDocument) : null;
@@ -83,6 +84,12 @@ export function experienceProblems(doc: ExperienceDocument | null, pack: Readonl
     if (!slide.title) problems.push(`Slide ${index + 1} needs a title.`);
   });
   if ((doc.prologueSlides?.length ?? 0) > MAX_SLIDES) problems.push(`At most ${MAX_SLIDES} slides.`);
+  for (const [order, line] of Object.entries(doc.debriefs ?? {})) {
+    if (!isDebriefTier(order)) problems.push(`Debrief tier ${order} must be a number from 1 to ${MAX_DEBRIEF_TIER}.`);
+    if (line.length > MAX_DEBRIEF_LENGTH) {
+      problems.push(`The tier ${order} debrief is longer than ${MAX_DEBRIEF_LENGTH} characters.`);
+    }
+  }
   const byKey = new Map(uiFields(pack).map((field) => [field.key, field]));
   for (const [key, text] of Object.entries(doc.ui ?? {})) {
     const missing = (byKey.get(key)?.placeholders ?? []).filter((p) => !text.includes(p));
@@ -92,6 +99,13 @@ export function experienceProblems(doc: ExperienceDocument | null, pack: Readonl
 }
 
 export const MAX_SLIDES = 12;
+export const MAX_DEBRIEF_TIER = 50;
+export const MAX_DEBRIEF_LENGTH = 300;
+
+/** A debrief key the backend accepts: a tier order from 1 to 50. */
+export function isDebriefTier(order: string): boolean {
+  return /^([1-9]|[1-4][0-9]|50)$/.test(order);
+}
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
 

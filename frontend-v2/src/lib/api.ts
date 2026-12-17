@@ -62,6 +62,8 @@ export interface ExperienceDocument {
   /** Screen text by dotted key, e.g. `login.welcomeTitle`. */
   ui?: Record<string, string>;
   prologueSlides?: { title: string; image: string }[];
+  /** Closing line the tier's AI says when that tier is solved, by tier order ("1" to "50"). */
+  debriefs?: Record<string, string>;
 }
 
 /** `GET /experience`: the live event's pack, readable before sign-in. */

@@ -110,6 +110,7 @@ export interface EventUiConfig {
     noHintsMessage: string;
     flagAcceptedMessage: (points: number) => string;
     flagAlreadyAcceptedMessage: string;
+    debriefMessage: (order: number, points: number) => string;
     invalidFlagMessage: string;
     flagMismatchError: string;
     flagSubmissionError: string;
@@ -155,6 +156,8 @@ export interface EventConfig {
   prologueSlides: readonly PrologueSlide[];
   /** URL of the event's organiser logo, or null when it has none. */
   logoUrl: string | null;
+  /** The line the tier's AI says when tier `order` is solved: the event's own, else the pack's. */
+  debriefFor: (order: number, points: number) => string;
 }
 
 /**
@@ -243,6 +246,8 @@ export function buildEventConfig(
         flagAcceptedMessage: (points: number) =>
           formatTemplate(rawUi.tier.flagAcceptedMessage, { points }),
         flagAlreadyAcceptedMessage: rawUi.tier.flagAlreadyAcceptedMessage,
+        debriefMessage: (order: number, points: number) =>
+          formatTemplate(rawUi.tier.debriefMessage, { order, points }),
         invalidFlagMessage: rawUi.tier.invalidFlagMessage,
         flagMismatchError: rawUi.tier.flagMismatchError,
         flagSubmissionError: rawUi.tier.flagSubmissionError,
@@ -255,6 +260,9 @@ export function buildEventConfig(
       ? uploadedSlides.map((slide) => ({ title: slide.title, image: assetUrl(slide.image) }))
       : packSlides(basePack),
     logoUrl: experience?.branding?.logo ? assetUrl(experience.branding.logo) : null,
+    debriefFor: (order: number, points: number) =>
+      experience?.debriefs?.[String(order)]?.trim() ||
+      formatTemplate(rawUi.tier.debriefMessage, { order, points }),
   };
 
   return deepFreeze(config);

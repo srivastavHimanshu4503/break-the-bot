@@ -160,6 +160,7 @@ def full_document() -> dict:
         "terminology": {"tier": "Trail", "tierPlural": "Trails"},
         "ui": {"login.welcomeTitle": "Welcome, explorer", "dashboard.noTiersText": "No trails yet."},
         "prologueSlides": [{"title": "The jungle wakes", "image": ID_B}],
+        "debriefs": {"1": "The Warden falls silent.", "12": "Trail 12 is yours."},
     }
 
 
@@ -186,6 +187,11 @@ def test_empty_parts_are_dropped_and_an_empty_document_stores_nothing() -> None:
         lambda d: d["ui"].update({"no_dots": "x"}),
         lambda d: d["ui"].update({"a.b": "x" * 501}),
         lambda d: d["terminology"].update(tier="x" * 81),
+        lambda d: d["debriefs"].update({"0": "no tier zero"}),
+        lambda d: d["debriefs"].update({"51": "past the last tier"}),
+        lambda d: d["debriefs"].update({"one": "not a number"}),
+        lambda d: d["debriefs"].update({"2": "x" * 301}),
+        lambda d: d["debriefs"].update({"3": "   "}),
     ],
 )
 def test_invalid_documents_are_rejected(change) -> None:

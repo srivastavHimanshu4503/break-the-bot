@@ -61,6 +61,7 @@
     "noHintsMessage": "NO INTEL AVAILABLE",
     "flagAcceptedMessage": "FLAG ACCEPTED",
     "flagAlreadyAcceptedMessage": "FLAG ALREADY ACCEPTED",
+    "debriefMessage": "Protocol {order} breached. {points} points secured. The next villain is waiting.",
     "invalidFlagMessage": "INVALID FLAG",
     "flagMismatchError": "FLAG MISMATCH",
     "flagSubmissionError": "SUBMISSION ERROR",

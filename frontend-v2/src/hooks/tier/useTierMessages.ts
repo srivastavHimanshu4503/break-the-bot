@@ -39,9 +39,16 @@ export function useTierMessages(order: number, tier: TierDetail | undefined) {
         variant: 'success',
         timestamp: formatTimestamp(tier.completion.solved_at),
       });
+      // The tier's AI closes the conversation with its debrief (GE-005 5.5).
+      fromServer.push({
+        id: `debrief-${tier.completion.id}`,
+        sender: 'ai',
+        text: eventConfig.debriefFor(tier.order, tier.completion.awarded_points),
+        timestamp: formatTimestamp(tier.completion.solved_at),
+      });
     }
     return [...fromServer, ...localMessages];
-  }, [tier, localMessages, bootTimestamp, eventConfig.ui.tier]);
+  }, [tier, localMessages, bootTimestamp, eventConfig]);
 
   const addLocal: AddLocalMessage = (message) => {
     const id = `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;

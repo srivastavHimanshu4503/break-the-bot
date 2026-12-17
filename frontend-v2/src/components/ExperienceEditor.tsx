@@ -12,7 +12,16 @@ import { api, assetUrl, type ExperienceDocument } from '@/lib/api';
 import { glass } from '@/lib/glass';
 import { THEME_REGISTRY } from '@/lib/theme';
 import { packSlides } from '@/experience/assets';
-import { BUILT_IN_PACKS, MAX_SLIDES, basePackFor, imageFileProblem, uiFields } from '@/experience/editing';
+import {
+  BUILT_IN_PACKS,
+  MAX_DEBRIEF_LENGTH,
+  MAX_DEBRIEF_TIER,
+  MAX_SLIDES,
+  basePackFor,
+  imageFileProblem,
+  uiFields,
+} from '@/experience/editing';
+import { formatTemplate } from '@/experience';
 
 type Section = 'story' | 'branding' | 'terminology';
 type Slide = { title: string; image: string };
@@ -232,6 +241,9 @@ export function ExperienceEditor({ value, onChange }: Props) {
         </div>
       </Group>
 
+      <DebriefsGroup value={value.debriefs ?? {}} fallback={base.ui.tier.debriefMessage}
+        onChange={(debriefs) => onChange({ ...value, debriefs })} />
+
       <Group title="Wording">
         <div className="grid grid-cols-2 gap-3">
           {TERMINOLOGY_FIELDS.map(([key, label]) => (
@@ -260,5 +272,50 @@ export function ExperienceEditor({ value, onChange }: Props) {
         ))}
       </Group>
     </div>
+  );
+}
+
+/**
+ * Per-tier debriefs: the line the tier's AI says when it is solved. Tiers without one use the
+ * pack's general line (its placeholders are filled in for each tier).
+ */
+function DebriefsGroup({ value, fallback, onChange }: {
+  value: Record<string, string>;
+  fallback: string;
+  onChange: (value: Record<string, string>) => void;
+}) {
+  const orders = Object.keys(value).map(Number).sort((a, b) => a - b);
+  const nextOrder = Array.from({ length: MAX_DEBRIEF_TIER }, (_, i) => i + 1).find((n) => !(String(n) in value));
+  const set = (order: number, line: string) => onChange({ ...value, [String(order)]: line });
+  const remove = (order: number) => {
+    const next = { ...value };
+    delete next[String(order)];
+    onChange(next);
+  };
+
+  return (
+    <Group title={`Debriefs (${orders.length})`}>
+      <p className="text-xs text-white/40">
+        What the tier&apos;s AI says when the tier is solved. Tiers without their own line use:
+        &quot;{formatTemplate(fallback, { order: 1, points: 100 })}&quot; (for tier 1, 100 points).
+      </p>
+      {orders.map((order) => (
+        <div key={order} className="flex items-end gap-2">
+          <div className="flex-1">
+            <TextField label={`Tier ${order} debrief`} maxLength={MAX_DEBRIEF_LENGTH} multiline
+              value={value[String(order)]} placeholder={formatTemplate(fallback, { order, points: 100 })}
+              onChange={(line) => set(order, line)} />
+          </div>
+          <button type="button" aria-label={`Remove tier ${order} debrief`} onClick={() => remove(order)}
+            className="mb-2 p-1 text-red-400/80 hover:text-red-300"><Trash2 size={16} /></button>
+        </div>
+      ))}
+      {nextOrder && (
+        <button type="button" onClick={() => set(nextOrder, '')}
+          className="rounded-lg border border-theme/30 px-3 py-2 text-sm text-theme hover:bg-theme/10">
+          Add debrief for tier {nextOrder}
+        </button>
+      )}
+    </Group>
   );
 }

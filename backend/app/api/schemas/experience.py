@@ -22,9 +22,13 @@ UiKey = Annotated[str, StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9]*(\.[A-Za
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 TitleText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 UiText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+DebriefText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+# Tier order as a JSON object key: "1" to "50".
+TierOrderKey = Annotated[str, StringConstraints(pattern=r"^([1-9]|[1-4][0-9]|50)$")]
 
 MAX_UI_ENTRIES = 300
 MAX_PROLOGUE_SLIDES = 12
+MAX_DEBRIEFS = 50
 
 
 class _Strict(BaseModel):
@@ -74,6 +78,8 @@ class ExperienceDocument(_Strict):
     terminology: TerminologyOverrides | None = None
     ui: dict[UiKey, UiText] | None = None
     prologueSlides: list[PrologueSlide] | None = Field(default=None, max_length=MAX_PROLOGUE_SLIDES)
+    # Closing line the tier's AI says when that tier is solved, by tier order ("1" to "50").
+    debriefs: dict[TierOrderKey, DebriefText] | None = Field(default=None, max_length=MAX_DEBRIEFS)
 
     @field_validator("ui")
     @classmethod

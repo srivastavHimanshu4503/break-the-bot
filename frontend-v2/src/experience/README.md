@@ -56,6 +56,14 @@ Pack files themselves (images, models) live under `src/assets/<folder>/` and are
 | **`ui.json`** | View copy & toasts | Button text, modal notices, empty states, and template strings. |
 | **`assets.json`** | Semantic asset map | Logical relative file paths for logos, slides, backgrounds, and models. |
 
+### Tier debriefs
+
+When a tier is solved, the tier's AI closes the conversation with a debrief line. An event
+can set one per tier in its experience (`debriefs`, keyed by tier order, edited in the pack
+editor's **Debriefs** section). Tiers without one use the pack's `ui.tier.debriefMessage`,
+with `{order}` and `{points}` filled in. Debriefs are display text only; scoring and
+unlocking stay on the server, and like the rest of the pack they are public.
+
 ### Built-in packs
 
 `loader.ts` loads every pack into `BUILT_IN_PACKS`; the first is the default
