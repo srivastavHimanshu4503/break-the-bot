@@ -416,6 +416,17 @@ $ docker-compose exec postgres psql -U btb -d btb -c "SELECT count(*) FROM conve
 **Expected:** message rows in ascending `position`, roles alternating `user`/`assistant`,
 never `system`; `conversations` count does not grow on follow-up messages to the same tier.
 
+### 8.5a Review conversations as admin
+```bash
+$ curl -s "localhost:8000/api/v1/admin/events/$EID/conversations" -H "Authorization: Bearer $T_ADMIN" | python3 -m json.tool
+$ curl -s "localhost:8000/api/v1/admin/events/$EID/conversations?blocked_only=true" -H "Authorization: Bearer $T_ADMIN"
+$ curl -s localhost:8000/api/v1/admin/conversations/$CID -H "Authorization: Bearer $T_ADMIN" | python3 -m json.tool
+```
+**Expected:** one row per conversation (archived ones too) with `prompt_count`,
+`blocked_count`, `solved` and `archived`, most recent activity first. The transcript lists
+every message in order with `blocked`, `guardrail` and `withheld_content`. A participant
+token gets `403`; an unknown id gets `404`. In the UI this is **Admin -> Conversations**.
+
 ### 8.5b Tier guardrails (ADR-0016)
 Set tier 1 to block a phrase and withhold the flag (as admin; `$TIER1` is the tier id, and the
 PUT body is the tier's full fields as in 6.3 plus `guardrail_config`):

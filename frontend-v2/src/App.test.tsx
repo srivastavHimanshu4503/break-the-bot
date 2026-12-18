@@ -43,6 +43,7 @@ vi.mock('@/pages/admin/AdminUsersPage', () => ({ AdminUsersPage: () => null }));
 vi.mock('@/pages/admin/AdminEventsPage', () => ({ AdminEventsPage: () => null }));
 vi.mock('@/pages/admin/AdminTiersPage', () => ({ AdminTiersPage: () => null }));
 vi.mock('@/pages/admin/AdminHintsPage', () => ({ AdminHintsPage: () => null }));
+vi.mock('@/pages/admin/AdminConversationsPage', () => ({ AdminConversationsPage: () => null }));
 
 const { Router } = await import('./App');
 

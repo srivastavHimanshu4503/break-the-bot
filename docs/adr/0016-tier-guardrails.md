@@ -72,6 +72,6 @@ Applying a preset keeps the tier's own refusal lines. Any other combination show
 
 - Leaking the flag piece by piece, or in an encoding the filter does not know, still works.
   That is the intended path on guarded tiers: hard, not impossible.
-- Admins can now see what a guarded model actually said once an admin conversation view
-  exists; until then it is in the database only.
+- Admins see what a guarded model actually said, and why it was withheld, on the admin
+  Conversations page (`GET /admin/conversations/{id}`).
 - Changing a tier's guardrails mid-event applies from the next message.

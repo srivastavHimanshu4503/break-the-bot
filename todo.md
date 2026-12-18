@@ -29,6 +29,9 @@ chat with your decision, and the item moves to "Done".
   scripted model, never a real provider. It found that logins stalled the server (password
   checks ran on the event loop, and dozens ran at once, using about 3.2 GB). Fixed: checks run
   in worker threads, at most 4 at a time.
+- Admin conversation review: an admin **Conversations** page lists each event's
+  conversations (filter by tier or by guardrail blocks) and shows transcripts, including
+  replies the guardrails withheld and why.
 - Per-tier guardrails (ADR-0016, migration 0020): blocked prompt phrases and length,
   withheld replies that contain the flag or its disguised forms, in-character refusals that
   escalate, Off/Light/Strict presets in the admin tier form. Players see only that a prompt
