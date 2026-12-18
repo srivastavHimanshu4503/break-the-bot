@@ -1128,6 +1128,25 @@ live at a time:
   cooldown), reveal a hint, submit a wrong then the correct flag, see tier 2 unlock and the
   score (100 − 25) on the dashboard and leaderboard, and confirm a locked tier can't be played
   by URL.
+- `guardrails.spec.ts`: an admin sets a tier to the Strict preset in the tier form; the
+  player is refused for an injection phrase and has a leaked flag withheld (both marked, the
+  withheld text never reaches the browser); the admin then finds both blocks and the
+  withheld reply on the Conversations page.
+
+### Load rehearsal (`tests/load/`)
+
+Before an event, `tests/load/rehearsal.py` plays a whole event with 50 players for
+5 minutes against the E2E stack, using the scripted model with a simulated 4-second reply.
+It never calls a real provider. It checks for errors and rejected requests, response times
+(chat, logins, requests during the login burst, and every request type after it), and that
+the leaderboard matches the solves:
+
+```powershell
+backend\.venv\Scripts\python tests/load/rehearsal.py --start-stack
+```
+
+Details, options and limits: [tests/load/README.md](../tests/load/README.md). It is not part
+of CI (it runs for about 7 minutes); run it before an event and after backend changes.
 
 **Conventions:** specs arrange preconditions through the API (`support/api.ts`) and exercise
 the journey under test through the browser. UI text comes from the experience pack

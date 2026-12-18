@@ -85,6 +85,8 @@ class Settings(BaseSettings):
     ollama_model: str = Field(default="llama3.2")
     # Timeout (seconds) for a single LLM request.
     llm_request_timeout_seconds: float = Field(default=60.0, gt=0)
+    # Test-only: how long the scripted provider waits before replying (load rehearsal).
+    scripted_latency_seconds: float = Field(default=0.0, ge=0, le=60)
     
     # --- Groq ---
     groq_api_key: str = Field(default="")

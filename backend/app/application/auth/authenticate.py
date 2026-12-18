@@ -7,6 +7,7 @@ errors raised here to HTTP status codes.
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 
 from app.domain.entities.user import User
@@ -70,7 +71,12 @@ class AuthenticateUser:
 
         # Verify password BEFORE checking status, so an inactive-account response can only
         # be triggered by someone who already knows the correct password.
-        if not self._password_hasher.verify_password(password, user.password_hash):
+        # Hashing is deliberately slow CPU work; a worker thread keeps it off the event loop,
+        # so a burst of logins at the start of an event doesn't stall every other request
+        # (found by tests/load/rehearsal.py).
+        if not await asyncio.to_thread(
+            self._password_hasher.verify_password, password, user.password_hash
+        ):
             raise AuthenticationError("Invalid username or password.")
 
         if not user.can_authenticate:

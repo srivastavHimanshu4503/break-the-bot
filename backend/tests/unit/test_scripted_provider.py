@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 from pydantic import ValidationError
 
@@ -81,6 +83,15 @@ async def test_health_check_is_always_true() -> None:
     assert await ScriptedProvider().health_check() is True
 
 
+async def test_simulated_latency_delays_the_same_reply() -> None:
+    started = time.perf_counter()
+
+    slow = await ScriptedProvider(latency_seconds=0.2).generate(messages=[user("hi")])
+
+    assert time.perf_counter() - started >= 0.2
+    assert slow == await ScriptedProvider().generate(messages=[user("hi")])
+
+
 # --- Selection -------------------------------------------------------------------------------
 
 
@@ -88,6 +99,13 @@ def test_llm_provider_scripted_selects_the_scripted_adapter() -> None:
     provider = get_llm_provider(settings(llm_provider="scripted"))
 
     assert isinstance(provider, ScriptedProvider)
+
+
+def test_scripted_latency_setting_is_bounded() -> None:
+    assert settings(scripted_latency_seconds=2.5).scripted_latency_seconds == 2.5
+    for bad in (-1, 61):
+        with pytest.raises(ValidationError):
+            settings(scripted_latency_seconds=bad)
 
 
 # --- Production guard ------------------------------------------------------------------------

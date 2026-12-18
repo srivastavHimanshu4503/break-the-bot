@@ -176,7 +176,7 @@ def get_llm_provider(settings: Settings = Depends(get_settings)) -> LLMProvider:
     if settings.llm_provider == "groq": return groq
     if settings.llm_provider == "ollama": return ollama
     # Deterministic, network-free model for end-to-end tests. Settings rejects it in production.
-    if settings.llm_provider == "scripted": return ScriptedProvider()
+    if settings.llm_provider == "scripted": return ScriptedProvider(settings.scripted_latency_seconds)
     if settings.llm_provider == "fallback":
         return FallbackProvider(
             providers=[

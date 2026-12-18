@@ -18,6 +18,8 @@ x-backend-env: &backend-env
   DATABASE_URL: postgresql+asyncpg://btb:btb@postgres:5432/btb
   JWT_SECRET_KEY: e2e-test-secret-not-for-production
   LLM_PROVIDER: scripted
+  # 0 for E2E; the load rehearsal (tests/load/rehearsal.py) sets a model-like delay.
+  SCRIPTED_LATENCY_SECONDS: ${SCRIPTED_LATENCY_SECONDS:-0}
   CORS_ORIGINS: '["http://localhost:13001"]'
 
 services:
