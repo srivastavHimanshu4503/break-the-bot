@@ -27,6 +27,7 @@ function adminTier(guardrail_config: Record<string, unknown>): AdminTier {
 
 function renderPage(tiers: AdminTier[] = []) {
   vi.spyOn(api, 'adminEvents').mockResolvedValue([event]);
+  vi.spyOn(api, 'eventStats').mockResolvedValue([]);
   vi.spyOn(api, 'eventSummary').mockResolvedValue({
     event, tiers: tiers.map((tier) => ({ tier, hints: [] })),
   });

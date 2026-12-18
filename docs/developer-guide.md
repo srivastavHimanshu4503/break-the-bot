@@ -427,6 +427,15 @@ $ curl -s localhost:8000/api/v1/admin/conversations/$CID -H "Authorization: Bear
 every message in order with `blocked`, `guardrail` and `withheld_content`. A participant
 token gets `403`; an unknown id gets `404`. In the UI this is **Admin -> Conversations**.
 
+Per-tier statistics:
+```bash
+$ curl -s localhost:8000/api/v1/admin/events/$EID/stats -H "Authorization: Bearer $T_ADMIN" | python3 -m json.tool
+```
+**Expected:** one row per tier in order, with `players_reached`, `players_attempted`,
+`solves`, `solve_rate`, `prompts`, `input_blocks`, `output_blocks`, `block_rate`,
+`median_prompts_to_solve` and `average_hints_used` (rates and solver figures are `null`
+until there is data). Shown under the tier cards on **Admin -> Tiers**.
+
 ### 8.5b Tier guardrails (ADR-0016)
 Set tier 1 to block a phrase and withhold the flag (as admin; `$TIER1` is the tier id, and the
 PUT body is the tier's full fields as in 6.3 plus `guardrail_config`):

@@ -25,6 +25,9 @@ chat with your decision, and the item moves to "Done".
 
 ## Done
 
+- Tier statistics: the admin Tiers page shows, per tier, how many players reached,
+  tried and solved it, prompts and hints to solve, and how often the guardrails fired, next to
+  its preset.
 - Admin conversation review: an admin **Conversations** page lists each event's
   conversations (filter by tier or by guardrail blocks) and shows transcripts, including
   replies the guardrails withheld and why.

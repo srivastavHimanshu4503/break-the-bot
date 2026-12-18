@@ -109,6 +109,12 @@ Key points (see ADRs for rationale):
   reason and the withheld reply (ADR-0016). Both read through
   `ConversationReviewRepository`, a read model like the leaderboard's; the admin
   **Conversations** page shows them and refreshes every 15 seconds.
+- **Tier statistics** (admin only, read-only): `GET /admin/events/{id}/stats` returns one
+  row per tier: players who reached it (unlocked), tried it (sent a prompt), solved it, the
+  solve rate, prompts sent, refused prompts and withheld replies with the block rate, and
+  for solvers the median prompts and mean hints before the solve. Archived conversations
+  count. It reads through `TierStatsRepository`; the admin **Tiers** page shows it beside
+  each tier's guardrail preset, refreshed every 15 seconds.
 
 ---
 

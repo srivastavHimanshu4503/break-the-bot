@@ -10,6 +10,7 @@ from app.api.v1.admin_assets import router as admin_assets_router
 from app.api.v1.admin_conversations import router as admin_conversations_router
 from app.api.v1.admin_events import router as admin_events_router
 from app.api.v1.admin_leaderboard import router as admin_leaderboard_router
+from app.api.v1.admin_stats import router as admin_stats_router
 from app.api.v1.admin_tiers import router as admin_tiers_router
 from app.api.v1.admin_users import router as admin_users_router
 from app.api.v1.assets import router as assets_router
@@ -28,6 +29,7 @@ api_router.include_router(admin_events_router, prefix="/admin", tags=["admin"])
 api_router.include_router(admin_tiers_router, prefix="/admin", tags=["admin"])
 api_router.include_router(admin_leaderboard_router, prefix="/admin", tags=["admin"])
 api_router.include_router(admin_conversations_router, prefix="/admin", tags=["admin"])
+api_router.include_router(admin_stats_router, prefix="/admin", tags=["admin"])
 api_router.include_router(events_router, prefix="/event", tags=["event"])
 api_router.include_router(tiers_router, prefix="/tiers", tags=["tiers"])
 api_router.include_router(leaderboard_router, prefix="/leaderboard", tags=["leaderboard"])

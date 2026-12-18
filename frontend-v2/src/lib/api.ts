@@ -284,6 +284,24 @@ export interface AdminConversationTranscript {
   messages: AdminReviewedMessage[];
 }
 
+export interface TierStats {
+  tier_id: string;
+  tier_order: number;
+  tier_name: string;
+  players_reached: number;
+  players_attempted: number;
+  solves: number;
+  /** Solves per player who reached the tier; null when nobody has. */
+  solve_rate: number | null;
+  prompts: number;
+  input_blocks: number;
+  output_blocks: number;
+  /** Share of prompts the guardrails refused or withheld; null without prompts. */
+  block_rate: number | null;
+  median_prompts_to_solve: number | null;
+  average_hints_used: number | null;
+}
+
 export interface ConversationFilters {
   tierId?: string;
   blockedOnly?: boolean;
@@ -440,6 +458,7 @@ export const api = {
     const query = params.toString() ? `?${params.toString()}` : '';
     return request<AdminConversationSummary[]>(`/admin/events/${eventId}/conversations${query}`);
   },
+  eventStats: (eventId: string) => request<TierStats[]>(`/admin/events/${eventId}/stats`),
   adminConversation: (conversationId: string) =>
     request<AdminConversationTranscript>(`/admin/conversations/${conversationId}`),
   createTier: (eventId: string, payload: CreateTierPayload) =>
