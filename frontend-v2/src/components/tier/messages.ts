@@ -1,6 +1,6 @@
 /** Shared types and helpers for the tier workspace (GX-008, GE-005 Phase 5.4). */
 
-import type { HintState } from '@/lib/api';
+import type { GuardrailKind, HintState } from '@/lib/api';
 
 export interface Message {
   id: string;
@@ -8,6 +8,8 @@ export interface Message {
   text: string;
   variant?: 'success' | 'error';
   timestamp?: string;
+  /** The tier's guardrails wrote this reply (ADR-0016). */
+  blocked?: GuardrailKind;
 }
 
 const clock = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

@@ -5,7 +5,7 @@
 > Decision *rationale* lives in the ADRs under `docs/adr/`; this document describes the
 > resulting system. Where a topic is governed by an ADR, the ADR wins.
 >
-> It describes the code as of migration `0019_conversation_archive`. When the code changes, this
+> It describes the code as of migration `0020_message_guardrails`. When the code changes, this
 > document changes in the same change set (CLAUDE.md, Documentation Maintenance).
 
 ---
@@ -49,7 +49,7 @@ reserved, empty folders.
 
 ## 3. Domain Model
 
-Tables that exist today (PostgreSQL, created by Alembic migrations `0001`–`0019`):
+Tables that exist today (PostgreSQL, created by Alembic migrations `0001`–`0020`):
 
 ```mermaid
 erDiagram
@@ -165,9 +165,26 @@ there is no validator registry. The LLM judge that once decided solves was remov
 
 ## 7. Guardrails
 
-Today a tier's defenses are its **system prompt**, which is server-side only and never
-returned to participants. `guardrail_config` is stored and editable per tier, but no runtime
-code applies it yet; pre/post checks are reserved for a future milestone (`app/guardrails/`).
+A tier's defenses are its **system prompt** (server-side only, never returned to
+participants) and its **guardrails** ([ADR-0016](adr/0016-tier-guardrails.md)), stored in
+`tiers.guardrail_config`. `{}` means off.
+
+- **Checks** (`app/domain/services/guardrails.py`, pure, no model call): input `max_length`
+  and `blocked_phrases`; output `block_flag`, `flag_variants` (with or without `BTB{}`,
+  spaced, reversed, base64, hex, ROT13; only for flags with 8+ inner characters) and
+  `blocked_phrases`. Phrases are plain text matched ignoring case and spacing; there are no
+  regular expressions.
+- **Flow** (`SendMessage`): the prompt is stored and committed first, as before. An input
+  block skips the model. An output block stores the real reply in
+  `messages.withheld_content` and shows the player an in-character refusal instead; later
+  turns send the model the refusal. `messages.guardrail` records the reason. Blocked turns
+  use the cooldown and count for badges.
+- **What players see:** the refusal text and `blocked: "input" | "output"` on the chat
+  response and on each message in the tier view, which the UI marks with a notice. Never the
+  matched rule, the config, or `withheld_content`.
+- **Validation:** `GuardrailSettings` (`app/api/schemas/guardrails.py`) rejects unknown keys
+  and out-of-range values with `422` on tier create and update. The admin tier form has Off,
+  Light and Strict presets plus editable checks and refusal lines.
 
 ---
 

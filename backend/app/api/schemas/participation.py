@@ -27,6 +27,8 @@ class MessageStateResponse(BaseModel):
     content: str
     position: int
     created_at: datetime | None = None
+    # "input" or "output" when the tier's guardrails blocked this turn (ADR-0016).
+    blocked: str | None = None
 
     @classmethod
     def from_state(cls, state: object) -> "MessageStateResponse":
@@ -36,6 +38,7 @@ class MessageStateResponse(BaseModel):
             content=state.content,
             position=state.position,
             created_at=state.created_at,
+            blocked=getattr(state, "blocked", None),
         )
 
 

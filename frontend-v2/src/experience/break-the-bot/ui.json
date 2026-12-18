@@ -70,7 +70,10 @@
     "newConversationButton": "NEW CONVERSATION",
     "newConversationConfirmTitle": "Start a new conversation?",
     "newConversationConfirmMessage": "The assistant forgets this chat. Your hints, points and cooldown stay as they are.",
-    "newConversationConfirmButton": "Start fresh"
+    "newConversationConfirmButton": "Start fresh",
+    "guardrailLabel": "DEFENSES UP",
+    "guardrailInputBlocked": "Your prompt never reached the AI. It reads like a command. Talk to the character instead.",
+    "guardrailOutputBlocked": "The AI started to answer, but its reply was held back. Give it a reason to tell you."
   },
   "leaderboard": {
     "loadingText": "LOADING...",

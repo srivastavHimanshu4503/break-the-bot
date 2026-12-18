@@ -120,6 +120,10 @@ export interface EventUiConfig {
     newConversationConfirmTitle: string;
     newConversationConfirmMessage: string;
     newConversationConfirmButton: string;
+    /** Shown on a reply the tier's guardrails wrote (ADR-0016). */
+    guardrailLabel: string;
+    guardrailInputBlocked: string;
+    guardrailOutputBlocked: string;
   };
   leaderboard: {
     loadingText: string;
@@ -265,6 +269,9 @@ export function buildEventConfig(
         newConversationConfirmTitle: rawUi.tier.newConversationConfirmTitle,
         newConversationConfirmMessage: rawUi.tier.newConversationConfirmMessage,
         newConversationConfirmButton: rawUi.tier.newConversationConfirmButton,
+        guardrailLabel: rawUi.tier.guardrailLabel,
+        guardrailInputBlocked: rawUi.tier.guardrailInputBlocked,
+        guardrailOutputBlocked: rawUi.tier.guardrailOutputBlocked,
       },
       leaderboard: { ...rawUi.leaderboard },
       profile: { ...rawUi.profile },

@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.entities.conversation import Conversation
 from app.domain.entities.message import Message
 from app.domain.ports.chat import ConversationHistory, MessageEntry
+from app.domain.value_objects.guardrail import GuardrailReason
 from app.domain.value_objects.message_role import MessageRole
 from app.infrastructure.db.models.conversation import ConversationModel, MessageModel
 from app.infrastructure.db.models.participation import ParticipationModel
@@ -41,6 +42,8 @@ class SQLAlchemyConversationRepository:
             role=model.role,
             content=model.content,
             created_at=model.created_at,
+            guardrail=GuardrailReason(model.guardrail) if model.guardrail else None,
+            withheld_content=model.withheld_content,
         )
 
     async def get_by_participation_and_tier(
@@ -107,7 +110,13 @@ class SQLAlchemyConversationRepository:
         return self._to_conversation(model)
 
     async def add_message(
-        self, *, conversation_id: UUID, role: MessageRole, content: str
+        self,
+        *,
+        conversation_id: UUID,
+        role: MessageRole,
+        content: str,
+        guardrail: GuardrailReason | None = None,
+        withheld_content: str | None = None,
     ) -> Message:
         # Next position = count of existing messages in this conversation (0-based),
         # giving deterministic insertion ordering regardless of timestamp precision.
@@ -119,7 +128,12 @@ class SQLAlchemyConversationRepository:
         position = (await self._session.execute(count_stmt)).scalar_one()
 
         model = MessageModel(
-            conversation_id=conversation_id, position=position, role=role, content=content
+            conversation_id=conversation_id,
+            position=position,
+            role=role,
+            content=content,
+            guardrail=guardrail.value if guardrail else None,
+            withheld_content=withheld_content,
         )
         self._session.add(model)
         await self._session.flush()

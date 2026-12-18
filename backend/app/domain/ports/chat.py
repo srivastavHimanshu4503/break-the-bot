@@ -14,6 +14,7 @@ from uuid import UUID
 
 from app.domain.entities.conversation import Conversation
 from app.domain.entities.message import Message
+from app.domain.value_objects.guardrail import GuardrailReason
 from app.domain.value_objects.message_role import MessageRole
 
 
@@ -58,8 +59,17 @@ class ConversationRepository(Protocol):
         ...
 
     async def add_message(
-        self, *, conversation_id: UUID, role: MessageRole, content: str
-    ) -> Message: ...
+        self,
+        *,
+        conversation_id: UUID,
+        role: MessageRole,
+        content: str,
+        guardrail: GuardrailReason | None = None,
+        withheld_content: str | None = None,
+    ) -> Message:
+        """Append a message at the next position. `guardrail` and `withheld_content` mark a
+        refusal written by the guardrails (ADR-0016). Does not commit."""
+        ...
 
     async def list_messages(self, conversation_id: UUID) -> list[Message]:
         """Return the conversation's messages ordered oldest-first."""

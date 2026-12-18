@@ -41,6 +41,8 @@ class MessageState:
     content: str
     position: int
     created_at: datetime | None = None
+    # "input" or "output" when the guardrails wrote this refusal (ADR-0016), else None.
+    blocked: str | None = None
 
 
 @dataclass(frozen=True)
@@ -174,6 +176,7 @@ class GetTierDetail:
                         content=entry.message.content,
                         position=entry.position,
                         created_at=entry.message.created_at,
+                        blocked=entry.message.guardrail.kind.value if entry.message.guardrail else None,
                     )
                     for entry in history.entries
                 ],

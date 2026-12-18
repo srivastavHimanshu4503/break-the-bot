@@ -27,7 +27,11 @@ export function useSendMessage({ order, isCompleted, addLocal, syncWithServer }:
   const chatMutation = useMutation({
     mutationFn: (message: string) => api.chat(order, message),
     onSuccess: (response) => {
-      const replyId = addLocal({ sender: 'ai', text: response.assistant_message });
+      const replyId = addLocal({
+        sender: 'ai',
+        text: response.assistant_message,
+        ...(response.blocked ? { blocked: response.blocked } : {}),
+      });
       const promptId = pendingPromptIdRef.current;
       pendingPromptIdRef.current = null;
       cooldown.handleSuccess();

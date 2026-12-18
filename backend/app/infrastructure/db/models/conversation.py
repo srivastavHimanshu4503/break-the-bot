@@ -18,6 +18,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    String,
     Text,
     UniqueConstraint,
     Uuid,
@@ -95,5 +96,8 @@ class MessageModel(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    # Guardrails (ADR-0016): why this refusal replaced a reply, and the withheld reply.
+    guardrail: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    withheld_content: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     conversation: Mapped["ConversationModel"] = relationship(back_populates="messages")

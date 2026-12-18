@@ -1395,6 +1395,16 @@ A: Those are exactly what the participant is trying to extract from the bot — 
 in an API response would hand them the answer. Admin and participant get different DTOs over
 the same entities.
 
+**Q: How do tier guardrails work, and why not just let the model refuse?**
+A: Each tier can add deterministic checks around the model call (ADR-0016): blocked prompt
+phrases and a length limit before it, and the flag (and its disguised forms) or blocked
+phrases after it. A blocked turn is still a stored turn, but the player gets an in-character
+refusal, and only the category (`blocked: "input"` or `"output"`) is returned, never the rule
+that matched. The model's real reply is kept in `messages.withheld_content` for admins. The
+model alone can't be trusted to keep a secret it was given, so the late tiers need a check
+it can't talk its way around; the refusals nudge players to work on the character instead
+of pasting injection strings.
+
 **Q: Why is `ListVisibleTiers` a use case but `/me/progress` and the admin summary are plain
 endpoint reads?**
 A: `ListVisibleTiers`/`GetTierDetail` carry a real rule (gating) across several repositories,

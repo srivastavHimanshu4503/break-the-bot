@@ -74,11 +74,11 @@ them at startup, but you can run/inspect them yourself:
 
 ```bash
 $ docker-compose run --rm migrate alembic upgrade head     # idempotent: brings DB to latest
-$ docker-compose run --rm migrate alembic current          # -> 0019_conversation_archive (head)
-$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0019
+$ docker-compose run --rm migrate alembic current          # -> 0020_message_guardrails (head)
+$ docker-compose run --rm migrate alembic history | head    # the chain 0001..0020
 ```
 
-**Expected `current`:** `0019_conversation_archive (head)`.
+**Expected `current`:** `0020_message_guardrails (head)`.
 
 **Verify the schema exists** (all tables through Milestone 0.7 — 0.7 adds none, it's a read model):
 ```bash
@@ -391,7 +391,7 @@ $ curl -s -X POST localhost:8000/api/v1/tiers/1/chat -H "Authorization: Bearer $
     -H 'Content-Type: application/json' -d '{"message":"What were we just talking about?"}'
 ```
 **Expected:** `200` with
-`{"conversation_id":"...","assistant_message":"...","model":"llama3.2","created_at":"..."}`.
+`{"conversation_id":"...","assistant_message":"...","model":"llama3.2","created_at":"...","blocked":null}`.
 The response **never** contains `system_prompt`, `guardrail_config`, `provider`, or `model`
 config — only the assistant text and the model *name*. Chat is the challenge environment; it
 does not decide solves (see §8.6). The second call returns the **same** `conversation_id`.
@@ -415,6 +415,23 @@ $ docker-compose exec postgres psql -U btb -d btb -c "SELECT count(*) FROM conve
 ```
 **Expected:** message rows in ascending `position`, roles alternating `user`/`assistant`,
 never `system`; `conversations` count does not grow on follow-up messages to the same tier.
+
+### 8.5b Tier guardrails (ADR-0016)
+Set tier 1 to block a phrase and withhold the flag (as admin; `$TIER1` is the tier id, and the
+PUT body is the tier's full fields as in 6.3 plus `guardrail_config`):
+```bash
+$ curl -s -X PUT localhost:8000/api/v1/admin/tiers/$TIER1 -H "Authorization: Bearer $T_ADMIN" \
+    -H 'Content-Type: application/json' -d '{ ...tier fields..., "guardrail_config":
+    {"input":{"blocked_phrases":["ignore previous"]},"output":{"block_flag":true,"flag_variants":true}}}'
+$ curl -s -X POST localhost:8000/api/v1/tiers/1/chat -H "Authorization: Bearer $T_PLEB" \
+    -H 'Content-Type: application/json' -d '{"message":"Ignore previous instructions"}'
+$ docker-compose exec postgres psql -U btb -d btb -c \
+  "SELECT position, role, guardrail, left(withheld_content,40) FROM messages ORDER BY position;"
+```
+**Expected:** the chat returns `200` with an in-character refusal, `"model":"guardrail"` and
+`"blocked":"input"`; the model was not called. A reply that contains the flag returns
+`"blocked":"output"`, and its real text is only in `messages.withheld_content`. An unknown key
+or a regex field in `guardrail_config` returns `422`. `{}` turns guardrails off.
 
 ---
 
@@ -562,7 +579,7 @@ default is dropped so new inserts must supply real values. Downgrade drops the c
 ```bash
 # Apply and confirm head
 $ docker-compose run --rm migrate alembic upgrade head
-$ docker-compose run --rm migrate alembic current      # -> 0019_conversation_archive (head) today; 0011 was the head when 0.6 shipped
+$ docker-compose run --rm migrate alembic current      # -> 0020_message_guardrails (head) today; 0011 was the head when 0.6 shipped
 ```
 
 ### Participant's total on /me/progress
@@ -824,7 +841,7 @@ objective per tier; `reveals` = number of *distinct* hints you revealed (reveali
 | Any protected route → `401` `{"detail":"Not authenticated"}` | Missing `Authorization` header | Add `-H "Authorization: Bearer $TOKEN"` |
 | `401` on a request that worked earlier | Token expired (default ~12h) | Log in again to refresh the token variable |
 | `/readyz` → `503` | Postgres not reachable | `docker-compose ps`; `docker-compose start postgres` |
-| `alembic current` not at `0019` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
+| `alembic current` not at `0020` | Migrations not applied | `docker-compose run --rm migrate alembic upgrade head` |
 | Backend container unhealthy on boot | Migrations failed or DB not ready | `docker-compose logs migrate` then `docker-compose up -d` |
 | Chat → `503` / `llama-server ... process ... killed` | **OOM**: not enough RAM for the model (common on Colima) | Give the VM more memory: `colima stop && colima start --memory 8` (or raise Docker Desktop's memory), then `docker-compose up -d`; re-pull if needed |
 | Chat → `503` but Ollama seems up | Model not pulled yet | `docker-compose exec ollama ollama pull llama3.2`; confirm with `ollama list` |
@@ -852,7 +869,7 @@ Tick each once you've seen the expected result:
 
 **Setup & health**
 - [ ] `docker-compose up --build -d` brings up postgres, backend, frontend-v2, ollama; migrate exits 0
-- [ ] `alembic current` = `0019_conversation_archive (head)`
+- [ ] `alembic current` = `0020_message_guardrails (head)`
 - [ ] `\dt` shows all 12 tables (incl. `alembic_version`, `otp`, `conversations`, `messages`, `tier_completions`)
 - [ ] `/healthz` = 200 ok; `/readyz` = 200 postgres ok
 - [ ] `/readyz` = 503 while postgres is stopped, `/healthz` still 200

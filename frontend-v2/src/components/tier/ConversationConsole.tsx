@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bug, Skull } from 'lucide-react';
+import { Bug, ShieldAlert, Skull } from 'lucide-react';
 
 import { useEventConfig } from '@/lib/experience-context';
 import { fadeUp } from '@/lib/animations';
@@ -105,10 +105,25 @@ export function ConversationConsole({ messages, isGenerating, children, headerAc
                       ? msg.variant === "success"
                         ? "bg-green-950/40 text-green-300 border border-green-500/40"
                         : "bg-red-950/40 text-red-300 border border-red-500/40"
-                      : "bg-blue-950/30 text-white/90 border border-blue-500/30 shadow-[0_0_10px_var(--blue-glow)]"
+                      : msg.blocked
+                        ? "bg-amber-950/30 text-white/90 border border-amber-500/40"
+                        : "bg-blue-950/30 text-white/90 border border-blue-500/30 shadow-[0_0_10px_var(--blue-glow)]"
                 }`}
               >
                 <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+                {msg.blocked && (
+                  <div className="z-10 mb-3 pb-2 border-b border-amber-500/30 text-amber-300" data-testid="guardrail-notice">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider">
+                      <ShieldAlert size={13} aria-hidden="true" />
+                      <span>{eventConfig.ui.tier.guardrailLabel}</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-amber-200/80 leading-snug">
+                      {msg.blocked === "input"
+                        ? eventConfig.ui.tier.guardrailInputBlocked
+                        : eventConfig.ui.tier.guardrailOutputBlocked}
+                    </p>
+                  </div>
+                )}
                 <div className="leading-relaxed whitespace-pre-wrap z-10">{msg.text}</div>
                 {msg.timestamp && (
                   <div

@@ -109,3 +109,28 @@ def test_full_downgrade_to_base_then_upgrade_to_head(
     command.upgrade(cfg, "head")
     assert EXPECTED_TABLES <= _tables(postgres_container)
     assert _current_revision(postgres_container) == _head()
+
+
+def _message_columns(container: PostgresContainer) -> set[str]:
+    return set(
+        _psql(
+            container,
+            SCRATCH_DB,
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'messages'",
+        )
+    )
+
+
+def test_message_guardrail_columns_upgrade_and_downgrade(
+    postgres_container: PostgresContainer, scratch_database: None
+) -> None:
+    """0020 adds the guardrail columns (ADR-0016); its downgrade removes them."""
+    cfg = alembic_config()
+    guardrail_columns = {"guardrail", "withheld_content"}
+
+    command.upgrade(cfg, "0020_message_guardrails")
+    assert guardrail_columns <= _message_columns(postgres_container)
+
+    command.downgrade(cfg, "0019_conversation_archive")
+    assert _message_columns(postgres_container) & guardrail_columns == set()
+    command.upgrade(cfg, "head")
