@@ -25,6 +25,9 @@ chat with your decision, and the item moves to "Done".
 
 ## Done
 
+- Admin conversation review: an admin **Conversations** page lists each event's
+  conversations (filter by tier or by guardrail blocks) and shows transcripts, including
+  replies the guardrails withheld and why.
 - Per-tier guardrails (ADR-0016, migration 0020): blocked prompt phrases and length,
   withheld replies that contain the flag or its disguised forms, in-character refusals that
   escalate, Off/Light/Strict presets in the admin tier form. Players see only that a prompt

@@ -248,6 +248,47 @@ export interface CreateTierPayload {
 
 export type UpdateTierPayload = Omit<CreateTierPayload, 'order'>;
 
+/** Why the guardrails replaced a reply (ADR-0016). Admin views only. */
+export type GuardrailReason = 'input_length' | 'input_phrase' | 'output_flag' | 'output_phrase';
+
+export interface AdminConversationSummary {
+  id: string;
+  tier_id: string;
+  tier_order: number;
+  tier_name: string;
+  user_id: string;
+  username: string;
+  display_name: string;
+  started_at: string;
+  last_message_at: string | null;
+  archived: boolean;
+  prompt_count: number;
+  blocked_count: number;
+  solved: boolean;
+}
+
+export interface AdminReviewedMessage {
+  id: string;
+  position: number;
+  role: 'user' | 'assistant';
+  content: string;
+  created_at: string;
+  blocked: GuardrailKind | null;
+  guardrail: GuardrailReason | null;
+  /** The model's real reply when the guardrails withheld it. */
+  withheld_content: string | null;
+}
+
+export interface AdminConversationTranscript {
+  conversation: AdminConversationSummary;
+  messages: AdminReviewedMessage[];
+}
+
+export interface ConversationFilters {
+  tierId?: string;
+  blockedOnly?: boolean;
+}
+
 export interface AddHintPayload {
   order: number;
   text: string;
@@ -392,6 +433,15 @@ export const api = {
   deleteEvent: (id: string) => request<void>(`/admin/events/${id}`, { method: 'DELETE' }),
   adminLeaderboard: () => request<Leaderboard>('/admin/leaderboard'),
   eventSummary: (eventId: string) => request<AdminEventSummary>(`/admin/events/${eventId}/summary`),
+  adminConversations: (eventId: string, { tierId, blockedOnly }: ConversationFilters = {}) => {
+    const params = new URLSearchParams();
+    if (tierId) params.set('tier_id', tierId);
+    if (blockedOnly) params.set('blocked_only', 'true');
+    const query = params.toString() ? `?${params.toString()}` : '';
+    return request<AdminConversationSummary[]>(`/admin/events/${eventId}/conversations${query}`);
+  },
+  adminConversation: (conversationId: string) =>
+    request<AdminConversationTranscript>(`/admin/conversations/${conversationId}`),
   createTier: (eventId: string, payload: CreateTierPayload) =>
     request<AdminTier>(`/admin/events/${eventId}/tiers`, {
       method: 'POST',

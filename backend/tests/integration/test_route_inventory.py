@@ -40,6 +40,8 @@ COVERED_ROUTES: dict[tuple[str, str], str] = {
     ("PUT", "/api/v1/admin/hints/{hint_id}"): "test_admin_tiers_api",
     ("DELETE", "/api/v1/admin/hints/{hint_id}"): "test_admin_tiers_api",
     ("GET", "/api/v1/admin/leaderboard"): "test_leaderboard_api",
+    ("GET", "/api/v1/admin/events/{event_id}/conversations"): "test_admin_conversations_api",
+    ("GET", "/api/v1/admin/conversations/{conversation_id}"): "test_admin_conversations_api",
     ("GET", "/api/v1/event"): "test_participant_tiers_api",
     ("POST", "/api/v1/event/enter"): "test_participant_tiers_api",
     ("GET", "/api/v1/tiers"): "test_participant_tiers_api",

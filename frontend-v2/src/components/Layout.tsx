@@ -97,6 +97,7 @@ export function Layout({ children }: LayoutProps) {
         { label: 'Users', path: '/admin/users' },
         { label: 'Events', path: '/admin/events' },
         { label: 'Tiers', path: '/admin/tiers' },
+        { label: 'Conversations', path: '/admin/conversations' },
       ]
     : [
         { label: eventConfig.terminology.dashboard, path: '/dashboard' },
