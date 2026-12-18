@@ -17,6 +17,10 @@ can't judge (copy, look, feel).
   - [ ] `frontend-v2/`: `npm ci && npm test && npm run typecheck && npm run lint && npm run build`
   - [ ] `tests/e2e/`: `npm test`
   - [ ] repository root: `python scripts/check_doc_links.py`
+- [ ] Before an event, after changes to the backend: the load rehearsal passes
+      (`backend/.venv/Scripts/python tests/load/rehearsal.py --start-stack`, 50 players for
+      5 minutes against the scripted model; see [tests/load/README.md](tests/load/README.md)).
+      It never calls a real provider.
 - [ ] `alembic current` on the target database equals the latest migration
       (`0020_message_guardrails` at the time of writing).
 

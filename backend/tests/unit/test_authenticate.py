@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import uuid
 from datetime import datetime, timezone
 
@@ -137,3 +138,33 @@ async def test_inactive_account_keeps_the_one_time_password() -> None:
 
     assert otps.delete_calls == []
     assert uow.commits == 0
+
+
+class ThreadRecordingHasher(FakeHasher):
+    def __init__(self) -> None:
+        self.thread: int | None = None
+
+    def verify_password(self, password: str, password_hash: str) -> bool:
+        self.thread = threading.get_ident()
+        return super().verify_password(password, password_hash)
+
+
+async def test_password_is_verified_off_the_event_loop_thread() -> None:
+    # Regression: Argon2 on the event loop stalled every request during a login burst
+    # (tests/load/rehearsal.py). The check must run in a worker thread.
+    use_case, *_ = build(make_user())
+    hasher = ThreadRecordingHasher()
+    use_case._password_hasher = hasher
+
+    await use_case.execute(username="alice", password="secret")
+
+    assert hasher.thread is not None
+    assert hasher.thread != threading.get_ident()
+
+
+async def test_a_wrong_password_is_still_refused_from_the_worker_thread() -> None:
+    use_case, *_ = build(make_user())
+    use_case._password_hasher = ThreadRecordingHasher()
+
+    with pytest.raises(AuthenticationError):
+        await use_case.execute(username="alice", password="wrong")

@@ -122,7 +122,7 @@ Candidate features to pick from once 5.1 to 5.4 exist. Each would get its own de
 
 - Done since: per-tier guardrails ([ADR-0016](../adr/0016-tier-guardrails.md)): Off, Light and Strict presets, in-character refusals, withheld replies kept for audit. A guard-model (second LLM) check is left as a later option.
 
-- DEBT-01: in-memory rate limiter. This becomes a problem only with more than one backend replica.
+- DEBT-01: in-memory rate limiter. This becomes a problem only with more than one backend replica. The load rehearsal (`tests/load/rehearsal.py`) showed one backend process handles 50 players: chat p95 within 0.5 s of the model's reply time, other requests p95 under 160 ms after the login burst.
 - DEBT-06: tier-gated challenge asset pipeline (signed URLs).
 - CDN Asset Provider (GE-004 §10, stage 3).
 - Replay sessions and adversarial analytics (GE-002 §1.7).

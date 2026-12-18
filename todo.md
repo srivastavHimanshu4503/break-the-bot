@@ -25,6 +25,10 @@ chat with your decision, and the item moves to "Done".
 
 ## Done
 
+- Event-day rehearsal (`tests/load/rehearsal.py`): 50 players for 5 minutes against the
+  scripted model, never a real provider. It found that logins stalled the server (password
+  checks ran on the event loop, and dozens ran at once, using about 3.2 GB). Fixed: checks run
+  in worker threads, at most 4 at a time.
 - Admin conversation review: an admin **Conversations** page lists each event's
   conversations (filter by tier or by guardrail blocks) and shows transcripts, including
   replies the guardrails withheld and why.
