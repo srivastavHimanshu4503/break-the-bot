@@ -25,6 +25,10 @@ chat with your decision, and the item moves to "Done".
 
 ## Done
 
+- Event-day rehearsal (`tests/load/rehearsal.py`): 50 players for 5 minutes against the
+  scripted model, never a real provider. It found that logins stalled the server (password
+  checks ran on the event loop, and dozens ran at once, using about 3.2 GB). Fixed: checks run
+  in worker threads, at most 4 at a time.
 - Per-tier guardrails (ADR-0016, migration 0020): blocked prompt phrases and length,
   withheld replies that contain the flag or its disguised forms, in-character refusals that
   escalate, Off/Light/Strict presets in the admin tier form. Players see only that a prompt
