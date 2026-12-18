@@ -102,6 +102,13 @@ Key points (see ADRs for rationale):
   recalculated. They do not affect scores or the leaderboard.
 - There is no submissions table and no validator-config table: flag submissions are not
   stored individually (ADR-0011, Consequences).
+- **Conversation review** (admin only, read-only): `GET /admin/events/{id}/conversations`
+  lists an event's conversations, archived ones included, with prompt and block counts and
+  whether the tier was solved (`?tier_id=` and `?blocked_only=true` filter it).
+  `GET /admin/conversations/{id}` returns the transcript with each refusal's guardrail
+  reason and the withheld reply (ADR-0016). Both read through
+  `ConversationReviewRepository`, a read model like the leaderboard's; the admin
+  **Conversations** page shows them and refreshes every 15 seconds.
 
 ---
 

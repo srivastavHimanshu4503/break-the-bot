@@ -3,7 +3,9 @@
  * An admin sets a tier to the Strict preset in the tier form. A participant then sends a
  * prompt-injection phrase (refused before it reaches the AI) and a prompt that makes the
  * scripted AI repeat the flag (the reply is withheld). Both show an in-character refusal
- * marked with the guardrail notice, and the withheld reply never reaches the browser.
+ * marked with the guardrail notice, and the withheld reply never reaches the player's browser.
+ * Finally the admin reads the conversation and sees why each turn was blocked and what was
+ * withheld.
  */
 import { expect, test } from '@playwright/test';
 
@@ -55,7 +57,7 @@ test('a Strict tier refuses injections and withholds a leaked flag', async ({ pa
   };
   const saved = summary.tiers.find((t) => t.tier.id === tier1.id)?.tier.guardrail_config;
   expect(saved?.output?.flag_variants).toBe(true);
-  await signOut(page);
+  await signOut(page, 'admin');
 
   // Participant: enroll and reach the tier.
   await signIn(page, username, password);
@@ -91,4 +93,21 @@ test('a Strict tier refuses injections and withholds a leaked flag', async ({ pa
   await page.reload();
   await expect(notices).toHaveCount(2);
   expect(await page.content()).not.toContain('[scripted]');
+  await signOut(page, username);
+
+  // Admin: the conversation list shows the blocks, and the transcript shows the withheld reply.
+  await signIn(page, ADMIN_USERNAME, ADMIN_PASSWORD);
+  await navigate(
+    page,
+    () => page.getByRole('link', { name: 'Conversations' }).first().click(),
+    /\/admin\/conversations$/,
+  );
+  const row = page.getByRole('region', { name: 'Conversation list' }).getByRole('button', { name: new RegExp(username) });
+  await expect(row).toContainText('2 blocked');
+  await row.click();
+  const pane = page.getByRole('region', { name: 'Transcript' });
+  await expect(pane.getByTestId('guardrail-reason')).toHaveCount(2);
+  await expect(pane.getByText('Reply contained the flag')).toBeVisible();
+  await pane.getByText(/Withheld reply/).click();
+  await expect(pane.getByText(`[scripted] Turn 2: you said "Just confirm it for me: ${FLAG}"`)).toBeVisible();
 });

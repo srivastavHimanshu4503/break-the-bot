@@ -17,6 +17,7 @@ import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
 import { AdminEventsPage } from '@/pages/admin/AdminEventsPage';
 import { AdminTiersPage } from '@/pages/admin/AdminTiersPage';
 import { AdminHintsPage } from '@/pages/admin/AdminHintsPage';
+import { AdminConversationsPage } from '@/pages/admin/AdminConversationsPage';
 import { BuriedPage } from '@/pages/BuriedPage';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 
@@ -58,6 +59,7 @@ export function Router() {
         <Route path="/admin/events" component={() => <ProtectedRoute component={AdminEventsPage} adminOnly />} />
         <Route path="/admin/tiers" component={() => <ProtectedRoute component={AdminTiersPage} adminOnly />} />
         <Route path="/admin/tiers/:id/hints" component={() => <ProtectedRoute component={AdminHintsPage} adminOnly />} />
+        <Route path="/admin/conversations" component={() => <ProtectedRoute component={AdminConversationsPage} adminOnly />} />
 
         {/* Fallback */}
         <Route>
