@@ -13,6 +13,7 @@ import { api, type AdminTierSummary, type CreateTierPayload, type EventInfo } fr
 import { configFromForm, formFromConfig, type GuardrailForm } from '@/lib/guardrails';
 
 import { GuardrailFields } from './GuardrailFields';
+import { TierStatsTable } from './TierStatsTable';
 
 type TierForm = {
   id?: string;
@@ -352,6 +353,8 @@ export function AdminTiersPage() {
           </div>
         )}
       </motion.div>
+
+      <TierStatsTable eventId={selectedEventId} tiers={tiers.map((summary) => summary.tier)} />
 
       <AnimatePresence>
         {tierFormOpen && (

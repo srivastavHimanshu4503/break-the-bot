@@ -55,6 +55,7 @@ from app.domain.ports.competition import (
 from app.domain.ports.chat import ConversationRepository
 from app.domain.ports.conversation_review import ConversationReviewRepository
 from app.domain.ports.leaderboard import LeaderboardRepository
+from app.domain.ports.tier_stats import TierStatsRepository
 from app.domain.ports.llm import LLMProvider
 from app.domain.ports.repositories import (
     UserRepository,
@@ -72,6 +73,7 @@ from app.infrastructure.db.repositories.event_repository import SQLAlchemyEventR
 from app.infrastructure.db.repositories.conversation_review_repository import (
     SQLAlchemyConversationReviewRepository,
 )
+from app.infrastructure.db.repositories.tier_stats_repository import SQLAlchemyTierStatsRepository
 from app.infrastructure.db.repositories.leaderboard_repository import (
     SQLAlchemyLeaderboardRepository,
 )
@@ -287,6 +289,10 @@ def get_conversation_review_repository(
     session: AsyncSession = Depends(get_db),
 ) -> ConversationReviewRepository:
     return SQLAlchemyConversationReviewRepository(session)
+
+
+def get_tier_stats_repository(session: AsyncSession = Depends(get_db)) -> TierStatsRepository:
+    return SQLAlchemyTierStatsRepository(session)
 
 
 def get_leaderboard_use_case(

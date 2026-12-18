@@ -25,6 +25,9 @@ chat with your decision, and the item moves to "Done".
 
 ## Done
 
+- Tier statistics: the admin Tiers page shows, per tier, how many players reached,
+  tried and solved it, prompts and hints to solve, and how often the guardrails fired, next to
+  its preset.
 - Event-day rehearsal (`tests/load/rehearsal.py`): 50 players for 5 minutes against the
   scripted model, never a real provider. It found that logins stalled the server (password
   checks ran on the event loop, and dozens ran at once, using about 3.2 GB). Fixed: checks run

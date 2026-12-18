@@ -1327,6 +1327,7 @@ sequenceDiagram
 - `GET /api/v1/admin/events/{id}/summary` — event + tiers + objectives + hints
 - `GET /api/v1/admin/events/{id}/conversations` — the event's player conversations
 - `GET /api/v1/admin/conversations/{id}` — one transcript, with what the guardrails withheld
+- `GET /api/v1/admin/events/{id}/stats` — how each tier is playing (solve rate, prompts, blocks)
 
 **Participant (authenticated):**
 - `GET /api/v1/event` — the current live event
@@ -2375,6 +2376,7 @@ that a reload serves the slide from the browser cache.
 | `GET /api/v1/admin/events/{id}/summary` | Bearer (admin) | admins | `200` full summary | `403`, `404` |
 | `GET /api/v1/admin/events/{id}/conversations` | Bearer (admin) | admins | `200` conversations with counts (`tier_id`, `blocked_only` filters) | `401`, `403`, `404` |
 | `GET /api/v1/admin/conversations/{id}` | Bearer (admin) | admins | `200` transcript incl. guardrail reasons and withheld replies | `401`, `403`, `404` |
+| `GET /api/v1/admin/events/{id}/stats` | Bearer (admin) | admins | `200` per-tier reach, attempts, solves, prompts, blocks | `401`, `403`, `404` |
 | `GET /api/v1/event` | Bearer | any user | `200` live event | `401`, `404` |
 | `POST /api/v1/event/enter` | Bearer | any user | `201` enrolled | `401`, `404`, `409` |
 | `GET /api/v1/me/progress` | Bearer | any user | `200` progress (`current_unlocked_tier` + `total_score`) | `401`, `404`, `409` |
